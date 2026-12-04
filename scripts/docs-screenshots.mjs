@@ -103,6 +103,8 @@ try {
   await play.goto(`${served.base}/demo/chords/?play`);
   await play.waitForSelector('.scribo-chords-play-scroll');
   const shot = (await play.screenshot()).toString('base64');
+  // As tall as the phone, so the clip below takes the whole of it.
+  await page.setViewportSize({ width: 1280, height: PHONE.viewport.height });
   await page.setContent(
     `<body style="margin:0;display:flex;justify-content:center">
       <img id="phone" width="${PHONE.viewport.width}" style="border-radius:20px"

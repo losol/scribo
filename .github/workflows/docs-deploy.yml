@@ -8,6 +8,8 @@ on:
     paths:
       - 'docs/**'
       - 'docs.config.ts'
+      # The Markdown demo shows the root README.
+      - 'README.md'
       - 'packages/**'
       - 'scripts/build-docs.mjs'
       - 'scripts/docs-demos.mjs'
