@@ -47,7 +47,7 @@
     "@eventuras/scribo-core": "workspace:^",
     "@lexical/link": "0.50.0",
     "@lexical/markdown": "0.50.0",
-    "@lexical/react": "^0.50.0",
+    "@lexical/react": "0.50.0",
     "@lexical/utils": "0.50.0",
     "lexical": "0.50.0",
     "yjs": "^13.6.32"

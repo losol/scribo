@@ -33,7 +33,7 @@ importers:
         specifier: 0.50.0
         version: 0.50.0(typescript@7.0.2)
       '@lexical/react':
-        specifier: ^0.50.0
+        specifier: 0.50.0
         version: 0.50.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2)(yjs@13.6.32)
       '@lexical/utils':
         specifier: 0.50.0
