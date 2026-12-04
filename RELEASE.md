@@ -170,12 +170,15 @@ The editor was published as `@eventuras/scribo` until 0.10.8 and is
 `@eventuras/scribo-markdown` from 0.11.0. The old name lives on in
 `packages/scribo` as a thin package with the same entry points, each
 re-exporting the new one, so apps keep working until they switch. It has no
-changes of its own: when `@eventuras/scribo-markdown` moves outside the range it
-depends on, Changesets gives it a patch release that follows.
+changes of its own. It depends on the exact version of
+`@eventuras/scribo-markdown` it was built with, because its `style.css` is a
+copy of that version's stylesheet: a looser range could load a newer editor
+with older styles. So every release of `@eventuras/scribo-markdown` gives it a
+patch release too, which Changesets plans on its own.
 
 npm marks a package deprecated on the registry, not in `package.json`. After
-the first release under the new name, and again after every later release of
-`@eventuras/scribo`, run:
+the first release under the new name, and again after every later release
+(that is, after every release of the editor), run:
 
 ```bash
 npm deprecate @eventuras/scribo "Renamed to @eventuras/scribo-markdown. Install that instead; the exports are the same."

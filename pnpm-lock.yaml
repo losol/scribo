@@ -21,7 +21,7 @@ importers:
   packages/scribo:
     dependencies:
       '@eventuras/scribo-markdown':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../scribo-markdown
       react:
         specifier: ^19.0.0

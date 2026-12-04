@@ -42,7 +42,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@eventuras/scribo-markdown": "workspace:^"
+    "@eventuras/scribo-markdown": "workspace:*"
   },
   "devDependencies": {
     "vitest": "^5.0.1"
