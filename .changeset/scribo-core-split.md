@@ -8,3 +8,4 @@ Rebuild the editor on Lexical's extension API, as a preset over the new `@eventu
 - A `ScriboPlugin` object still works: an adapter turns it into an extension. It may now also carry an `extension`.
 - The deprecated `@lexical/code` and `prismjs` are no longer dependencies. Code blocks come from `@lexical/code-core`, and the toolbar's language list from `@eventuras/scribo-code-prism`; the toolbar state and placeholder come from `@eventuras/scribo-react`. Code is not syntax highlighted, as before.
 - The README no longer tells apps to import Prism grammars: Scribo has never highlighted code, and an app could not resolve `prismjs` through Scribo anyway.
+- Inserting a callout or schedule item no longer throws when the selection is on the document root, as it is right after a schedule item has been inserted.

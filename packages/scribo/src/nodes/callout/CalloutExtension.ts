@@ -1,11 +1,8 @@
 import { MARKDOWN_EXTENSION_NAME, toolbarItem, toolbarItems } from '@eventuras/scribo-core';
 import type { MarkdownExtension } from '@eventuras/scribo-core/markdown';
-import { $findMatchingParent } from '@lexical/utils';
 import {
   $createParagraphNode,
   $getNodeByKey,
-  $getSelection,
-  $isRangeSelection,
   COMMAND_PRIORITY_EDITOR,
   createCommand,
   declarePeerDependency,
@@ -15,7 +12,7 @@ import {
   mergeRegister,
   type NodeKey,
 } from 'lexical';
-
+import { $insertBlockAfterSelection } from '../../utils/insertBlock';
 import {
   $createCalloutNode,
   $isCalloutNode,
@@ -53,18 +50,12 @@ export const CALLOUT_ITEM = toolbarItem({
 });
 
 function $insertCallout(calloutType: CalloutType): void {
-  const selection = $getSelection();
-  if (!$isRangeSelection(selection)) return;
-
-  const anchor = selection.anchor.getNode();
-  const topLevel =
-    $findMatchingParent(anchor, (n) => n.getParent()?.getType() === 'root') ?? anchor;
-
   const calloutNode = $createCalloutNode(calloutType);
   const p = $createParagraphNode();
   calloutNode.append(p);
-  topLevel.insertAfter(calloutNode);
-  p.selectEnd();
+  if ($insertBlockAfterSelection(calloutNode)) {
+    p.selectEnd();
+  }
 }
 
 function $removeCallout(nodeKey: NodeKey): void {

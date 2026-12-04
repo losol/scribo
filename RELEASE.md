@@ -131,9 +131,16 @@ Only when the workflow is broken and a release cannot wait:
 pnpm install --frozen-lockfile
 pnpm build
 npm login --scope @eventuras --auth-type web
-# In dependency order: core, then react and code-prism, then scribo.
+# In dependency order: a package before the packages that depend on it.
 pnpm --dir packages/scribo-core publish --access public
+pnpm --dir packages/scribo-react publish --access public
+pnpm --dir packages/scribo-code-prism publish --access public
+pnpm --dir packages/scribo publish --access public
 ```
+
+For a first publish of a new package, run only its line, from the version
+pull request's branch (see [npm trusted publishing](#npm-trusted-publishing)).
+A line for a version that is already on npm fails without harm.
 
 Publish with `pnpm publish`, not `npm publish`: only pnpm replaces the
 `workspace:^` ranges between the packages with real versions.

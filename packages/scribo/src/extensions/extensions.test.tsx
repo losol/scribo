@@ -249,6 +249,36 @@ describe('callout and schedule as extensions', () => {
     expect(dispatch).toHaveBeenCalledWith(INSERT_CALLOUT_COMMAND, 'NOTE');
     expect(dispatch).toHaveBeenCalledWith(INSERT_SCHEDULE_ITEM_COMMAND, undefined);
   });
+
+  it('inserts a block when the selection is on the root, as after a schedule item', () => {
+    const editor = build(
+      BaseExtension,
+      scriboPluginExtension(schedulePlugin),
+      scriboPluginExtension(calloutPlugin)
+    );
+    importMarkdown(editor, 'first\n\nsecond');
+    const children = () =>
+      editor.getEditorState().read(() =>
+        $getRoot()
+          .getChildren()
+          .map((node) => node.getType())
+      );
+
+    // In a browser, the selection lands on the root after a schedule item is
+    // inserted. Put it there directly: between the two paragraphs.
+    editor.update(() => $getRoot().select(1, 1), { discrete: true });
+    editor.update(() => editor.dispatchCommand(INSERT_CALLOUT_COMMAND, 'NOTE'), {
+      discrete: true,
+    });
+    expect(children()).toEqual(['paragraph', 'callout', 'paragraph']);
+
+    editor.update(() => $getRoot().select(0, 0), { discrete: true });
+    editor.update(
+      () => editor.dispatchCommand(INSERT_SCHEDULE_ITEM_COMMAND, { time: '09:00', title: 'Talk' }),
+      { discrete: true }
+    );
+    expect(children()).toEqual(['schedule-item', 'paragraph', 'callout', 'paragraph']);
+  });
 });
 
 describe('the Markdown editor preset', () => {

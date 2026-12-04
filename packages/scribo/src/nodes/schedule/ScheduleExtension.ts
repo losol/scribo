@@ -1,16 +1,13 @@
 import { MARKDOWN_EXTENSION_NAME, toolbarItem, toolbarItems } from '@eventuras/scribo-core';
 import type { MarkdownExtension } from '@eventuras/scribo-core/markdown';
-import { $findMatchingParent } from '@lexical/utils';
 import {
-  $getSelection,
-  $isRangeSelection,
   COMMAND_PRIORITY_EDITOR,
   createCommand,
   declarePeerDependency,
   defineExtension,
   type LexicalCommand,
 } from 'lexical';
-
+import { $insertBlockAfterSelection } from '../../utils/insertBlock';
 import {
   $createScheduleItemNode,
   type ScheduleItemData,
@@ -36,16 +33,10 @@ export const SCHEDULE_ITEM = toolbarItem({
 });
 
 function $insertScheduleItem(data: ScheduleItemData): void {
-  const selection = $getSelection();
-  if (!$isRangeSelection(selection)) return;
-
-  const anchor = selection.anchor.getNode();
-  const topLevel =
-    $findMatchingParent(anchor, (n) => n.getParent()?.getType() === 'root') ?? anchor;
-
   const node = $createScheduleItemNode(data);
-  topLevel.insertAfter(node);
-  node.selectEnd();
+  if ($insertBlockAfterSelection(node)) {
+    node.selectEnd();
+  }
 }
 
 /**
