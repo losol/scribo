@@ -12,7 +12,6 @@ import type { EditorThemeClasses } from 'lexical';
 
 const theme: EditorThemeClasses = {
   blockCursor: 'EditorTheme__blockCursor',
-  characterLimit: 'EditorTheme__characterLimit',
   code: 'EditorTheme__code',
   codeHighlight: {
     atrule: 'EditorTheme__tokenAttr',
@@ -50,7 +49,6 @@ const theme: EditorThemeClasses = {
     base: 'EditorTheme__embedBlock',
     focus: 'EditorTheme__embedBlockFocus',
   },
-  hashtag: 'EditorTheme__hashtag',
   heading: {
     h1: 'EditorTheme__h1',
     h2: 'EditorTheme__h2',
@@ -82,26 +80,9 @@ const theme: EditorThemeClasses = {
     ul: 'EditorTheme__ul',
   },
   ltr: 'EditorTheme__ltr',
-  mark: 'EditorTheme__mark',
-  markOverlap: 'EditorTheme__markOverlap',
   paragraph: 'EditorTheme__paragraph',
   quote: 'EditorTheme__quote',
   rtl: 'EditorTheme__rtl',
-  table: 'EditorTheme__table',
-  tableAddColumns: 'EditorTheme__tableAddColumns',
-  tableAddRows: 'EditorTheme__tableAddRows',
-  tableCell: 'EditorTheme__tableCell',
-  tableCellActionButton: 'EditorTheme__tableCellActionButton',
-  tableCellActionButtonContainer: 'EditorTheme__tableCellActionButtonContainer',
-  tableCellEditing: 'EditorTheme__tableCellEditing',
-  tableCellHeader: 'EditorTheme__tableCellHeader',
-  tableCellPrimarySelected: 'EditorTheme__tableCellPrimarySelected',
-  tableCellResizer: 'EditorTheme__tableCellResizer',
-  tableCellSelected: 'EditorTheme__tableCellSelected',
-  tableCellSortedIndicator: 'EditorTheme__tableCellSortedIndicator',
-  tableResizeRuler: 'EditorTheme__tableCellResizeRuler',
-  tableSelected: 'EditorTheme__tableSelected',
-  tableSelection: 'EditorTheme__tableSelection',
   text: {
     bold: 'EditorTheme__textBold',
     code: 'EditorTheme__textCode',

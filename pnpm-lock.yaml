@@ -20,22 +20,13 @@ importers:
       '@lexical/code':
         specifier: 0.50.0
         version: 0.50.0(typescript@7.0.2)
-      '@lexical/hashtag':
-        specifier: 0.50.0
-        version: 0.50.0(typescript@7.0.2)
       '@lexical/link':
         specifier: 0.50.0
         version: 0.50.0(typescript@7.0.2)
       '@lexical/list':
         specifier: 0.50.0
         version: 0.50.0(typescript@7.0.2)
-      '@lexical/mark':
-        specifier: 0.50.0
-        version: 0.50.0(typescript@7.0.2)
       '@lexical/markdown':
-        specifier: 0.50.0
-        version: 0.50.0(typescript@7.0.2)
-      '@lexical/overflow':
         specifier: 0.50.0
         version: 0.50.0(typescript@7.0.2)
       '@lexical/react':
@@ -45,9 +36,6 @@ importers:
         specifier: 0.50.0
         version: 0.50.0(typescript@7.0.2)
       '@lexical/selection':
-        specifier: 0.50.0
-        version: 0.50.0(typescript@7.0.2)
-      '@lexical/table':
         specifier: 0.50.0
         version: 0.50.0(typescript@7.0.2)
       '@lexical/utils':
@@ -65,9 +53,6 @@ importers:
       react-dom:
         specifier: ^19.0.0
         version: 19.2.8(react@19.2.8)
-      yjs:
-        specifier: ^13.6.32
-        version: 13.6.32
     devDependencies:
       '@biomejs/biome':
         specifier: ^2.5.14
