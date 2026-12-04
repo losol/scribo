@@ -32,6 +32,9 @@ export function $getSelectedBlock(): LexicalNode | null {
   );
 }
 
+// $getSelectedNode is Lexical's playground `getSelectedNode`:
+// Copyright (c) Meta Platforms, Inc. and affiliates. MIT License.
+// https://github.com/facebook/lexical/blob/main/packages/lexical-playground/src/utils/getSelectedNode.ts
 /** The node a link or format check should look at for a selection. */
 export function $getSelectedNode(selection: RangeSelection): TextNode | ElementNode {
   const anchorNode = selection.anchor.getNode();
