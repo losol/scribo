@@ -16,3 +16,6 @@ tsconfig.node.json
 
 # Misc
 *.tgz
+
+# Test helpers
+src/testing/
