@@ -35,7 +35,6 @@ export {
   SongDocumentExtension,
   setChordsView,
 } from './extension';
-export { CHORDPRO_TRANSFORMER } from './markdown';
 export {
   CHORDS_EXTENSION_NAME,
   CHORDS_REACT_EXTENSION_NAME,

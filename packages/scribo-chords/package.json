@@ -25,6 +25,10 @@
       "types": "./dist/song/index.d.ts",
       "default": "./dist/song/index.js"
     },
+    "./markdown": {
+      "types": "./dist/markdown.d.ts",
+      "default": "./dist/markdown.js"
+    },
     "./react": {
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"

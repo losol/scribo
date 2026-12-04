@@ -22,7 +22,7 @@ function stylesheet(): Plugin {
 }
 
 /**
- * Builds the three entries as plain ES modules, one file per source module, so
+ * Builds the four entries as plain ES modules, one file per source module, so
  * `./song` loads no Lexical and `.` loads no React. Every dependency and peer
  * dependency in package.json, the core included, is left external; tests run
  * against the core's source.
@@ -32,6 +32,7 @@ export default defineConfig(({ command }) =>
     entry: {
       index: 'src/index.ts',
       'song/index': 'src/song/index.ts',
+      markdown: 'src/markdown.ts',
       'react/index': 'src/react/index.ts',
     },
     useSWC: false,

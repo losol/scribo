@@ -5,8 +5,6 @@ import {
   type ToolbarExtension,
   toolbarItems,
 } from '@eventuras/scribo-core';
-// Type-only: an editor without Markdown does not load @lexical/markdown.
-import type { MarkdownExtension } from '@eventuras/scribo-core/markdown';
 import {
   getExtensionDependencyFromEditor,
   type ReadonlySignal,
@@ -25,6 +23,7 @@ import {
   KEY_ARROW_DOWN_COMMAND,
   KEY_ARROW_UP_COMMAND,
   type LexicalEditor,
+  type LexicalExtension,
   type LexicalNode,
   mergeRegister,
   type NodeKey,
@@ -33,6 +32,7 @@ import {
   TextNode,
 } from 'lexical';
 import { $transformChordText } from './chord-text';
+import { chordProTransformer } from './chordpro-transformer';
 import {
   $createEmptySongNode,
   $escapeSong,
@@ -53,7 +53,6 @@ import {
   START_CHORD_COMMAND,
   VERSE_ITEM,
 } from './commands';
-import { CHORDPRO_TRANSFORMER } from './markdown';
 import { CHORDS_EXTENSION_NAME, SONG_DOCUMENT_EXTENSION_NAME } from './names';
 import {
   $createSongLineNode,
@@ -111,6 +110,19 @@ export interface ChordsOutput {
   sectionLabels: SectionLabels;
   decorateChord: ChordDecorator | null;
 }
+
+/**
+ * What this extension knows of the core's Markdown extension: its name and
+ * that its config takes transformers. Written out, and not taken from
+ * `@eventuras/scribo-core/markdown`, so that no declaration of the root entry
+ * names `@lexical/markdown`, an optional peer.
+ */
+type MarkdownPeer = LexicalExtension<
+  { transformers: unknown[] },
+  typeof MARKDOWN_EXTENSION_NAME,
+  unknown,
+  unknown
+>;
 
 /** A song line holds text and chords; anything else in it becomes its text. */
 function $normalizeSongChild(child: LexicalNode): void {
@@ -208,8 +220,8 @@ export const ChordsExtension = defineExtension({
   },
   peerDependencies: [
     toolbarItems(SONG_ITEM, CHORD_ITEM, VERSE_ITEM, CHORUS_ITEM, BRIDGE_ITEM),
-    declarePeerDependency<typeof MarkdownExtension>(MARKDOWN_EXTENSION_NAME, {
-      transformers: [CHORDPRO_TRANSFORMER],
+    declarePeerDependency<MarkdownPeer>(MARKDOWN_EXTENSION_NAME, {
+      transformers: [chordProTransformer],
     }),
   ],
   build(_editor, config): ChordsOutput {

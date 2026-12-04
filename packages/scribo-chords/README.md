@@ -13,11 +13,12 @@ pnpm add @eventuras/scribo-core @eventuras/scribo-chords
 | Import | What it is | Needs |
 | --- | --- | --- |
 | `@eventuras/scribo-chords/song` | The song model in plain TypeScript: chords, transposing, capo, notation, ChordPro, chords over lyrics, a song as text. | Nothing. No Lexical, no React, no DOM. |
-| `@eventuras/scribo-chords` | The Lexical extension: the song and chord nodes, typing `[Am]`, commands, toolbar items, the Markdown transformer. | `lexical`, the core. Runs without a DOM. |
+| `@eventuras/scribo-chords` | The Lexical extension: the song and chord nodes, typing `[Am]`, commands, toolbar items, a song in Markdown. | `lexical`, the core. Runs without a DOM. |
+| `@eventuras/scribo-chords/markdown` | `CHORDPRO_TRANSFORMER`, the Markdown transformer of a song, for a transformer list of your own. | `@lexical/markdown`, for its type. |
 | `@eventuras/scribo-chords/react` | The chord chip an editor draws its chords with, a chord palette, section buttons, view controls, `SongReader` and `PlayMode`. | `react`, `react-dom`, `@lexical/react`. |
 | `@eventuras/scribo-chords/style.css` | The styles for all of the above. | |
 
-`react`, `react-dom`, `@lexical/react` and `@lexical/markdown` are optional peer dependencies: install them when you use the entry that needs them. A server that only reads and writes songs needs none of them.
+`react`, `react-dom`, `@lexical/react` and `@lexical/markdown` are optional peer dependencies: install them when you use the entry that needs them. A server that only reads and writes songs needs none of them, and neither do the types of the root entry: its declarations name no Markdown module, and a test in the package keeps it so.
 
 ## The song model, without an editor
 
@@ -84,7 +85,7 @@ With the core's Markdown extension loaded, a song is a fenced `chordpro` block:
 ```
 ````
 
-`ChordsExtension` contributes the transformer by itself; there is nothing to configure. `chordProBlocks(markdown)` from `./song` finds such blocks in Markdown without an editor.
+`ChordsExtension` contributes the transformer by itself; there is nothing to configure. The transformer is also exported, as `CHORDPRO_TRANSFORMER` from `@eventuras/scribo-chords/markdown`, for code that calls `@lexical/markdown` itself. It is not in the root entry, whose types must not need `@lexical/markdown`. `chordProBlocks(markdown)` from `./song` finds such blocks in Markdown without an editor.
 
 ## A song editor with React
 

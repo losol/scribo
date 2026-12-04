@@ -196,13 +196,20 @@ describe('the manifest', () => {
     }
   });
 
-  it('exports the three entries and the stylesheet, and ships only what is built', () => {
-    expect(Object.keys(manifest.exports)).toEqual(['.', './song', './react', './style.css']);
+  it('exports the four entries and the stylesheet, and ships only what is built', () => {
+    expect(Object.keys(manifest.exports)).toEqual([
+      '.',
+      './song',
+      './markdown',
+      './react',
+      './style.css',
+    ]);
     expect(manifest.exports['.']).toEqual({
       types: './dist/index.d.ts',
       default: './dist/index.js',
     });
     expect(manifest.exports['./song'].default).toBe('./dist/song/index.js');
+    expect(manifest.exports['./markdown'].default).toBe('./dist/markdown.js');
     expect(manifest.exports['./react'].default).toBe('./dist/react/index.js');
     expect(manifest.exports['./style.css']).toBe('./dist/style.css');
     expect(manifest.files).toEqual(['dist', 'README.md', 'LICENSE.md', 'CHANGELOG.md']);

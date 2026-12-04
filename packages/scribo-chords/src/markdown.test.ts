@@ -10,7 +10,8 @@ import {
 } from '@eventuras/scribo-core/markdown';
 import { $createTextNode, $getRoot, $isTextNode, type ElementNode } from 'lexical';
 import { describe, expect, it } from 'vitest';
-import { CHORDPRO_TRANSFORMER, ChordsExtension, getSong, songsOf } from './index';
+import { ChordsExtension, getSong, songsOf } from './index';
+import { CHORDPRO_TRANSFORMER } from './markdown';
 import { chordProBlocks, formatSongMarkdown, parseChordPro, SAMPLE_CHORDPRO } from './song';
 import { blocks, buildEditor, parts, update } from './testing/editor';
 

@@ -30,5 +30,6 @@ export const workspaceSourceAliases: Alias[] = process.env.SCRIBO_TEST_BUILT_PAC
       { find: /^@eventuras\/scribo-react$/, replacement: `${react}/index.tsx` },
       { find: /^@eventuras\/scribo-chords$/, replacement: `${chords}/index.ts` },
       { find: /^@eventuras\/scribo-chords\/(song|react)$/, replacement: `${chords}/$1/index.ts` },
+      { find: /^@eventuras\/scribo-chords\/markdown$/, replacement: `${chords}/markdown.ts` },
       { find: /^@eventuras\/scribo-chords\/style\.css$/, replacement: `${chords}/style.css` },
     ];
