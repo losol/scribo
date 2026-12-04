@@ -85,6 +85,13 @@ describe('the Prism highlighter', () => {
     expect(tokenTypes(editor)).toContain('number');
     expect(exportMarkdown(editor)).toBe('```ts\nconst a = 1;\n```');
   });
+
+  it('leaves a fence without a language without one when highlighting', () => {
+    const editor = build({ highlighter: prismHighlighter, highlight: true });
+    importMarkdown(editor, '```\nconst a = 1;\n```');
+
+    expect(exportMarkdown(editor)).toBe('```\nconst a = 1;\n```');
+  });
 });
 
 describe('the package', () => {

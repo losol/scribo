@@ -50,10 +50,12 @@ export function DropDownItem({
   }, [ref, registerItem]);
 
   return (
+    // A disabled item stays focusable, so the menu's keyboard handling keeps
+    // working when the first item is the disabled one; it just does nothing.
     <button
       className={className}
-      disabled={disabled}
-      onClick={onClick}
+      aria-disabled={disabled || undefined}
+      onClick={disabled ? undefined : onClick}
       ref={ref}
       title={title}
       type="button"

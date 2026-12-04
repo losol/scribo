@@ -4,7 +4,16 @@ import {
   getCodeLanguageOptions,
   getLanguageFriendlyName,
   normalizeCodeLanguage,
+  PrismTokenizer,
 } from '@lexical/code-prism';
+import { configExtension } from 'lexical';
+
+/**
+ * Prism's tokenizer without its fallback language. With the fallback, Lexical
+ * gives a code block without a language the default one while colouring it,
+ * so an unlabelled fence would come back from Markdown with a language.
+ */
+const tokenizer = { ...PrismTokenizer, defaultLanguage: null };
 
 /**
  * Prism as a highlighter for Scribo's code blocks, on Lexical's
@@ -29,7 +38,7 @@ import {
  */
 export const prismHighlighter: CodeHighlighter = {
   name: 'prism',
-  extension: CodePrismExtension,
+  extension: configExtension(CodePrismExtension, { tokenizer }),
   languages: getCodeLanguageOptions(),
   normalizeLanguage: normalizeCodeLanguage,
 };

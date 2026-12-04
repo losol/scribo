@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import {
+  BaseExtension,
   buildEditorFromExtensions,
   defineExtension,
   getPeerDependencyFromEditor,
@@ -113,8 +114,16 @@ describe('the ScriboPlugin adapter', () => {
     const editor = build(scriboPluginExtension(notePlugin(onSelect)));
     const [first, second] = getToolbarItems(editor).filter((item) => item.group === 'insert');
 
-    expect(first).toMatchObject({ id: 'note', label: 'Note', icon: 'note-icon' });
-    expect(second).toMatchObject({ id: 'note-two', label: 'Second note', icon: undefined });
+    expect(first).toMatchObject({
+      id: '@eventuras/scribo/plugin/0/note/note',
+      label: 'Note',
+      icon: 'note-icon',
+    });
+    expect(second).toMatchObject({
+      id: '@eventuras/scribo/plugin/0/note/note-two',
+      label: 'Second note',
+      icon: undefined,
+    });
     expect(first?.command).not.toBe(second?.command);
 
     runToolbarItem(editor, first as NonNullable<typeof first>);
@@ -126,7 +135,12 @@ describe('the ScriboPlugin adapter', () => {
     const plugins = [schedulePlugin, notePlugin(), calloutPlugin];
     const editor = build(...plugins.map(scriboPluginExtension));
 
-    expect(insertIds(editor)).toEqual(['schedule-item', 'note', 'note-two', 'callout']);
+    expect(insertIds(editor)).toEqual([
+      'schedule-item',
+      '@eventuras/scribo/plugin/1/note/note',
+      '@eventuras/scribo/plugin/1/note/note-two',
+      'callout',
+    ]);
     expect(getMarkdownTransformers(editor).slice(0, 3)).toEqual([
       SCHEDULE_ITEM_TRANSFORMER,
       NOTE_TRANSFORMER,
@@ -134,7 +148,12 @@ describe('the ScriboPlugin adapter', () => {
     ]);
 
     const reversed = build(...[...plugins].reverse().map(scriboPluginExtension));
-    expect(insertIds(reversed)).toEqual(['callout', 'note', 'note-two', 'schedule-item']);
+    expect(insertIds(reversed)).toEqual([
+      'callout',
+      '@eventuras/scribo/plugin/1/note/note',
+      '@eventuras/scribo/plugin/1/note/note-two',
+      'schedule-item',
+    ]);
   });
 
   it('accepts two plugins with the same name', () => {
@@ -142,7 +161,27 @@ describe('the ScriboPlugin adapter', () => {
       ...[notePlugin(), { name: 'note', toolbarButtons: [] }].map(scriboPluginExtension)
     );
 
-    expect(insertIds(editor)).toEqual(['note', 'note-two']);
+    expect(insertIds(editor)).toEqual([
+      '@eventuras/scribo/plugin/0/note/note',
+      '@eventuras/scribo/plugin/0/note/note-two',
+    ]);
+  });
+
+  it('keeps a button keyed like a built-in item next to it', () => {
+    const onSelect = vi.fn();
+    const editor = build(
+      BaseExtension,
+      scriboPluginExtension({
+        name: 'shout',
+        toolbarButtons: [{ key: 'bold', label: 'Shout', onSelect }],
+      })
+    );
+    const items = getToolbarItems(editor);
+
+    expect(items.find((item) => item.id === 'bold')?.label).toBe('Bold');
+    const shout = items.find((item) => item.label === 'Shout');
+    runToolbarItem(editor, shout as NonNullable<typeof shout>);
+    expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
   it("uses a plugin's extension as it is, without adding the described fields again", () => {

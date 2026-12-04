@@ -43,8 +43,10 @@ export function scriboPluginExtension(plugin: ScriboPlugin, index = 0): AnyLexic
       `SCRIBO_PLUGIN_BUTTON:${plugin.name}:${button.key}`
     ) as LexicalCommand<void>,
   }));
+  // The ids are namespaced by the wrapper's name, so a 0.10 button keyed
+  // like a built-in item (`bold`, `code`) does not replace it or vanish.
   const items: ToolbarItem[] = buttons.map(({ button, command }) => ({
-    id: button.key,
+    id: `${name}/${button.key}`,
     group: 'insert',
     label: button.label,
     icon: button.iconClass,

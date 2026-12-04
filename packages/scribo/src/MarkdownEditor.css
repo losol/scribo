@@ -398,6 +398,11 @@ i.redo {
   min-width: 100px;
 }
 
+.dropdown .item[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
 [data-theme="dark"] .dropdown .item,
 [data-color-scheme="dark"] .dropdown .item {
   color: #e5e5e5;
