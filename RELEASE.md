@@ -201,3 +201,34 @@ opens the version pull request, or `pack` builds and packs the tarballs that
 `publish` then uploads. Only `publish` can mint the npm OIDC token, and it never
 builds or runs dependency install scripts — keep it that way when editing the
 workflow.
+
+## Docs site
+
+The docs site is built with [lectio](https://github.com/losol/lectio-docs) from
+`docs.config.ts`: the pages in `docs/`, and the `README.md` of each package
+under `/packages`. It is not released with the packages and has no workflow of
+its own; CI only checks that it builds.
+
+```bash
+pnpm docs:dev           # lectio's dev server, for the text
+pnpm docs:build         # the whole site, in ./dist
+pnpm docs:screenshots   # retake the pictures in docs/images
+```
+
+`pnpm docs:build` runs `scripts/build-docs.mjs`: `lectio build`, then the images
+the pages show, then the two demos built under `/demo/markdown/` and
+`/demo/chords/`, and last a `404.html`. To look at the result, serve `dist` with
+any static file server, such as `npx serve dist`.
+
+`pnpm docs:dev` shows the pages without their images and demos: lectio collects
+Markdown only, and those are added by the build. The Markdown is collected when
+the server starts, so restart it to see an edit.
+
+`pnpm docs:screenshots` builds the demos and takes the pictures in Chromium
+through Playwright, which is not a dependency of this repository: the script
+takes it from wherever Node finds it (set `NODE_PATH` if need be). Commit the
+pictures it writes.
+
+To deploy to Cloudflare Pages, connect the repository in the Cloudflare
+dashboard with `pnpm docs:build` as the build command and `dist` as the output
+directory. The site is static, so any other static host works the same way.
