@@ -23,3 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 dist-site
+
+# The docs site: lectio's working folder, and the built site in the root dist
+.lectio/
+/dist/

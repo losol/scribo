@@ -201,3 +201,51 @@ opens the version pull request, or `pack` builds and packs the tarballs that
 `publish` then uploads. Only `publish` can mint the npm OIDC token, and it never
 builds or runs dependency install scripts — keep it that way when editing the
 workflow.
+
+## Docs site
+
+The docs site is built with [lectio](https://github.com/losol/lectio-docs) from
+`docs.config.ts`: the pages in `docs/`, and the `README.md` of each package
+under `/packages`. It is not released with the packages. CI checks that it builds, and a
+workflow of its own deploys it; see [Deploying](#deploying).
+
+```bash
+pnpm docs:dev           # lectio's dev server, for the text
+pnpm docs:build         # the whole site, in ./dist
+pnpm docs:screenshots   # retake the pictures in docs/images
+```
+
+`pnpm docs:build` runs `scripts/build-docs.mjs`: `lectio build`, then the images
+the pages show, then the two demos built under `/demo/markdown/` and
+`/demo/chords/`, and last a `404.html`. To look at the result, serve `dist` with
+any static file server, such as `npx serve dist`.
+
+`pnpm docs:dev` shows the pages without their images and demos: lectio collects
+Markdown only, and those are added by the build. The Markdown is collected when
+the server starts, so restart it to see an edit.
+
+`pnpm docs:screenshots` builds the demos and takes the pictures in Chromium
+through Playwright, which is not a dependency of this repository: the script
+takes it from wherever Node finds it (set `NODE_PATH` if need be). Commit the
+pictures it writes.
+
+### Deploying
+
+`.github/workflows/docs-deploy.yml` builds the site and deploys it to the
+Cloudflare Pages project `scribo-docs`, at <https://scribo-docs.pages.dev>. It
+runs on a push to `main` that touches what the site is built from (`docs/`,
+`docs.config.ts`, `packages/`, the build scripts, the dependencies or the
+workflow itself), and can be started by hand from the Actions tab. Pull
+requests are not deployed.
+
+It needs two secrets, `CLOUDFLARE_API_TOKEN` (a token with the "Cloudflare
+Pages — Edit" permission) and `CLOUDFLARE_ACCOUNT_ID`. Both are organization
+secrets in `losol`; nothing is stored in this repository. The job runs in a
+GitHub environment named `site`.
+
+The workflow creates the Pages project on its first run if it does not exist.
+A custom domain is added in the Cloudflare dashboard, under the project's
+**Custom domains** tab; nothing in this repository names one.
+
+To deploy by hand, or to another static host: the build command is
+`pnpm docs:build` and the output directory is `dist`.

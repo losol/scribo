@@ -138,7 +138,7 @@ const editor = defineExtension({
 </LexicalExtensionComposer>;
 ```
 
-See [packages/scribo-core](./packages/scribo-core/README.md), [packages/scribo-react](./packages/scribo-react/README.md), [packages/scribo-code-prism](./packages/scribo-code-prism/README.md) and [packages/scribo-chords](./packages/scribo-chords/README.md).
+See [packages/scribo-core](https://github.com/losol/scribo/blob/main/packages/scribo-core/README.md), [packages/scribo-react](https://github.com/losol/scribo/blob/main/packages/scribo-react/README.md), [packages/scribo-code-prism](https://github.com/losol/scribo/blob/main/packages/scribo-code-prism/README.md) and [packages/scribo-chords](https://github.com/losol/scribo/blob/main/packages/scribo-chords/README.md).
 
 ## Develop
 
@@ -171,7 +171,7 @@ git push origin release/scribo-v0.x.x
 # 4. Merge PR to main, then automated workflow will publish to npm and create GitHub release
 ```
 
-For detailed release instructions, including setup and troubleshooting, see [RELEASE.md](./RELEASE.md).
+For detailed release instructions, including setup and troubleshooting, see [RELEASE.md](https://github.com/losol/scribo/blob/main/RELEASE.md).
 
 ## Credits
 

@@ -32,6 +32,9 @@ jobs:
 
       - run: pnpm build
 
+      # The docs site is not deployed from here. This keeps it building.
+      - run: pnpm docs:build
+
       # A passing build is not proof a tarball is complete: check what npm
       # would ship. @eventuras/scribo-markdown publishes source with types
       # from dist; @eventuras/scribo, its deprecated old name, publishes the
