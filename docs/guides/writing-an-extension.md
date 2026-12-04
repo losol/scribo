@@ -18,6 +18,13 @@ import { $getSelection, $isRangeSelection, COMMAND_PRIORITY_EDITOR, createComman
 
 export const INSERT_DATE_COMMAND = createCommand<void>("INSERT_DATE_COMMAND");
 
+/** Today's date where the user is, as `2026-12-04`. */
+function today(): string {
+  const now = new Date();
+  const pad = (part: number) => String(part).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 export const DateExtension = defineExtension({
   name: "my-app/Date",
   peerDependencies: [
@@ -31,7 +38,7 @@ export const DateExtension = defineExtension({
       () => {
         const selection = $getSelection();
         if (!$isRangeSelection(selection)) return false;
-        selection.insertText(new Date().toISOString().slice(0, 10));
+        selection.insertText(today());
         return true;
       },
       COMMAND_PRIORITY_EDITOR,
