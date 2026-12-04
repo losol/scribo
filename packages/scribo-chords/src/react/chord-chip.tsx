@@ -1,4 +1,4 @@
-import { $getNodeByKey, type LexicalEditor, type NodeKey } from 'lexical';
+import { $getNodeByKey, type EditorState, type LexicalEditor, type NodeKey } from 'lexical';
 import { type JSX, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { $retypeChord } from '../commands';
 import { getChordsView, getChordsViewSignal } from '../extension';
@@ -9,6 +9,40 @@ import { type ChordsLabels, useLabels } from './labels';
 
 function readEditable(editor: LexicalEditor): boolean {
   return editor.isEditable();
+}
+
+/**
+ * The spellings already worked out for a state of the document, by song and
+ * shift. Every chip of a song asks the same question after every update, and
+ * for a song without a key the answer takes a look at all of its chords: this
+ * way they are looked at once for each state, not once for each chip. A state
+ * that is committed does not change, and the entry goes when the state does.
+ */
+const spellings = new WeakMap<EditorState, Map<string, boolean>>();
+
+/** Whether the song a chord is in is spelled with flats when moved by `shift`. */
+function songPrefersFlats(editor: LexicalEditor, nodeKey: NodeKey, shift: number): boolean {
+  const state = editor.getEditorState();
+  return state.read(
+    () => {
+      const node = $getNodeByKey(nodeKey);
+      const song = node ? $getSongNodeOf(node) : null;
+      if (!song) return false;
+      let known = spellings.get(state);
+      if (!known) {
+        known = new Map();
+        spellings.set(state, known);
+      }
+      const id = `${song.getKey()} ${shift}`;
+      let flats = known.get(id);
+      if (flats === undefined) {
+        flats = $songPrefersFlats(song, shift);
+        known.set(id, flats);
+      }
+      return flats;
+    },
+    { editor }
+  );
 }
 
 export interface ChordChipProps {
@@ -32,14 +66,7 @@ export function ChordChip({ editor, nodeKey, symbol, labels: own }: ChordChipPro
   const shift = view.transpose - view.capo;
   // The spelling follows the song the chord is in: its key, moved by the view.
   const readPrefersFlats = useCallback(
-    (current: LexicalEditor) =>
-      current.getEditorState().read(
-        () => {
-          const node = $getNodeByKey(nodeKey);
-          return $songPrefersFlats(node ? $getSongNodeOf(node) : null, shift);
-        },
-        { editor: current }
-      ),
+    (current: LexicalEditor) => songPrefersFlats(current, nodeKey, shift),
     [nodeKey, shift]
   );
   const preferFlats = useEditorValue(editor, readPrefersFlats);

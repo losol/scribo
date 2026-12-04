@@ -314,6 +314,47 @@ async function serve() {
     await lineText(0)
   );
 
+  /* ---------- chords with no text between them */
+  await textarea.fill('{key: C}\n[C][G]\n[Fmaj7][Dm7]slutt\n[Am]x[E7]y\n');
+  await button('Import (replaces the song)').click();
+  await settle();
+  const chipBoxes = await page.locator(`${EDITOR} .scribo-chords-chip`).evaluateAll((elements) =>
+    elements.map((element) => {
+      const box = element.getBoundingClientRect();
+      return { text: element.textContent, left: box.left, right: box.right, top: box.top };
+    })
+  );
+  const [c, g, fmaj7, dm7] = chipBoxes;
+  check(
+    'layout: chords with no text between them stand beside each other, on the chord row',
+    c.right <= g.left + 0.5 &&
+      fmaj7.right <= dm7.left + 0.5 &&
+      Math.abs(c.top - g.top) < 1 &&
+      Math.abs(fmaj7.top - dm7.top) < 1,
+    JSON.stringify(
+      chipBoxes.slice(0, 4).map((box) => [box.text, Math.round(box.left), Math.round(box.right)])
+    )
+  );
+  const lineBox = await lines().nth(1).boundingBox();
+  const slutt = await lines().nth(1).locator('span[data-lexical-text]').boundingBox();
+  check(
+    'layout: the chord row is at the same height with and without text between the chords',
+    Math.abs(fmaj7.top - chipBoxes[4].top - (lineBox.y - (await lines().nth(2).boundingBox()).y)) <
+      1 && slutt.x >= dm7.left - 0.5
+  );
+  // Each chord is its own target: the middle of the first is not under the second.
+  await page.mouse.click((c.left + c.right) / 2, c.top + 6);
+  await page.keyboard.type('F');
+  await page.keyboard.press('Enter');
+  await page.mouse.click((g.left + g.right) / 2, g.top + 6);
+  await page.keyboard.type('Em');
+  await page.keyboard.press('Enter');
+  check(
+    'layout: each of two touching chords can be clicked and edited',
+    (await lineText(0)) === '[F][Em]',
+    await lineText(0)
+  );
+
   /* ---------- the title and the key are part of the stored song */
   await button('Reset').click();
   await settle();
