@@ -1,0 +1,202 @@
+/* The demo page only. The package's own styles are in ../style.css. */
+:root {
+  --scribo-chords-font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f4efe2;
+  color: #1e2a2e;
+  font:
+    16px / 1.5 system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+}
+.demo-page {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 16px;
+}
+.demo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.demo-bar h1 {
+  margin: 0;
+  font-size: 20px;
+}
+.demo-space {
+  flex: 1;
+}
+.demo-revision {
+  font:
+    13px ui-monospace,
+    monospace;
+  color: #4a5558;
+}
+.demo-tabs {
+  display: inline-flex;
+}
+.demo-tabs button,
+.demo-button {
+  height: 36px;
+  padding: 0 12px;
+  border: 2px solid #0b6a78;
+  background: #fff;
+  color: #0b6a78;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.demo-tabs button + button {
+  margin-left: -2px;
+}
+.demo-tabs button[aria-selected="true"],
+.demo-primary {
+  background: #0b6a78;
+  color: #fff;
+}
+.demo-button:disabled {
+  opacity: 0.4;
+}
+.demo-panel {
+  margin-bottom: 16px;
+  padding: 12px;
+  background: #fff;
+  border: 2px solid #cfc6b0;
+}
+.demo-panel textarea {
+  display: block;
+  width: 100%;
+  height: 220px;
+  padding: 8px;
+  border: 2px solid #0b6a78;
+  font:
+    14px / 1.4 ui-monospace,
+    monospace;
+}
+.demo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.demo-note {
+  color: #4a5558;
+  font-size: 14px;
+}
+.demo-sheet {
+  padding: 24px;
+  background: #fff;
+  border: 2px solid #cfc6b0;
+}
+.demo-title {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.demo-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  margin: 12px 0 20px;
+}
+.demo-facts label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.demo-facts label > span {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #0b6a78;
+}
+.demo-facts label > input {
+  height: 40px;
+  padding: 0 8px;
+  border: 2px solid #0b6a78;
+  font: inherit;
+}
+.demo-shown-key {
+  font:
+    700 15px ui-monospace,
+    monospace;
+}
+.demo-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 0 16px;
+  border-bottom: 2px solid #cfc6b0;
+}
+.scribo-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.scribo-toolbar-group {
+  display: inline-flex;
+  gap: 2px;
+}
+.scribo-toolbar button {
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: #4a5558;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.scribo-toolbar button:hover:not(:disabled),
+.scribo-toolbar button[aria-pressed="true"] {
+  background: #ddf1f4;
+  color: #0b6a78;
+}
+.scribo-toolbar button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.demo-editor {
+  min-height: 240px;
+  padding: 8px 0 60px;
+  outline: none;
+  font-size: 20px;
+  caret-color: #0b6a78;
+}
+.demo-sheet > .scribo-chords-reader {
+  font-size: 20px;
+}
+.demo-hint {
+  color: #4a5558;
+  font-size: 14px;
+}
+.demo-stored pre {
+  overflow: auto;
+  max-height: 300px;
+  padding: 8px;
+  background: #fff;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
