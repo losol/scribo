@@ -505,3 +505,76 @@ describe('play mode', () => {
     expect(scrollSpeed(3)).toBe(27);
   });
 });
+
+describe('the wake lock of play mode', () => {
+  /** A stand-in for the browser's wake lock, which hands out sentinels that the browser can release. */
+  function fakeWakeLock() {
+    const sentinels: Array<{ released: boolean; drop(): void; release(): Promise<void> }> = [];
+    const wakeLock = {
+      request: vi.fn(async () => {
+        const target = new EventTarget();
+        const sentinel = Object.assign(target, {
+          released: false,
+          // What the browser does when the page is hidden.
+          drop() {
+            sentinel.released = true;
+            target.dispatchEvent(new Event('release'));
+          },
+          async release() {
+            sentinel.drop();
+          },
+        });
+        sentinels.push(sentinel);
+        return sentinel;
+      }),
+    };
+    Object.defineProperty(navigator, 'wakeLock', { value: wakeLock, configurable: true });
+    return { wakeLock, sentinels };
+  }
+
+  function setVisibility(state: 'visible' | 'hidden') {
+    Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'wakeLock');
+    Reflect.deleteProperty(document, 'visibilityState');
+  });
+
+  it('says the screen stays on only while it holds the lock, and takes it again', async () => {
+    const { wakeLock, sentinels } = fakeWakeLock();
+    const view = render(<PlayMode song={SONG} onClose={() => {}} />);
+    await act(async () => {});
+    expect(screen.getByText('The screen stays on')).toBeTruthy();
+    expect(wakeLock.request).toHaveBeenCalledTimes(1);
+
+    // The page is hidden: the browser releases the lock.
+    await act(async () => {
+      sentinels[0]?.drop();
+      setVisibility('hidden');
+    });
+    expect(screen.getByText('The screen may turn off')).toBeTruthy();
+    expect(wakeLock.request).toHaveBeenCalledTimes(1);
+
+    // The page is shown again: play mode asks for the lock again.
+    await act(async () => setVisibility('visible'));
+    expect(wakeLock.request).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('The screen stays on')).toBeTruthy();
+
+    // Leaving play mode gives the lock back and asks for no more.
+    view.unmount();
+    expect(sentinels[1]?.released).toBe(true);
+    setVisibility('hidden');
+    setVisibility('visible');
+    expect(wakeLock.request).toHaveBeenCalledTimes(2);
+  });
+
+  it('says the screen may turn off when the lock is refused', async () => {
+    const { wakeLock } = fakeWakeLock();
+    wakeLock.request.mockRejectedValue(new Error('NotAllowedError'));
+    render(<PlayMode song={SONG} onClose={() => {}} />);
+    await act(async () => {});
+    expect(screen.getByText('The screen may turn off')).toBeTruthy();
+  });
+});

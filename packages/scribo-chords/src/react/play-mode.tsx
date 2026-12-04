@@ -8,8 +8,11 @@ import { formatShift } from './view-controls';
 /** Pixels a second the lyrics scroll at a speed level from 1 to 10. */
 export const scrollSpeed = (level: number): number => level * 9;
 
+/** The part of the browser's WakeLockSentinel that play mode uses. */
 interface WakeLock {
   release(): Promise<void>;
+  addEventListener(type: 'release', listener: () => void): void;
+  removeEventListener(type: 'release', listener: () => void): void;
 }
 
 export interface PlayModeProps {
@@ -93,7 +96,9 @@ export function PlayMode({
     return () => cancelAnimationFrame(frame);
   }, [playing, speed]);
 
-  // Keeps the screen on, where the browser has a wake lock to give.
+  // Keeps the screen on, where the browser has a wake lock to give. The
+  // browser takes the lock back when the page is hidden, so it is asked for
+  // again when the page is shown, and `awake` says whether it is held now.
   useEffect(() => {
     const wakeLock = (
       navigator as Navigator & { wakeLock?: { request(type: 'screen'): Promise<WakeLock> } }
@@ -103,20 +108,38 @@ export function PlayMode({
       return;
     }
     let lock: WakeLock | undefined;
+    let asking = false;
     let gone = false;
-    wakeLock.request('screen').then(
-      (given) => {
-        if (gone) {
-          void given.release();
-        } else {
+    const onRelease = () => {
+      lock = undefined;
+      if (!gone) setAwake(false);
+    };
+    const ask = () => {
+      if (gone || asking || lock || document.visibilityState === 'hidden') return;
+      asking = true;
+      wakeLock.request('screen').then(
+        (given) => {
+          asking = false;
+          if (gone) {
+            void given.release();
+            return;
+          }
           lock = given;
+          given.addEventListener('release', onRelease);
           setAwake(true);
+        },
+        () => {
+          asking = false;
+          if (!gone) setAwake(false);
         }
-      },
-      () => setAwake(false)
-    );
+      );
+    };
+    ask();
+    document.addEventListener('visibilitychange', ask);
     return () => {
       gone = true;
+      document.removeEventListener('visibilitychange', ask);
+      lock?.removeEventListener('release', onRelease);
       void lock?.release();
     };
   }, []);
