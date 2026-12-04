@@ -1,7 +1,7 @@
 {
   "name": "@eventuras/scribo",
   "version": "0.10.8",
-  "description": "Markdown editor built on Lexical — WYSIWYG editing with markdown export",
+  "description": "Markdown editor built on Lexical \u2014 WYSIWYG editing with markdown export",
   "license": "MIT",
   "homepage": "https://scribo.losol.no/",
   "repository": {
@@ -45,6 +45,7 @@
   "dependencies": {
     "@eventuras/scribo-code-prism": "workspace:^",
     "@eventuras/scribo-core": "workspace:^",
+    "@eventuras/scribo-react": "workspace:^",
     "@lexical/link": "0.50.0",
     "@lexical/markdown": "0.50.0",
     "@lexical/react": "0.50.0",

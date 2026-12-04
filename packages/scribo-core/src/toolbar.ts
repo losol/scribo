@@ -83,7 +83,7 @@ export function sortToolbarItems(config: ToolbarConfig): ToolbarItem[] {
 
 /**
  * Collects the toolbar items that other extensions contribute. It renders
- * nothing: a renderer reads `output.items`, see `@eventuras/scribo-core/react`.
+ * nothing: a renderer reads `output.items`, see `@eventuras/scribo-react`.
  *
  * Extensions contribute with {@link toolbarItems}, as a peer dependency, so an
  * editor without a toolbar simply never loads this extension.

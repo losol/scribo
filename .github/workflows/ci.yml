@@ -53,13 +53,13 @@ jobs:
           check packages/scribo-core \
             dist/index.js dist/index.d.ts \
             dist/markdown/index.js dist/markdown/index.d.ts \
-            dist/react/index.js dist/react/index.d.ts \
             dist/extensions/heading.js dist/extensions/heading.d.ts \
             dist/extensions/quote.js dist/extensions/quote.d.ts \
             dist/extensions/list.js dist/extensions/list.d.ts \
             dist/extensions/link.js dist/extensions/link.d.ts \
             dist/extensions/code.js dist/extensions/code.d.ts
           check packages/scribo-code-prism dist/index.js dist/index.d.ts
+          check packages/scribo-react dist/index.js dist/index.d.ts
 
       # README and LICENSE of @eventuras/scribo exist twice: the copy in the
       # repository root is what GitHub renders, the copy in the package is what

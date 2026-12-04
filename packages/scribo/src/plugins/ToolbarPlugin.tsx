@@ -9,7 +9,7 @@
  * Source: https://github.com/facebook/lexical/blob/main/packages/lexical-playground/src/plugins/ToolbarPlugin/index.tsx
  */
 
-import { type ToolbarEntry, useCodeLanguage, useToolbar } from '@eventuras/scribo-core/react';
+import { type ToolbarEntry, useCodeLanguage, useToolbar } from '@eventuras/scribo-react';
 import { TOGGLE_LINK_COMMAND } from '@lexical/link';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { useLexicalEditable } from '@lexical/react/useLexicalEditable';

@@ -1,5 +1,15 @@
 // @vitest-environment jsdom
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { BaseExtension, ToolbarExtension } from '@eventuras/scribo-core';
+import {
+  type CodeHighlighter,
+  codeBlocks,
+  SET_CODE_LANGUAGE_COMMAND,
+} from '@eventuras/scribo-core/extensions/code';
+import { HeadingExtension } from '@eventuras/scribo-core/extensions/heading';
+import { exportMarkdown, MarkdownExtension } from '@eventuras/scribo-core/markdown';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
 import { LexicalExtensionComposer } from '@lexical/react/LexicalExtensionComposer';
@@ -13,10 +23,6 @@ import {
   type LexicalEditor,
 } from 'lexical';
 import { afterEach, describe, expect, it } from 'vitest';
-import { type CodeHighlighter, codeBlocks, SET_CODE_LANGUAGE_COMMAND } from '../extensions/code';
-import { HeadingExtension } from '../extensions/heading';
-import { BaseExtension, ToolbarExtension } from '../index';
-import { exportMarkdown, MarkdownExtension } from '../markdown';
 import { Placeholder, Toolbar, useCodeLanguage, useToolbar } from './index';
 
 afterEach(cleanup);
@@ -233,5 +239,23 @@ describe('the placeholder', () => {
 
     await setText(editor, 'hello');
     expect(container.querySelector('.scribo-placeholder')).toBeNull();
+  });
+});
+
+describe('the package', () => {
+  const manifest = JSON.parse(
+    readFileSync(join(import.meta.dirname, '..', 'package.json'), 'utf8')
+  );
+
+  it('pins Lexical to exactly the version Payload uses', () => {
+    for (const [name, range] of Object.entries({
+      ...manifest.dependencies,
+      ...manifest.peerDependencies,
+      ...manifest.devDependencies,
+    })) {
+      if (name === 'lexical' || name.startsWith('@lexical/')) {
+        expect(range, name).toBe('0.50.0');
+      }
+    }
   });
 });

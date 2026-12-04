@@ -8,6 +8,7 @@ and the one-time setup that lives outside this repository.
 | ------------------------------ | ---------------------------- |
 | `@eventuras/scribo`            | `packages/scribo`            |
 | `@eventuras/scribo-core`       | `packages/scribo-core`       |
+| `@eventuras/scribo-react`      | `packages/scribo-react`      |
 | `@eventuras/scribo-code-prism` | `packages/scribo-code-prism` |
 
 Each package has its own version. A changeset names the packages it bumps, and
@@ -130,7 +131,7 @@ Only when the workflow is broken and a release cannot wait:
 pnpm install --frozen-lockfile
 pnpm build
 npm login --scope @eventuras --auth-type web
-# In dependency order: core, then code-prism, then scribo.
+# In dependency order: core, then react and code-prism, then scribo.
 pnpm --dir packages/scribo-core publish --access public
 ```
 

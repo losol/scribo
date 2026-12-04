@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * The core is clean: no music, callout or schedule, nothing that belongs to
- * one app, and no syntax highlighter. These tests read the source and the
+ * one app, no syntax highlighter and no React (that is `@eventuras/scribo-react`). These tests read the source and the
  * manifest, so a stray import fails here and not in a consumer's bundle.
  */
 
@@ -41,16 +41,14 @@ describe('the core is clean', () => {
   });
 
   it.each(files.map((file) => [file.slice(root.length + 1), file]))(
-    '%s imports only Lexical, React and the core itself',
+    '%s imports only Lexical and the core itself',
     (_name, file) => {
       for (const specifier of importsOf(readFileSync(file, 'utf8'))) {
         const allowed =
           specifier.startsWith('.') ||
           specifier === 'lexical' ||
-          specifier.startsWith('@lexical/') ||
-          specifier === 'react' ||
-          specifier.startsWith('react/');
-        expect(allowed, `${specifier} is not Lexical, React or a relative import`).toBe(true);
+          (specifier.startsWith('@lexical/') && !specifier.startsWith('@lexical/react'));
+        expect(allowed, `${specifier} is not Lexical or a relative import`).toBe(true);
         expect(FORBIDDEN_PACKAGES.has(specifier), `${specifier} pulls in a highlighter`).toBe(
           false
         );
@@ -70,7 +68,7 @@ describe('the core is clean', () => {
     for (const [name, range] of Object.entries(runtime)) {
       expect(name).not.toMatch(FORBIDDEN);
       expect(FORBIDDEN_PACKAGES.has(name)).toBe(false);
-      if (name === 'react' || name === 'react-dom') continue;
+      expect(name, 'the core has no React').not.toMatch(/^(@lexical\/)?react(-dom)?$/);
       expect(name === 'lexical' || name.startsWith('@lexical/'), name).toBe(true);
       expect(range, name).toBe('0.50.0');
     }

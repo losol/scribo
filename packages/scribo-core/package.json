@@ -23,10 +23,6 @@
       "types": "./dist/markdown/index.d.ts",
       "default": "./dist/markdown/index.js"
     },
-    "./react": {
-      "types": "./dist/react/index.d.ts",
-      "default": "./dist/react/index.js"
-    },
     "./extensions/heading": {
       "types": "./dist/extensions/heading.d.ts",
       "default": "./dist/extensions/heading.js"
@@ -78,36 +74,17 @@
     "@eventuras/typescript-config": "^1.0.0",
     "@eventuras/vite-config": "^0.3.1",
     "@lexical/markdown": "0.50.0",
-    "@lexical/react": "0.50.0",
-    "@testing-library/react": "^16.3.2",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
     "@typescript/typescript6": "^6.0.2",
-    "@vitejs/plugin-react": "^6.0.5",
     "jsdom": "^31.0.1",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.0",
     "vitest": "^5.0.1"
   },
   "peerDependencies": {
-    "@lexical/markdown": "0.50.0",
-    "@lexical/react": "0.50.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "@lexical/markdown": "0.50.0"
   },
   "peerDependenciesMeta": {
     "@lexical/markdown": {
-      "optional": true
-    },
-    "@lexical/react": {
-      "optional": true
-    },
-    "react": {
-      "optional": true
-    },
-    "react-dom": {
       "optional": true
     }
   },

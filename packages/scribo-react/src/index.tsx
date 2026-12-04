@@ -1,16 +1,20 @@
+import {
+  CODE_BLOCKS_EXTENSION_NAME,
+  readToolbarState,
+  runToolbarItem,
+  type ToolbarItem,
+} from '@eventuras/scribo-core';
+import {
+  $getSelectedCodeLanguage,
+  type CodeBlocksExtension,
+  SET_CODE_LANGUAGE_COMMAND,
+} from '@eventuras/scribo-core/extensions/code';
 import { effect, getPeerDependencyFromEditor } from '@lexical/extension';
 import type { HistoryExtension } from '@lexical/history';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { $canShowPlaceholderCurry } from '@lexical/text';
 import { type LexicalEditor, mergeRegister } from 'lexical';
 import { type JSX, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  $getSelectedCodeLanguage,
-  type CodeBlocksExtension,
-  SET_CODE_LANGUAGE_COMMAND,
-} from '../extensions/code';
-import { CODE_BLOCKS_EXTENSION_NAME } from '../names';
-import { readToolbarState, runToolbarItem, type ToolbarItem } from '../toolbar';
 
 const HISTORY_EXTENSION_NAME: (typeof HistoryExtension)['name'] = '@lexical/history/History';
 

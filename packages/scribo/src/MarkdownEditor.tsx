@@ -6,7 +6,7 @@ import './ui/ContentEditable.css';
 import './ui/Placeholder.css';
 
 import { $exportMarkdown } from '@eventuras/scribo-core/markdown';
-import { Placeholder } from '@eventuras/scribo-core/react';
+import { Placeholder } from '@eventuras/scribo-react';
 import { LexicalExtensionComposer } from '@lexical/react/LexicalExtensionComposer';
 import { OnChangePlugin } from '@lexical/react/LexicalOnChangePlugin';
 import { $getRoot, type EditorState, type LexicalEditor } from 'lexical';

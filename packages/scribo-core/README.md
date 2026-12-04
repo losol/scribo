@@ -2,13 +2,13 @@
 
 The clean core of [Scribo](https://github.com/losol/scribo): a small set of extensions, on [Lexical](https://lexical.dev/)'s extension API, to build an editor from. `@eventuras/scribo`, the Markdown editor, is a preset over it.
 
-The core holds nothing that belongs to one app and no syntax highlighter. It imports only Lexical, and React in `./react`. Lexical is pinned to exactly the version Payload CMS uses (0.50.0 today).
+The core holds nothing that belongs to one app and no syntax highlighter. It imports only Lexical: no React, which is in [`@eventuras/scribo-react`](../scribo-react/README.md). Lexical is pinned to exactly the version Payload CMS uses (0.50.0 today).
 
 ```bash
 pnpm add @eventuras/scribo-core
 ```
 
-`@lexical/markdown` is needed only for `./markdown`, and `@lexical/react`, `react` and `react-dom` only for `./react`. They are optional peer dependencies: install the ones whose entry you import, at the same Lexical version.
+`@lexical/markdown` is needed only for `./markdown`. It is an optional peer dependency: install it, at the same Lexical version, if you import that entry.
 
 ## The contract
 
@@ -38,13 +38,24 @@ export const ThingExtension = defineExtension({
   nodes: [ThingNode],
   peerDependencies: [
     toolbarItems(
-      toolbarItem({ id: "thing", group: "insert", label: "Thing", icon: "thing", command: INSERT_THING_COMMAND }),
+      toolbarItem({
+        id: "thing",
+        group: "insert",
+        label: "Thing",
+        icon: "thing",
+        command: INSERT_THING_COMMAND,
+      }),
     ),
     declarePeerDependency<typeof MarkdownExtension>(MARKDOWN_EXTENSION_NAME, {
       transformers: [THING_TRANSFORMER],
     }),
   ],
-  register: (editor) => editor.registerCommand(INSERT_THING_COMMAND, $insertThing, COMMAND_PRIORITY_EDITOR),
+  register: (editor) =>
+    editor.registerCommand(
+      INSERT_THING_COMMAND,
+      $insertThing,
+      COMMAND_PRIORITY_EDITOR,
+    ),
 });
 ```
 
@@ -52,14 +63,13 @@ Contributions are merged in the order the extensions are built, which is the ord
 
 ## Entries
 
-| Entry                                  | Holds                                                                                                                                              |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@eventuras/scribo-core`               | The contract, `BaseExtension` (paragraphs, bold, italic, strikethrough, inline code, undo), `ToolbarExtension`, `exportJSON` / `importJSON`.       |
-| `@eventuras/scribo-core/markdown`      | `MarkdownExtension`, `importMarkdown` / `exportMarkdown` and their `$` forms.                                                                      |
-| `@eventuras/scribo-core/react`         | `Toolbar`, `useToolbar`, `useCodeLanguage`, `Placeholder`.                                                                                         |
-| `@eventuras/scribo-core/extensions/*`  | Opt-in entries over Lexical's own packages: `heading`, `quote`, `list`, `link`, `code`. Each adds its command and toolbar items.                   |
+| Entry                                 | Holds                                                                                                                                        |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@eventuras/scribo-core`              | The contract, `BaseExtension` (paragraphs, bold, italic, strikethrough, inline code, undo), `ToolbarExtension`, `exportJSON` / `importJSON`. |
+| `@eventuras/scribo-core/markdown`     | `MarkdownExtension`, `importMarkdown` / `exportMarkdown` and their `$` forms.                                                                |
+| `@eventuras/scribo-core/extensions/*` | Opt-in entries over Lexical's own packages: `heading`, `quote`, `list`, `link`, `code`. Each adds its command and toolbar items.             |
 
-An editor without a DOM, for a server or a test, is `buildEditorFromExtensions(extension)` from the non-React entries.
+An editor without a DOM, for a server or a test, is `buildEditorFromExtensions(extension)`.
 
 ## Toolbar
 
@@ -81,7 +91,7 @@ interface ToolbarItem<Payload> {
 
 `getToolbarItems(editor)` returns the items sorted by group, then `order`, then the order they were contributed in. `readToolbarState(editor)` adds whether each is active and enabled, and `runToolbarItem(editor, item)` dispatches its command. Configure the toolbar with `configExtension(ToolbarExtension, { hidden: ["strikethrough"], groups: [...] })`.
 
-In React, `<Toolbar />` renders plain buttons with `scribo-` class names and no CSS. For your own markup, `useToolbar()` returns the items with their live state and a `run` function.
+In React, `<Toolbar />` from `@eventuras/scribo-react` renders plain buttons with `scribo-` class names and no CSS. For your own markup, its `useToolbar()` returns the items with their live state and a `run` function.
 
 ## Markdown
 

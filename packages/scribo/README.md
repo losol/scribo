@@ -88,6 +88,7 @@ Scribo is a small monorepo. `@eventuras/scribo` is the Markdown editor above, an
 
 - **`@eventuras/scribo`**: `MarkdownEditor` and `MarkdownInput`, with the callout and schedule plugins at `./plugins/callout` and `./plugins/schedule`. The only package that knows eventuras' defaults.
 - **`@eventuras/scribo-core`**: the clean core. Extensions for rich text, a toolbar built from data, Markdown and code blocks, on Lexical's extension API. No highlighter and no app-specific nodes.
+- **`@eventuras/scribo-react`**: React bindings for the core: a toolbar built from its items, a language picker for code blocks and a placeholder.
 - **`@eventuras/scribo-code-prism`**: Prism as a syntax highlighter for the core's code blocks. It gives the language list, and highlighting as an option.
 
 Every package pins `lexical` and `@lexical/*` to the same exact version.
@@ -113,7 +114,7 @@ import { BaseExtension, ToolbarExtension, defineExtension } from "@eventuras/scr
 import { codeBlocks } from "@eventuras/scribo-core/extensions/code";
 import { HeadingExtension } from "@eventuras/scribo-core/extensions/heading";
 import { MarkdownExtension } from "@eventuras/scribo-core/markdown";
-import { Toolbar } from "@eventuras/scribo-core/react";
+import { Toolbar } from "@eventuras/scribo-react";
 import { prismHighlighter } from "@eventuras/scribo-code-prism";
 import { LexicalExtensionComposer } from "@lexical/react/LexicalExtensionComposer";
 
@@ -133,7 +134,7 @@ const editor = defineExtension({
 </LexicalExtensionComposer>;
 ```
 
-See [packages/scribo-core](./packages/scribo-core/README.md) and [packages/scribo-code-prism](./packages/scribo-code-prism/README.md).
+See [packages/scribo-core](./packages/scribo-core/README.md), [packages/scribo-react](./packages/scribo-react/README.md) and [packages/scribo-code-prism](./packages/scribo-code-prism/README.md).
 
 ## Develop
 

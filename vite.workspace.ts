@@ -3,6 +3,7 @@ import type { Alias } from 'vite';
 
 const core = resolve(import.meta.dirname, 'packages/scribo-core/src');
 const codePrism = resolve(import.meta.dirname, 'packages/scribo-code-prism/src');
+const react = resolve(import.meta.dirname, 'packages/scribo-react/src');
 
 /**
  * Resolves the workspace's own packages to their source, for tests and the
@@ -20,10 +21,10 @@ export const workspaceSourceAliases: Alias[] = process.env.SCRIBO_TEST_BUILT_PAC
   : [
       { find: /^@eventuras\/scribo-core$/, replacement: `${core}/index.ts` },
       { find: /^@eventuras\/scribo-core\/markdown$/, replacement: `${core}/markdown/index.ts` },
-      { find: /^@eventuras\/scribo-core\/react$/, replacement: `${core}/react/index.tsx` },
       {
         find: /^@eventuras\/scribo-core\/extensions\/([a-z]+)$/,
         replacement: `${core}/extensions/$1.ts`,
       },
       { find: /^@eventuras\/scribo-code-prism$/, replacement: `${codePrism}/index.ts` },
+      { find: /^@eventuras\/scribo-react$/, replacement: `${react}/index.tsx` },
     ];
