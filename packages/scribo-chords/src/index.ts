@@ -76,6 +76,7 @@ export {
   $getSongNodeOf,
   $getSongNodes,
   $getSongs,
+  $isTabLine,
   $setSong,
   $songPrefersFlats,
   getSong,

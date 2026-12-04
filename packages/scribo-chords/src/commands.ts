@@ -32,6 +32,7 @@ import {
   $createSongNodeFromSong,
   $getSelectedSongNode,
   $getSongNodeOf,
+  $isTabLine,
   $songPrefersFlats,
 } from './songs';
 
@@ -92,6 +93,12 @@ export function $getSelectedSongLine(): SongLineNode | null {
   return $findMatchingParent(selection.anchor.getNode(), $isSongLineNode);
 }
 
+/** The song line the selection starts in, if it takes chords: not one of a tab. */
+function $getSelectedChordLine(): SongLineNode | null {
+  const line = $getSelectedSongLine();
+  return line && !$isTabLine(line) ? line : null;
+}
+
 /** Whether the selection starts in a song. */
 export const $isSongSelected = (): boolean => $getSelectedSongNode() !== null;
 
@@ -125,10 +132,11 @@ export function $insertChord(typed: string, view: ViewSettings): boolean {
   if (!$findMatchingParent(anchor, $isSongLineNode)) {
     // A chord belongs in a line: from a section heading, go to the line below.
     const line = $findMatchingParent(anchor, $isSongSectionNode)?.getNextSibling();
-    if (!$isSongLineNode(line)) return false;
+    if (!$isSongLineNode(line) || $isTabLine(line)) return false;
     line.selectStart();
   }
-  const line = $getSelectedSongLine();
+  // Not in a tab, whose text is kept as written.
+  const line = $getSelectedChordLine();
   const stored = line ? $storedChord(typed.trim(), view, $getSongNodeOf(line)) : null;
   if (stored === null) return false;
   $getSelection()?.insertNodes([$createChordNode(stored)]);
@@ -138,7 +146,7 @@ export function $insertChord(typed: string, view: ViewSettings): boolean {
 /** Does {@link START_CHORD_COMMAND}. */
 export function $startChord(): boolean {
   const selection = $getSelection();
-  if (!$isRangeSelection(selection) || !$getSelectedSongLine()) return false;
+  if (!$isRangeSelection(selection) || !$getSelectedChordLine()) return false;
   selection.insertText('[');
   return true;
 }
@@ -208,8 +216,10 @@ export function $insertSong(song: Song | undefined, labels: SectionLabels): bool
 
   const anchor = selection.anchor.getNode();
   if ($isRootOrShadowRoot(anchor)) {
-    const before = anchor.getChildAtIndex(selection.anchor.offset - 1);
-    if (before) before.insertAfter(node);
+    // The offset counts the blocks before the caret: the song goes before
+    // the block at the offset, and last when there is none.
+    const next = anchor.getChildAtIndex(selection.anchor.offset);
+    if (next) next.insertBefore(node);
     else anchor.append(node);
   } else {
     const topLevel =
@@ -284,7 +294,7 @@ export const CHORD_ITEM = toolbarItem({
   label: 'Chord',
   icon: 'chord',
   command: START_CHORD_COMMAND,
-  $isEnabled: () => $getSelectedSongLine() !== null,
+  $isEnabled: () => $getSelectedChordLine() !== null,
 });
 
 export const VERSE_ITEM = toolbarItem({

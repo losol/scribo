@@ -1,9 +1,10 @@
 import { $getSelection, $isRangeSelection, $isTextNode, type TextNode } from 'lexical';
 import { $createChordNode, $isSongLineNode } from './nodes';
+import { $isTabLine } from './songs';
 
 /**
  * Turns `[Am]` typed in a song line into a chord node. A node transform for
- * text nodes.
+ * text nodes. The lines of a tab section are left alone.
  *
  * `toStored` gets what stands between the brackets and returns the chord to
  * store, or null when it is no chord, and the text then stays as it is. Text
@@ -13,7 +14,11 @@ export function $transformChordText(
   node: TextNode,
   toStored: (typed: string, node: TextNode) => string | null
 ): void {
-  if (!node.isSimpleText() || !$isSongLineNode(node.getParent())) return;
+  const line = node.getParent();
+  if (!node.isSimpleText() || !$isSongLineNode(line)) return;
+  // A tab is kept as written: `[Am]` in it is text, as it is for the reader
+  // and in ChordPro.
+  if ($isTabLine(line)) return;
   const text = node.getTextContent();
   const bracket = /\[([^\][]+)\]/g;
   for (let match = bracket.exec(text); match; match = bracket.exec(text)) {

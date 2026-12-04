@@ -377,3 +377,90 @@ describe('a song document', () => {
     expect(blocks(editor)).toHaveLength(4);
   });
 });
+
+describe('a tab section', () => {
+  const TAB = parseChordPro(
+    [
+      '{key: G}',
+      '{start_of_tab: Intro}',
+      'e|--0--[Am]--3--|',
+      '{end_of_tab}',
+      '{start_of_verse}',
+      '[G]Kaffen',
+      '{end_of_verse}',
+    ].join('\n')
+  );
+
+  function tabEditor() {
+    const editor = buildEditor(BaseExtension, ChordsExtension, ToolbarExtension);
+    update(editor, () => {
+      $setSong(TAB);
+    });
+    return editor;
+  }
+
+  it('keeps brackets in its lines as text, so nothing is lost on the way out', () => {
+    const editor = tabEditor();
+
+    expect(parts(editor, 0, 1)).toEqual(['e|--0--[Am]--3--|']);
+    expect(getSong(editor)).toEqual(TAB);
+
+    // Typed, too.
+    update(editor, () => {
+      const text = $getRoot().getAllTextNodes()[1];
+      text?.setTextContent('e|--[C]--|');
+    });
+    expect(parts(editor, 0, 1)).toEqual(['e|--[C]--|']);
+    expect(getSong(editor)?.sections[0]?.lines).toEqual([[{ text: 'e|--[C]--|' }]]);
+    // A line of the verse after it still takes chords.
+    expect(parts(editor, 0, 3)).toEqual(['[G]', 'Kaffen']);
+  });
+
+  it('takes no chord from the command, the palette or the toolbar', () => {
+    const editor = tabEditor();
+    update(editor, () => $selectIn([0, 1], 3));
+
+    expect(run(editor, INSERT_CHORD_COMMAND, 'Am')).toBe(false);
+    expect(parts(editor, 0, 1)).toEqual(['e|--0--[Am]--3--|']);
+    const chord = readToolbarState(editor).find(({ item }) => item.id === 'chord');
+    expect(chord?.enabled).toBe(false);
+
+    // Nor from its heading, which would send the chord to the line below.
+    update(editor, () => $selectIn([0, 0]));
+    expect(run(editor, INSERT_CHORD_COMMAND, 'Am')).toBe(false);
+    expect(parts(editor, 0, 1)).toEqual(['e|--0--[Am]--3--|']);
+  });
+});
+
+describe('inserting a song with the selection on the root', () => {
+  function rootEditor(offset: number) {
+    const editor = buildEditor(BaseExtension, ChordsExtension);
+    update(editor, () => {
+      const root = $getRoot().clear();
+      root.append(
+        $createParagraphNode().append($createTextNode('one')),
+        $createParagraphNode().append($createTextNode('two'))
+      );
+      root.select(offset, offset);
+    });
+    return editor;
+  }
+  const tops = (editor: ReturnType<typeof rootEditor>) =>
+    blocks(editor).filter((line) => !line.startsWith(' '));
+
+  it('puts the song before the first block at offset 0', () => {
+    const editor = rootEditor(0);
+    run(editor, INSERT_SONG_COMMAND, undefined);
+    expect(tops(editor)).toEqual(['song', 'paragraph: one', 'paragraph: two']);
+  });
+
+  it('puts the song at the offset elsewhere', () => {
+    const middle = rootEditor(1);
+    run(middle, INSERT_SONG_COMMAND, undefined);
+    expect(tops(middle)).toEqual(['paragraph: one', 'song', 'paragraph: two']);
+
+    const end = rootEditor(2);
+    run(end, INSERT_SONG_COMMAND, undefined);
+    expect(tops(end)).toEqual(['paragraph: one', 'paragraph: two', 'song']);
+  });
+});

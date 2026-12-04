@@ -107,6 +107,18 @@ export function $getSongNodes(): SongNode[] {
   return $collectSongNodes($getRoot(), []);
 }
 
+/**
+ * Whether a line belongs to a tab section: the nearest section heading above
+ * it is one of a tab. The text of a tab is kept verbatim, brackets and all,
+ * so such a line holds no chords.
+ */
+export function $isTabLine(line: SongLineNode): boolean {
+  for (let node = line.getPreviousSibling(); node; node = node.getPreviousSibling()) {
+    if ($isSongSectionNode(node)) return node.getKind() === 'tab';
+  }
+  return false;
+}
+
 /** The song node a node is in, or the node itself when it is one. */
 export function $getSongNodeOf(node: LexicalNode): SongNode | null {
   return $findMatchingParent(node, $isSongNode);
