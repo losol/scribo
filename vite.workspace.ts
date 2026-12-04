@@ -4,6 +4,7 @@ import type { Alias } from 'vite';
 const core = resolve(import.meta.dirname, 'packages/scribo-core/src');
 const codePrism = resolve(import.meta.dirname, 'packages/scribo-code-prism/src');
 const react = resolve(import.meta.dirname, 'packages/scribo-react/src');
+const chords = resolve(import.meta.dirname, 'packages/scribo-chords/src');
 
 /**
  * Resolves the workspace's own packages to their source, for tests and the
@@ -27,4 +28,7 @@ export const workspaceSourceAliases: Alias[] = process.env.SCRIBO_TEST_BUILT_PAC
       },
       { find: /^@eventuras\/scribo-code-prism$/, replacement: `${codePrism}/index.ts` },
       { find: /^@eventuras\/scribo-react$/, replacement: `${react}/index.tsx` },
+      { find: /^@eventuras\/scribo-chords$/, replacement: `${chords}/index.ts` },
+      { find: /^@eventuras\/scribo-chords\/(song|react)$/, replacement: `${chords}/$1/index.ts` },
+      { find: /^@eventuras\/scribo-chords\/style\.css$/, replacement: `${chords}/style.css` },
     ];
