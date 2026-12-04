@@ -7,6 +7,9 @@
     "build": "pnpm -r build",
     "build:site": "pnpm --dir packages/scribo-markdown build:site",
     "dev": "pnpm --dir packages/scribo-markdown dev",
+    "docs:dev": "lectio dev",
+    "docs:build": "node scripts/build-docs.mjs",
+    "docs:screenshots": "node scripts/docs-screenshots.mjs",
     "lint": "biome check .",
     "test": "pnpm -r test",
     "format": "biome format --write .",
@@ -15,6 +18,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.5.14",
     "@changesets/changelog-github": "^1.0.1",
-    "@changesets/cli": "^3.0.3"
+    "@changesets/cli": "^3.0.3",
+    "lectio-docs": "0.3.0"
   }
 }
