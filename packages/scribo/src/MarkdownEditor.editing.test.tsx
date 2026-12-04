@@ -260,38 +260,105 @@ describe('MarkdownEditor rendering', () => {
 
 describe('MarkdownEditor Markdown shortcuts while typing', () => {
   it.each([
-    { typed: '# Title', markdown: '# Title', afterEnter: '# Title\n\nnext' },
-    { typed: '## Title', markdown: '## Title', afterEnter: '## Title\n\nnext' },
-    { typed: '- item', markdown: '- item', afterEnter: '- item\n- next' },
-    { typed: '* item', markdown: '* item', afterEnter: '* item\n* next' },
-    { typed: '1. item', markdown: '1. item', afterEnter: '1. item\n2. next' },
-    { typed: '> quote', markdown: '> quote', afterEnter: '> quote\n\nnext' },
+    {
+      typed: '# Title',
+      nodes: ['heading tag="h1"', '  text "Title"'],
+      markdown: '# Title',
+      afterEnter: '# Title\n\nnext',
+    },
+    {
+      typed: '## Title',
+      nodes: ['heading tag="h2"', '  text "Title"'],
+      markdown: '## Title',
+      afterEnter: '## Title\n\nnext',
+    },
+    {
+      typed: '- item',
+      nodes: ['list listType="bullet" start=1 tag="ul"', '  listitem value=1', '    text "item"'],
+      markdown: '- item',
+      afterEnter: '- item\n- next',
+    },
+    {
+      typed: '* item',
+      nodes: [
+        'list $={"mdListMarker":"*"} listType="bullet" start=1 tag="ul"',
+        '  listitem value=1',
+        '    text "item"',
+      ],
+      markdown: '* item',
+      afterEnter: '* item\n* next',
+    },
+    {
+      typed: '1. item',
+      nodes: ['list listType="number" start=1 tag="ol"', '  listitem value=1', '    text "item"'],
+      markdown: '1. item',
+      afterEnter: '1. item\n2. next',
+    },
+    {
+      typed: '> quote',
+      nodes: ['quote', '  text "quote"'],
+      markdown: '> quote',
+      afterEnter: '> quote\n\nnext',
+    },
     // current behaviour: Enter stays inside the code block.
-    { typed: '```js code', markdown: '```js\ncode\n```', afterEnter: '```js\ncode\nnext\n```' },
+    {
+      typed: '```js code',
+      nodes: ['code language="js"', '  text "code"'],
+      markdown: '```js\ncode\n```',
+      afterEnter: '```js\ncode\nnext\n```',
+    },
     // current behaviour: there is no horizontal rule shortcut.
-    { typed: '--- ', markdown: '--- ', afterEnter: '--- \n\nnext' },
+    {
+      typed: '--- ',
+      nodes: ['paragraph', '  text "--- "'],
+      markdown: '--- ',
+      afterEnter: '--- \n\nnext',
+    },
     // current behaviour: task list brackets are plain text.
-    { typed: '- [ ] todo', markdown: '- [ ] todo', afterEnter: '- [ ] todo\n- next' },
+    {
+      typed: '- [ ] todo',
+      nodes: [
+        'list listType="bullet" start=1 tag="ul"',
+        '  listitem value=1',
+        '    text "[ ] todo"',
+      ],
+      markdown: '- [ ] todo',
+      afterEnter: '- [ ] todo\n- next',
+    },
     {
       typed: '[a](https://b.no) x',
+      nodes: ['paragraph', '  link url="https://b.no"', '    text "a"', '  text " x"'],
       markdown: '[a](https://b.no) x',
       afterEnter: '[a](https://b.no) x\n\nnext',
     },
     // current behaviour: a callout cannot be started by typing; the line
     // becomes an ordinary quote.
-    { typed: '> [!NOTE] ', markdown: '> [!NOTE] ', afterEnter: '> [!NOTE] \n\nnext' },
-    // The URL becomes an autolink node; see the outline test below.
+    {
+      typed: '> [!NOTE] ',
+      nodes: ['quote', '  text "[!NOTE] "'],
+      markdown: '> [!NOTE] ',
+      afterEnter: '> [!NOTE] \n\nnext',
+    },
+    // The URL becomes an autolink node.
     {
       typed: 'see https://example.com now',
+      nodes: [
+        'paragraph',
+        '  text "see "',
+        '  autolink url="https://example.com" isUnlinked=false',
+        '    text "https://example.com"',
+        '  text " now"',
+      ],
       markdown: 'see https://example.com now',
       afterEnter: 'see https://example.com now\n\nnext',
     },
-  ])('typing "$typed"', async ({ typed, markdown, afterEnter }) => {
+  ])('typing "$typed"', async ({ typed, markdown, nodes, afterEnter }) => {
     const rendered = await renderEditor({ plugins });
     await select(rendered.editor);
 
     await typeText(rendered.editor, typed);
     expect(rendered.markdown()).toBe(markdown);
+    expect(outline(rendered.editor)).toEqual(nodes);
 
     await pressEnter(rendered.editor);
     await typeText(rendered.editor, 'next');
