@@ -6,6 +6,7 @@ import {
 import { LexicalComposer } from '@lexical/react/LexicalComposer';
 import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary';
 import { HistoryPlugin } from '@lexical/react/LexicalHistoryPlugin';
+import { ListPlugin } from '@lexical/react/LexicalListPlugin';
 import { MarkdownShortcutPlugin } from '@lexical/react/LexicalMarkdownShortcutPlugin';
 import { OnChangePlugin } from '@lexical/react/LexicalOnChangePlugin';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
@@ -120,6 +121,7 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = (props) => {
           <ToolbarPlugin setIsLinkEditMode={setIsLinkEditMode} toolbarButtons={toolbarButtons} />
           <div className="editor-container rich-text">
             <HistoryPlugin externalHistoryState={historyState} />
+            <ListPlugin />
             <MarkdownShortcutPlugin transformers={allTransformers} />
             <AutoLinkPlugin />
             <LinkPlugin />

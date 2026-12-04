@@ -2,7 +2,7 @@
 import type { ElementTransformer } from '@lexical/markdown';
 import { $createHorizontalRuleNode } from '@lexical/react/LexicalHorizontalRuleNode';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { $getRoot } from 'lexical';
+import { $createRangeSelection, $getRoot, $setSelection } from 'lexical';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { calloutPlugin } from './nodes/callout';
 import { schedulePlugin } from './nodes/schedule';
@@ -298,6 +298,18 @@ describe('MarkdownEditor Markdown shortcuts while typing', () => {
     expect(rendered.markdown()).toBe(afterEnter);
   });
 
+  it('leaves a list on Enter in an empty item', async () => {
+    const rendered = await renderEditor();
+    await select(rendered.editor);
+
+    await typeText(rendered.editor, '- one');
+    await pressEnter(rendered.editor);
+    await pressEnter(rendered.editor);
+    await typeText(rendered.editor, 'after');
+
+    expect(rendered.markdown()).toBe('- one\n\nafter');
+  });
+
   it('turns a typed URL into an autolink', async () => {
     const rendered = await renderEditor();
     await select(rendered.editor);
@@ -346,6 +358,43 @@ describe('MarkdownEditor toolbar', () => {
 
     await chooseBlockType('Normal');
     expect(rendered.markdown()).toBe('hello');
+  });
+
+  it.each([
+    ['Bullet List', 'Bulleted List', '- hello\n- world'],
+    ['Numbered List', 'Numbered List', '1. hello\n2. world'],
+  ])('turns paragraphs into a %s and back', async (name, buttonLabel, markdown) => {
+    const rendered = await renderEditor({ initialMarkdown: 'hello\n\nworld' });
+    await select(rendered.editor, () => {
+      // From inside the first paragraph to inside the second.
+      const [first, second] = $getRoot().getAllTextNodes();
+      const selection = $createRangeSelection();
+      selection.anchor.set(first?.getKey() ?? '', 1, 'text');
+      selection.focus.set(second?.getKey() ?? '', 1, 'text');
+      $setSelection(selection);
+    });
+
+    await chooseBlockType(name);
+    expect(rendered.markdown()).toBe(markdown);
+    expect(rendered.container.querySelector('.block-controls')?.textContent).toBe(buttonLabel);
+
+    // Choosing the active list type again removes the list.
+    await chooseBlockType(name);
+    expect(rendered.markdown()).toBe('hello\n\nworld');
+  });
+
+  it('switches between the list types', async () => {
+    const rendered = await renderEditor({ initialMarkdown: '- one\n- two' });
+    await select(rendered.editor);
+
+    await chooseBlockType('Numbered List');
+    expect(rendered.markdown()).toBe('1. one\n2. two');
+
+    await chooseBlockType('Bullet List');
+    expect(rendered.markdown()).toBe('- one\n- two');
+
+    await chooseBlockType('Normal');
+    expect(rendered.markdown()).toBe('- one\n\ntwo');
   });
 
   it('swaps the text format buttons for a language picker in a code block', async () => {
