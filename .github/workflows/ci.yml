@@ -33,8 +33,10 @@ jobs:
       - run: pnpm build
 
       # A passing build is not proof a tarball is complete: check what npm
-      # would ship. @eventuras/scribo publishes source with types from dist;
-      # the other packages publish built files only.
+      # would ship. @eventuras/scribo-markdown publishes source with types
+      # from dist; @eventuras/scribo, its deprecated old name, publishes the
+      # re-exports and a copy of its stylesheet; the other packages publish
+      # built files only.
       - name: Verify the publishable tarballs
         run: |
           set -euo pipefail
@@ -45,8 +47,8 @@ jobs:
               grep -q " $f\$" /tmp/pack.log || { echo "::error::$f missing from the $dir tarball"; exit 1; }
             done
           }
-          check packages/scribo \
-            src/main.tsx dist/main.d.ts dist/scribo.css \
+          check packages/scribo-markdown \
+            src/main.tsx dist/main.d.ts dist/scribo-markdown.css \
             src/nodes/schedule/index.ts dist/nodes/schedule/index.d.ts \
             src/nodes/callout/index.ts dist/nodes/callout/index.d.ts \
             src/extensions/markdownEditorExtension.ts
@@ -60,8 +62,12 @@ jobs:
             dist/extensions/code.js dist/extensions/code.d.ts
           check packages/scribo-code-prism dist/index.js dist/index.d.ts
           check packages/scribo-react dist/index.js dist/index.d.ts
+          check packages/scribo \
+            index.js index.d.ts dist/scribo.css \
+            plugins/schedule.js plugins/schedule.d.ts \
+            plugins/callout.js plugins/callout.d.ts
 
-      # README and LICENSE of @eventuras/scribo exist twice: the copy in the
+      # README and LICENSE of @eventuras/scribo-markdown exist twice: the copy in the
       # repository root is what GitHub renders, the copy in the package is what
       # npm renders. Neither tool reads the other's copy, so both have to be
       # kept in step.
@@ -69,6 +75,6 @@ jobs:
         run: |
           set -euo pipefail
           for f in README.md LICENSE.md; do
-            cmp -s "$f" "packages/scribo/$f" ||
-              { echo "::error::$f and packages/scribo/$f have drifted apart"; exit 1; }
+            cmp -s "$f" "packages/scribo-markdown/$f" ||
+              { echo "::error::$f and packages/scribo-markdown/$f have drifted apart"; exit 1; }
           done

@@ -1,0 +1,58 @@
+{
+  "name": "@eventuras/scribo",
+  "version": "0.10.8",
+  "description": "Deprecated: renamed to @eventuras/scribo-markdown, which this package only re-exports",
+  "license": "MIT",
+  "homepage": "https://scribo.losol.no/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/losol/scribo.git",
+    "directory": "packages/scribo"
+  },
+  "bugs": {
+    "url": "https://github.com/losol/scribo/issues"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./plugins/schedule": {
+      "types": "./plugins/schedule.d.ts",
+      "default": "./plugins/schedule.js"
+    },
+    "./plugins/callout": {
+      "types": "./plugins/callout.d.ts",
+      "default": "./plugins/callout.js"
+    },
+    "./style.css": "./dist/scribo.css"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "plugins",
+    "dist",
+    "README.md",
+    "LICENSE.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "node scripts/copy-style.mjs",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@eventuras/scribo-markdown": "workspace:^"
+  },
+  "devDependencies": {
+    "vitest": "^5.0.1"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "packageManager": "pnpm@11.8.0",
+  "engines": {
+    "node": ">=24.0.0 <25.0.0"
+  }
+}

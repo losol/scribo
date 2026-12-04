@@ -1,6 +1,6 @@
 # @eventuras/scribo-core
 
-The clean core of [Scribo](https://github.com/losol/scribo): a small set of extensions, on [Lexical](https://lexical.dev/)'s extension API, to build an editor from. `@eventuras/scribo`, the Markdown editor, is a preset over it.
+The clean core of [Scribo](https://github.com/losol/scribo): a small set of extensions, on [Lexical](https://lexical.dev/)'s extension API, to build an editor from. `@eventuras/scribo-markdown`, the Markdown editor, is a preset over it.
 
 The core holds nothing that belongs to one app and no syntax highlighter. It imports only Lexical: no React, which is in [`@eventuras/scribo-react`](../scribo-react/README.md). Lexical is pinned to exactly the version Payload CMS uses (0.50.0 today).
 

@@ -6,10 +6,15 @@ and the one-time setup that lives outside this repository.
 
 | Package                        | Directory                    |
 | ------------------------------ | ---------------------------- |
-| `@eventuras/scribo`            | `packages/scribo`            |
+| `@eventuras/scribo-markdown`   | `packages/scribo-markdown`   |
 | `@eventuras/scribo-core`       | `packages/scribo-core`       |
 | `@eventuras/scribo-react`      | `packages/scribo-react`      |
 | `@eventuras/scribo-code-prism` | `packages/scribo-code-prism` |
+| `@eventuras/scribo`            | `packages/scribo`            |
+
+`@eventuras/scribo` is the editor's old name, deprecated since 0.11.0. It only
+re-exports `@eventuras/scribo-markdown`; see
+[The deprecated `@eventuras/scribo`](#the-deprecated-eventurasscribo).
 
 Each package has its own version. A changeset names the packages it bumps, and
 a package that depends on a bumped one gets a patch bump of its own when the
@@ -41,7 +46,7 @@ Releases are driven by changeset files. Do not edit `version` in a
 
 4. **The workflow publishes** once that pull request lands on `main`. It builds
    the packages, publishes every version that is not on npm yet with provenance,
-   pushes a git tag such as `@eventuras/scribo@x.y.z` for each, and creates the
+   pushes a git tag such as `@eventuras/scribo-markdown@x.y.z` for each, and creates the
    matching GitHub releases from the changelog entries.
 
 No manual `changeset version`, and no manual tagging.
@@ -60,11 +65,13 @@ out.
 
 ## What the packages ship
 
-`@eventuras/scribo` ships its TypeScript source with types from `dist`; the
-other packages ship built files from `dist` only. CI checks each tarball.
+`@eventuras/scribo-markdown` ships its TypeScript source with types from
+`dist`; `@eventuras/scribo` ships its re-exports and a copy of the editor's
+stylesheet; the other packages ship built files from `dist` only. CI checks each
+tarball.
 
-npm serves `packages/scribo/README.md` on the package page and reads the license
-from `packages/scribo/LICENSE.md`. Both files also exist in the repository root,
+npm serves `packages/scribo-markdown/README.md` on the package page and reads
+the license from `packages/scribo-markdown/LICENSE.md`. Both files also exist in the repository root,
 which is where GitHub reads them instead. **Neither tool looks at the other's
 copy**, so the two have to be updated together; CI fails the build if they drift
 apart, or if the tarball is missing the README, license or changelog.
@@ -136,6 +143,7 @@ npm login --scope @eventuras --auth-type web
 pnpm --dir packages/scribo-core publish --access public
 pnpm --dir packages/scribo-react publish --access public
 pnpm --dir packages/scribo-code-prism publish --access public
+pnpm --dir packages/scribo-markdown publish --access public
 pnpm --dir packages/scribo publish --access public
 ```
 
@@ -155,6 +163,26 @@ Publish with `pnpm publish`, not `npm publish`: only pnpm replaces the
 
 A manual publish gets no provenance attestation, and creates neither a git tag
 nor a GitHub release, so tag the commit yourself afterwards.
+
+## The deprecated `@eventuras/scribo`
+
+The editor was published as `@eventuras/scribo` until 0.10.8 and is
+`@eventuras/scribo-markdown` from 0.11.0. The old name lives on in
+`packages/scribo` as a thin package with the same entry points, each
+re-exporting the new one, so apps keep working until they switch. It has no
+changes of its own: when `@eventuras/scribo-markdown` moves outside the range it
+depends on, Changesets gives it a patch release that follows.
+
+npm marks a package deprecated on the registry, not in `package.json`. After
+the first release under the new name, and again after every later release of
+`@eventuras/scribo`, run:
+
+```bash
+npm deprecate @eventuras/scribo "Renamed to @eventuras/scribo-markdown. Install that instead; the exports are the same."
+```
+
+It marks every version published so far; a version published later is not
+deprecated until the command runs again.
 
 ## Workflow trigger
 
