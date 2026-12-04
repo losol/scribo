@@ -1,4 +1,6 @@
-# @eventuras/scribo
+# @eventuras/scribo-markdown
+
+Until 0.11.0 this package was published as `@eventuras/scribo`. The entries below 0.11.0 are from that name.
 
 ## 0.10.8
 

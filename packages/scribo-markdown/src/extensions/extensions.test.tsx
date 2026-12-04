@@ -115,12 +115,12 @@ describe('the ScriboPlugin adapter', () => {
     const [first, second] = getToolbarItems(editor).filter((item) => item.group === 'insert');
 
     expect(first).toMatchObject({
-      id: '@eventuras/scribo/plugin/0/note/note',
+      id: '@eventuras/scribo-markdown/plugin/0/note/note',
       label: 'Note',
       icon: 'note-icon',
     });
     expect(second).toMatchObject({
-      id: '@eventuras/scribo/plugin/0/note/note-two',
+      id: '@eventuras/scribo-markdown/plugin/0/note/note-two',
       label: 'Second note',
       icon: undefined,
     });
@@ -137,8 +137,8 @@ describe('the ScriboPlugin adapter', () => {
 
     expect(insertIds(editor)).toEqual([
       'schedule-item',
-      '@eventuras/scribo/plugin/1/note/note',
-      '@eventuras/scribo/plugin/1/note/note-two',
+      '@eventuras/scribo-markdown/plugin/1/note/note',
+      '@eventuras/scribo-markdown/plugin/1/note/note-two',
       'callout',
     ]);
     expect(getMarkdownTransformers(editor).slice(0, 3)).toEqual([
@@ -150,8 +150,8 @@ describe('the ScriboPlugin adapter', () => {
     const reversed = build(...[...plugins].reverse().map(scriboPluginExtension));
     expect(insertIds(reversed)).toEqual([
       'callout',
-      '@eventuras/scribo/plugin/1/note/note',
-      '@eventuras/scribo/plugin/1/note/note-two',
+      '@eventuras/scribo-markdown/plugin/1/note/note',
+      '@eventuras/scribo-markdown/plugin/1/note/note-two',
       'schedule-item',
     ]);
   });
@@ -162,8 +162,8 @@ describe('the ScriboPlugin adapter', () => {
     );
 
     expect(insertIds(editor)).toEqual([
-      '@eventuras/scribo/plugin/0/note/note',
-      '@eventuras/scribo/plugin/0/note/note-two',
+      '@eventuras/scribo-markdown/plugin/0/note/note',
+      '@eventuras/scribo-markdown/plugin/0/note/note-two',
     ]);
   });
 

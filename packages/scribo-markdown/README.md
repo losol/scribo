@@ -11,8 +11,10 @@ Test the [scribo editor online demo](https://scribo.losol.no/).
 ## Installation
 
 ```bash
-pnpm add @eventuras/scribo
+pnpm add @eventuras/scribo-markdown
 ```
+
+> **Renamed in 0.11.0**: this package was called `@eventuras/scribo`. That name is deprecated and now only re-exports `@eventuras/scribo-markdown`, so existing imports keep working. To move, replace `@eventuras/scribo` with `@eventuras/scribo-markdown` in your dependencies and imports, `style.css` and the plugin subpaths included.
 
 ## Usage
 
@@ -21,8 +23,8 @@ pnpm add @eventuras/scribo
 ### MarkdownEditor (WYSIWYG Editor)
 
 ```tsx
-import "@eventuras/scribo/style.css";
-import { MarkdownEditor } from "@eventuras/scribo";
+import "@eventuras/scribo-markdown/style.css";
+import { MarkdownEditor } from "@eventuras/scribo-markdown";
 
 function MyComponent() {
   return <MarkdownEditor initialMarkdown="# Hello World" />;
@@ -34,8 +36,8 @@ function MyComponent() {
 For use with native HTML forms (FormData API):
 
 ```tsx
-import "@eventuras/scribo/style.css";
-import { MarkdownInput } from "@eventuras/scribo";
+import "@eventuras/scribo-markdown/style.css";
+import { MarkdownInput } from "@eventuras/scribo-markdown";
 
 function MyForm() {
   return (
@@ -84,12 +86,13 @@ The language list comes from `@eventuras/scribo-code-prism`. Highlighting is an 
 
 ## Packages
 
-Scribo is a small monorepo. `@eventuras/scribo` is the Markdown editor above, and a preset over a core that can also be used on its own:
+Scribo is a small monorepo. `@eventuras/scribo-markdown` is the Markdown editor above, and a preset over a core that can also be used on its own:
 
-- **`@eventuras/scribo`**: `MarkdownEditor` and `MarkdownInput`, with the callout and schedule plugins at `./plugins/callout` and `./plugins/schedule`. The only package that knows eventuras' defaults.
+- **`@eventuras/scribo-markdown`**: `MarkdownEditor` and `MarkdownInput`, with the callout and schedule plugins at `./plugins/callout` and `./plugins/schedule`. The only package that knows eventuras' defaults.
 - **`@eventuras/scribo-core`**: the clean core. Extensions for rich text, a toolbar built from data, Markdown and code blocks, on Lexical's extension API. No highlighter and no app-specific nodes.
 - **`@eventuras/scribo-react`**: React bindings for the core: a toolbar built from its items, a language picker for code blocks and a placeholder.
 - **`@eventuras/scribo-code-prism`**: Prism as a syntax highlighter for the core's code blocks. It gives the language list, and highlighting as an option.
+- **`@eventuras/scribo`**: deprecated, the old name of `@eventuras/scribo-markdown`. It re-exports it and nothing else.
 
 Every package pins `lexical` and `@lexical/*` to the same exact version.
 
@@ -98,9 +101,9 @@ Every package pins `lexical` and `@lexical/*` to the same exact version.
 `MarkdownEditor` and `MarkdownInput` take plugins:
 
 ```tsx
-import { MarkdownEditor } from "@eventuras/scribo";
-import { calloutPlugin } from "@eventuras/scribo/plugins/callout";
-import { schedulePlugin } from "@eventuras/scribo/plugins/schedule";
+import { MarkdownEditor } from "@eventuras/scribo-markdown";
+import { calloutPlugin } from "@eventuras/scribo-markdown/plugins/callout";
+import { schedulePlugin } from "@eventuras/scribo-markdown/plugins/schedule";
 
 <MarkdownEditor plugins={[schedulePlugin, calloutPlugin]} />;
 ```
