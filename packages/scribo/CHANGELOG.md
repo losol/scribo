@@ -1,3 +1,16 @@
 # @eventuras/scribo
 
+## 0.11.0
+
+### Minor Changes
+
+- [#46](https://github.com/losol/scribo/pull/46) [`73f9e7d`](https://github.com/losol/scribo/commit/73f9e7d93ec6c29ce7dc04b38abe328c25609d65) Thanks [@losolio](https://github.com/losolio)! - Rename `@eventuras/scribo` to `@eventuras/scribo-markdown`, to tell the Markdown editor apart from the other Scribo packages. The code, the exports, the props and the stylesheet are the same; only the package name changes, in dependencies and imports alike (`@eventuras/scribo-markdown/style.css`, `@eventuras/scribo-markdown/plugins/callout`, `@eventuras/scribo-markdown/plugins/schedule`).
+  
+  `@eventuras/scribo` is deprecated. It stays on npm as a thin package that re-exports `@eventuras/scribo-markdown` at the same entry points, so existing apps keep working until they switch.
+
+### Patch Changes
+
+- Updated dependencies [[`40b5f03`](https://github.com/losol/scribo/commit/40b5f0363de6d3015275415eddda23ed49f261d1), [`73f9e7d`](https://github.com/losol/scribo/commit/73f9e7d93ec6c29ce7dc04b38abe328c25609d65)]:
+  - @eventuras/scribo-markdown@0.11.0
+
 From 0.11.0 this package is deprecated and only re-exports `@eventuras/scribo-markdown`. The editor's changelog continues in [`packages/scribo-markdown/CHANGELOG.md`](https://github.com/losol/scribo/blob/main/packages/scribo-markdown/CHANGELOG.md), with the entries from before the rename.
