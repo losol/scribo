@@ -62,6 +62,11 @@ jobs:
             dist/extensions/code.js dist/extensions/code.d.ts
           check packages/scribo-code-prism dist/index.js dist/index.d.ts
           check packages/scribo-react dist/index.js dist/index.d.ts
+          check packages/scribo-chords \
+            dist/index.js dist/index.d.ts \
+            dist/song/index.js dist/song/index.d.ts \
+            dist/react/index.js dist/react/index.d.ts \
+            dist/style.css
           check packages/scribo \
             index.js index.d.ts dist/scribo.css \
             plugins/schedule.js plugins/schedule.d.ts \

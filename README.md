@@ -92,6 +92,7 @@ Scribo is a small monorepo. `@eventuras/scribo-markdown` is the Markdown editor 
 - **`@eventuras/scribo-core`**: the clean core. Extensions for rich text, a toolbar built from data, Markdown and code blocks, on Lexical's extension API. No highlighter and no app-specific nodes.
 - **`@eventuras/scribo-react`**: React bindings for the core: a toolbar built from its items, a language picker for code blocks and a placeholder.
 - **`@eventuras/scribo-code-prism`**: Prism as a syntax highlighter for the core's code blocks. It gives the language list, and highlighting as an option.
+- **`@eventuras/scribo-chords`**: songs with chords, as an extension for the core: chord and song nodes, transposing, capo, ChordPro, a reader and a play mode. Its song model at `./song` needs neither Lexical nor React.
 - **`@eventuras/scribo`**: deprecated, the old name of `@eventuras/scribo-markdown`. It re-exports it and nothing else.
 
 Every package pins `lexical` and `@lexical/*` to the same exact version.
@@ -137,7 +138,7 @@ const editor = defineExtension({
 </LexicalExtensionComposer>;
 ```
 
-See [packages/scribo-core](./packages/scribo-core/README.md), [packages/scribo-react](./packages/scribo-react/README.md) and [packages/scribo-code-prism](./packages/scribo-code-prism/README.md).
+See [packages/scribo-core](./packages/scribo-core/README.md), [packages/scribo-react](./packages/scribo-react/README.md), [packages/scribo-code-prism](./packages/scribo-code-prism/README.md) and [packages/scribo-chords](./packages/scribo-chords/README.md).
 
 ## Develop
 

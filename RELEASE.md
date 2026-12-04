@@ -10,6 +10,7 @@ and the one-time setup that lives outside this repository.
 | `@eventuras/scribo-core`       | `packages/scribo-core`       |
 | `@eventuras/scribo-react`      | `packages/scribo-react`      |
 | `@eventuras/scribo-code-prism` | `packages/scribo-code-prism` |
+| `@eventuras/scribo-chords`     | `packages/scribo-chords`     |
 | `@eventuras/scribo`            | `packages/scribo`            |
 
 `@eventuras/scribo` is the editor's old name, deprecated since 0.11.0. It only
@@ -143,6 +144,7 @@ npm login --scope @eventuras --auth-type web
 pnpm --dir packages/scribo-core publish --access public
 pnpm --dir packages/scribo-react publish --access public
 pnpm --dir packages/scribo-code-prism publish --access public
+pnpm --dir packages/scribo-chords publish --access public
 pnpm --dir packages/scribo-markdown publish --access public
 pnpm --dir packages/scribo publish --access public
 ```
