@@ -48,7 +48,8 @@ jobs:
           check packages/scribo \
             src/main.tsx dist/main.d.ts dist/scribo.css \
             src/nodes/schedule/index.ts dist/nodes/schedule/index.d.ts \
-            src/nodes/callout/index.ts dist/nodes/callout/index.d.ts
+            src/nodes/callout/index.ts dist/nodes/callout/index.d.ts \
+            src/extensions/markdownEditorExtension.ts
           check packages/scribo-core \
             dist/index.js dist/index.d.ts \
             dist/markdown/index.js dist/markdown/index.d.ts \

@@ -1,28 +1,23 @@
-import {
-  $convertFromMarkdownString,
-  $convertToMarkdownString,
-  TRANSFORMERS,
-} from '@lexical/markdown';
-import { LexicalComposer } from '@lexical/react/LexicalComposer';
-import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary';
-import { HistoryPlugin } from '@lexical/react/LexicalHistoryPlugin';
-import { ListPlugin } from '@lexical/react/LexicalListPlugin';
-import { MarkdownShortcutPlugin } from '@lexical/react/LexicalMarkdownShortcutPlugin';
+// The stylesheet is built in import order. These four keep the order they
+// have had since before the editor was rebuilt on extensions.
+import './plugins/FloatingLinkEditorPlugin.css';
+import './themes/EditorTheme.css';
+import './ui/ContentEditable.css';
+import './ui/Placeholder.css';
+
+import { $exportMarkdown } from '@eventuras/scribo-core/markdown';
+import { Placeholder } from '@eventuras/scribo-core/react';
+import { LexicalExtensionComposer } from '@lexical/react/LexicalExtensionComposer';
 import { OnChangePlugin } from '@lexical/react/LexicalOnChangePlugin';
-import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
-import { $createParagraphNode, $createTextNode, $getRoot, type EditorState } from 'lexical';
+import { $getRoot, type EditorState, type LexicalEditor } from 'lexical';
 import type React from 'react';
-import { useMemo, useState } from 'react';
-import { useSharedHistoryContext } from './context/SharedHistoryContext';
-import EditorNodes from './nodes/EditorNodes';
+import { useState } from 'react';
+import { createMarkdownEditorExtension } from './extensions/markdownEditorExtension';
 import AutoLinkPlugin from './plugins/AutoLinkPlugin';
 import FloatingLinkEditorPlugin from './plugins/FloatingLinkEditorPlugin';
-import LinkPlugin from './plugins/LinkPlugin';
 import ToolbarPlugin from './plugins/ToolbarPlugin';
-import EditorTheme from './themes/EditorTheme';
 import type { ScriboPlugin } from './types';
 import ContentEditable from './ui/ContentEditable';
-import Placeholder from './ui/Placeholder';
 
 export type onChangeMisc = {
   plainText: string;
@@ -39,7 +34,6 @@ export interface MarkdownEditorProps {
 }
 
 const MarkdownEditor: React.FC<MarkdownEditorProps> = (props) => {
-  const { historyState } = useSharedHistoryContext();
   const [isLinkEditMode, setIsLinkEditMode] = useState<boolean>(false);
 
   const [floatingAnchorElem, setFloatingAnchorElem] = useState<HTMLDivElement | undefined>(
@@ -52,106 +46,64 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = (props) => {
     }
   };
 
-  // Collect nodes and transformers from plugins
-  const pluginNodes = useMemo(
-    () => (props.plugins ?? []).flatMap((p) => p.nodes ?? []),
-    [props.plugins]
-  );
-  const allTransformers = useMemo(
-    () => [...(props.plugins ?? []).flatMap((p) => p.transformers ?? []), ...TRANSFORMERS],
-    [props.plugins]
-  );
-  const toolbarButtons = useMemo(
-    () => (props.plugins ?? []).flatMap((p) => p.toolbarButtons ?? []),
-    [props.plugins]
-  );
-  const editorPlugins = useMemo(
-    () => (props.plugins ?? []).flatMap((p) => p.editorPlugins ?? []),
-    [props.plugins]
+  // The editor is made once, from the props of the first render: a new
+  // extension would be a new editor, and the document would be lost. So, as
+  // before, later changes to `plugins` and `initialMarkdown` do not reach the
+  // editor's nodes or content.
+  const [extension] = useState(() =>
+    createMarkdownEditorExtension({
+      plugins: props.plugins,
+      initialMarkdown: props.initialMarkdown,
+    })
   );
 
-  const internalOnChange = (editorState: EditorState) => {
-    editorState.read(() => {
-      const markdown = $convertToMarkdownString(allTransformers);
-      const plainText = $getRoot().getTextContent();
-      props.onChange?.(markdown, { plainText });
-    });
-  };
+  const editorPlugins = (props.plugins ?? []).flatMap((p) => p.editorPlugins ?? []);
 
-  const initialConfig = {
-    namespace: 'ScriboMarkdown',
-    nodes: [...EditorNodes, ...pluginNodes],
-    onError: (error: Error) => {
-      throw error;
-    },
-    theme: EditorTheme,
-    editorState: props.initialMarkdown
-      ? () => {
-          // Unescape backslash-escaped markdown characters
-          const unescapedMarkdown = (props.initialMarkdown ?? '').replaceAll(
-            /\\([*_`[\]()#+-])/g,
-            '$1'
-          );
-          try {
-            $convertFromMarkdownString(unescapedMarkdown, allTransformers);
-          } catch (err) {
-            // Markdown parsing threw (e.g. a transformer bug). Fall back to plain
-            // text so the field stays editable and content isn't lost — better
-            // than crashing the whole tree and propagating to the page boundary.
-            console.error('Scribo: markdown parse failed, falling back to plain text', err);
-            const root = $getRoot();
-            root.clear();
-            const paragraph = $createParagraphNode();
-            paragraph.append($createTextNode(unescapedMarkdown));
-            root.append(paragraph);
-          }
-        }
-      : undefined,
+  const internalOnChange = (editorState: EditorState, editor: LexicalEditor) => {
+    editorState.read(
+      () => {
+        const markdown = $exportMarkdown();
+        const plainText = $getRoot().getTextContent();
+        props.onChange?.(markdown, { plainText });
+      },
+      { editor }
+    );
   };
 
   return (
     <div className={props.className}>
-      <LexicalComposer initialConfig={initialConfig}>
+      <LexicalExtensionComposer extension={extension} contentEditable={null}>
         <div
           className="editor-shell"
           onBlur={props.onBlur}
           data-testid={props['data-testid']}
           id={props.id}
         >
-          <ToolbarPlugin setIsLinkEditMode={setIsLinkEditMode} toolbarButtons={toolbarButtons} />
+          <ToolbarPlugin setIsLinkEditMode={setIsLinkEditMode} />
           <div className="editor-container rich-text">
-            <HistoryPlugin externalHistoryState={historyState} />
-            <ListPlugin />
-            <MarkdownShortcutPlugin transformers={allTransformers} />
             <AutoLinkPlugin />
-            <LinkPlugin />
             <FloatingLinkEditorPlugin
               anchorElem={floatingAnchorElem}
               isLinkEditMode={isLinkEditMode}
               setIsLinkEditMode={setIsLinkEditMode}
             />
-            <RichTextPlugin
-              contentEditable={
-                <div className="editor-scroller">
-                  <div
-                    className="editor"
-                    ref={onRef}
-                    id={props.id ? `${props.id}-editable` : undefined}
-                  >
-                    <ContentEditable />
-                  </div>
-                </div>
-              }
-              placeholder={<Placeholder>{props.placeholder}</Placeholder>}
-              ErrorBoundary={LexicalErrorBoundary}
-            />
+            <div className="editor-scroller">
+              <div
+                className="editor"
+                ref={onRef}
+                id={props.id ? `${props.id}-editable` : undefined}
+              >
+                <ContentEditable />
+              </div>
+            </div>
+            <Placeholder className="Placeholder__root">{props.placeholder}</Placeholder>
           </div>
           {props.onChange && <OnChangePlugin onChange={internalOnChange} />}
           {editorPlugins.map((Plugin) => (
             <Plugin key={Plugin.displayName ?? Plugin.name} />
           ))}
         </div>
-      </LexicalComposer>
+      </LexicalExtensionComposer>
     </div>
   );
 };

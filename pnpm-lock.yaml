@@ -20,13 +20,13 @@ importers:
 
   packages/scribo:
     dependencies:
-      '@lexical/code':
-        specifier: 0.50.0
-        version: 0.50.0(typescript@7.0.2)
+      '@eventuras/scribo-code-prism':
+        specifier: workspace:^
+        version: link:../scribo-code-prism
+      '@eventuras/scribo-core':
+        specifier: workspace:^
+        version: link:../scribo-core
       '@lexical/link':
-        specifier: 0.50.0
-        version: 0.50.0(typescript@7.0.2)
-      '@lexical/list':
         specifier: 0.50.0
         version: 0.50.0(typescript@7.0.2)
       '@lexical/markdown':
@@ -35,21 +35,12 @@ importers:
       '@lexical/react':
         specifier: ^0.50.0
         version: 0.50.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2)(yjs@13.6.32)
-      '@lexical/rich-text':
-        specifier: 0.50.0
-        version: 0.50.0(typescript@7.0.2)
-      '@lexical/selection':
-        specifier: 0.50.0
-        version: 0.50.0(typescript@7.0.2)
       '@lexical/utils':
         specifier: 0.50.0
         version: 0.50.0(typescript@7.0.2)
       lexical:
         specifier: 0.50.0
         version: 0.50.0(typescript@7.0.2)
-      prismjs:
-        specifier: ^1.30.0
-        version: 1.30.0
       react:
         specifier: ^19.0.0
         version: 19.2.8
@@ -453,14 +444,6 @@ packages:
 
   '@lexical/code-prism@0.50.0':
     resolution: {integrity: sha512-NlxV1hcDseqB6xmbnBHTENrEsbAkp+MsjVtc7lo6gZ+1sEsX88dS1OiYXDIcLldhNt7zGU4ASX9zPE1WruX9bA==}
-    peerDependencies:
-      typescript: '>=5.2'
-    peerDependenciesMeta:
-      typescript:
-        optional: true
-
-  '@lexical/code@0.50.0':
-    resolution: {integrity: sha512-PGvdBkUj8et2Beb4/SQyNl3c/NAIpUuDICrevSE5YfQD+lUEZ3EtVwMcbk0nNs7OEPX6ner6lW69wnzd0LdM6g==}
     peerDependencies:
       typescript: '>=5.2'
     peerDependenciesMeta:
@@ -2174,15 +2157,6 @@ snapshots:
       '@lexical/extension': 0.50.0(typescript@7.0.2)
       lexical: 0.50.0(typescript@7.0.2)
       prismjs: 1.30.0
-    optionalDependencies:
-      typescript: 7.0.2
-
-  '@lexical/code@0.50.0(typescript@7.0.2)':
-    dependencies:
-      '@lexical/code-core': 0.50.0(typescript@7.0.2)
-      '@lexical/code-prism': 0.50.0(typescript@7.0.2)
-      '@lexical/extension': 0.50.0(typescript@7.0.2)
-      lexical: 0.50.0(typescript@7.0.2)
     optionalDependencies:
       typescript: 7.0.2
 

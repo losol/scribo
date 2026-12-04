@@ -11,6 +11,7 @@ import type { JSX } from 'react';
 
 import './FloatingLinkEditorPlugin.css';
 
+import { $getSelectedNode } from '@eventuras/scribo-core';
 import { $createLinkNode, $isAutoLinkNode, $isLinkNode, TOGGLE_LINK_COMMAND } from '@lexical/link';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { $findMatchingParent, mergeRegister } from '@lexical/utils';
@@ -33,7 +34,6 @@ import type * as React from 'react';
 import { type Dispatch, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { getSelectedNode } from '../utils/getSelectedNode';
 import { setFloatingElemPositionForLinkEditor } from '../utils/setFloatingElemPositionForLinkEditor';
 import { sanitizeUrl } from '../utils/url';
 
@@ -67,7 +67,7 @@ function FloatingLinkEditor({
   const $updateLinkEditor = useCallback(() => {
     const selection = $getSelection();
     if ($isRangeSelection(selection)) {
-      const node = getSelectedNode(selection);
+      const node = $getSelectedNode(selection);
       const linkParent = $findMatchingParent(node, $isLinkNode);
 
       if (linkParent) {
@@ -242,7 +242,7 @@ function FloatingLinkEditor({
           editor.dispatchCommand(TOGGLE_LINK_COMMAND, sanitizeUrl(editedLinkUrl));
           const selection = $getSelection();
           if ($isRangeSelection(selection)) {
-            const parent = getSelectedNode(selection).getParent();
+            const parent = $getSelectedNode(selection).getParent();
             if ($isAutoLinkNode(parent)) {
               const linkNode = $createLinkNode(parent.getURL(), {
                 rel: parent.__rel,
@@ -339,7 +339,7 @@ function useFloatingLinkEditorToolbar(
     function $updateToolbar() {
       const selection = $getSelection();
       if ($isRangeSelection(selection)) {
-        const focusNode = getSelectedNode(selection);
+        const focusNode = $getSelectedNode(selection);
         const focusLinkNode = $findMatchingParent(focusNode, $isLinkNode);
         const focusAutoLinkNode = $findMatchingParent(focusNode, $isAutoLinkNode);
         if (!(focusLinkNode || focusAutoLinkNode)) {
@@ -400,7 +400,7 @@ function useFloatingLinkEditorToolbar(
         (payload) => {
           const selection = $getSelection();
           if ($isRangeSelection(selection)) {
-            const node = getSelectedNode(selection);
+            const node = $getSelectedNode(selection);
             const linkNode = $findMatchingParent(node, $isLinkNode);
             if ($isLinkNode(linkNode) && (payload.metaKey || payload.ctrlKey)) {
               window.open(linkNode.getURL(), '_blank');
