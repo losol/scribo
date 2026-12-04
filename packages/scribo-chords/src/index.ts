@@ -35,6 +35,7 @@ export {
   SongDocumentExtension,
   setChordsView,
 } from './extension';
+export { $createLiteralTextNode, $isLiteralText } from './literal';
 export {
   CHORDS_EXTENSION_NAME,
   CHORDS_REACT_EXTENSION_NAME,

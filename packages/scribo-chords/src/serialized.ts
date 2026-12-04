@@ -30,7 +30,34 @@ const element = <T extends SerializedElementNode>(
     ...extra,
   }) as unknown as T;
 
-const text = (content: string): SerializedTextNode => ({
+/** The key of the mark of literal brackets in the state of a text node; see `./literal`. */
+export const LITERAL_STATE_KEY = 'chordsLiteral';
+
+export interface LiteralPart {
+  text: string;
+  /** Whether the part is a run of brackets, to be kept as text. */
+  literal: boolean;
+}
+
+/**
+ * Lyrics cut into plain text and runs of brackets: `Sing [Am] here` is
+ * `Sing `, `[Am]` and ` here`. Brackets in a row are one run.
+ */
+export function literalParts(text: string): LiteralPart[] {
+  const parts: LiteralPart[] = [];
+  let from = 0;
+  for (const match of text.matchAll(/(?:\[[^\][]+\])+/g)) {
+    if (match.index > from) parts.push({ text: text.slice(from, match.index), literal: false });
+    parts.push({ text: match[0], literal: true });
+    from = match.index + match[0].length;
+  }
+  if (from < text.length) parts.push({ text: text.slice(from), literal: false });
+  return parts;
+}
+
+const text = (content: string, literal = false): SerializedTextNode => ({
+  // Brackets kept as text carry the mark an editor gives them; see `./literal`.
+  ...(literal ? { $: { [LITERAL_STATE_KEY]: content } } : {}),
   detail: 0,
   format: 0,
   mode: 'normal',
@@ -42,11 +69,15 @@ const text = (content: string): SerializedTextNode => ({
 
 const chord = (symbol: string): SerializedChordNode => ({ type: 'chord', version: 1, symbol });
 
-function serializedLine(line: SongLine): SerializedElementNode {
+function serializedLine(line: SongLine, verbatim: boolean): SerializedElementNode {
   const children: SerializedLexicalNode[] = [];
   for (const segment of line) {
     if (segment.chord !== undefined) children.push(chord(segment.chord));
-    if (segment.text !== '') children.push(text(segment.text));
+    if (verbatim) {
+      if (segment.text !== '') children.push(text(segment.text));
+      continue;
+    }
+    for (const part of literalParts(segment.text)) children.push(text(part.text, part.literal));
   }
   return element('song-line', children);
 }
@@ -73,7 +104,7 @@ export function serializedSongNode(song: Song): SerializedSongNode {
         )
       );
     }
-    for (const line of section.lines) children.push(serializedLine(line));
+    for (const line of section.lines) children.push(serializedLine(line, section.kind === 'tab'));
   });
   return element<SerializedSongNode>('song', children, {
     title: song.title,

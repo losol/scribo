@@ -8,6 +8,7 @@ import {
   type LexicalEditor,
   type LexicalNode,
 } from 'lexical';
+import { $createLiteralTextNode } from './literal';
 import {
   $createChordNode,
   $createSongLineNode,
@@ -20,7 +21,7 @@ import {
   type SongLineNode,
   type SongNode,
 } from './nodes';
-import { needsHeading } from './serialized';
+import { literalParts, needsHeading } from './serialized';
 import {
   hasMoreFlats,
   isKey,
@@ -31,11 +32,26 @@ import {
   type SongSection,
 } from './song';
 
-/** Fills a song line node with the chords and text of a line. */
-export function $appendSongLine(node: SongLineNode, line: SongLine): SongLineNode {
+/**
+ * Fills a song line node with the chords and text of a line. Brackets in the
+ * text are literal, as `\[Am\]` in ChordPro: each run of them is a text node
+ * of its own, marked so that typing in the line does not make chords of them.
+ * A `verbatim` line, one of a tab, is one plain text node.
+ */
+export function $appendSongLine(
+  node: SongLineNode,
+  line: SongLine,
+  verbatim = false
+): SongLineNode {
   for (const segment of line) {
     if (segment.chord !== undefined) node.append($createChordNode(segment.chord));
-    if (segment.text !== '') node.append($createTextNode(segment.text));
+    if (verbatim) {
+      if (segment.text !== '') node.append($createTextNode(segment.text));
+      continue;
+    }
+    for (const part of literalParts(segment.text)) {
+      node.append(part.literal ? $createLiteralTextNode(part.text) : $createTextNode(part.text));
+    }
   }
   return node;
 }
@@ -50,7 +66,7 @@ export function $createSongNodeFromSong(song: Song): SongNode {
       node.append(heading);
     }
     for (const line of section.lines) {
-      node.append($appendSongLine($createSongLineNode(), line));
+      node.append($appendSongLine($createSongLineNode(), line, section.kind === 'tab'));
     }
   });
   return node;

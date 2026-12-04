@@ -314,6 +314,39 @@ async function serve() {
     await lineText(0)
   );
 
+  /* ---------- brackets that are text */
+  await textarea.fill('{key: C}\nSing \\[Am\\] here\nEnd \\[Am\\]\n');
+  await button('Import (replaces the song)').click();
+  await settle();
+  check(
+    'literal: escaped brackets load as text, not as chords',
+    (await chips()) === 0 && (await lineText(0)) === 'Sing [Am] here',
+    await lineText(0)
+  );
+  await lines().nth(0).click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' now');
+  await settle();
+  check('literal: they stay text when the line is typed in', (await chips()) === 0);
+  await page.keyboard.type(' [G]');
+  // The caret at the end of the second line stands in the literal text.
+  await lines().nth(1).click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' [F]x');
+  await settle();
+  check(
+    'literal: a chord typed in the line, or right after the brackets, is a chord',
+    (await lineText(0)) === 'Sing [Am] here now [G]' && (await lineText(1)) === 'End [Am] [F]x',
+    `${await lineText(0)} | ${await lineText(1)}`
+  );
+  await button('Get ChordPro from the song').click();
+  const escaped = await textarea.inputValue();
+  check(
+    'literal: the export writes them with backslashes again',
+    escaped.includes('Sing \\[Am\\] here now [G]') && escaped.includes('End \\[Am\\] [F]x'),
+    escaped
+  );
+
   /* ---------- chords with no text between them */
   await textarea.fill('{key: C}\n[C][G]\n[Fmaj7][Dm7]slutt\n[Am]x[E7]y\n');
   await button('Import (replaces the song)').click();

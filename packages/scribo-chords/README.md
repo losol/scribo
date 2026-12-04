@@ -74,6 +74,8 @@ This is what a server, a migration or a test uses. Nothing here imports React or
 
 In the document a song is one `song` node that holds the title and the facts. Its children are `song-section` headings and `song-line` lines, and a line holds text and `chord` nodes.
 
+Brackets that are text, `\[sic\]` in ChordPro, stay text in an editor. When a song is made into nodes (`setSong`, a Markdown import, `stateOfSong`), each run of brackets in the lyrics is a text node of its own with a mark in its node state, stored in the JSON as `"$": { "chordsLiteral": "[sic]" }`, and typing in the line does not make chords of marked text. A chord typed anywhere else in the line is a chord, also right before or after the brackets. Editing between the brackets keeps them text; deleting one of the brackets makes the text plain again, and typing it back is typing a chord. `$createLiteralTextNode` and `$isLiteralText` make and test such text. The mark lives in Lexical's JSON only: lyrics pasted as HTML or plain text are typed text, and `[Am]` in them becomes a chord.
+
 With the core's Markdown extension loaded, a song is a fenced `chordpro` block:
 
 ````md

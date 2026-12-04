@@ -10,4 +10,4 @@ First release: songs with chords, as an extension for editors built on `@eventur
 - `@eventuras/scribo-chords/react` has the chord chip that draws chords in an editor, a chord palette for the song's key, section buttons and view controls, and `SongReader` and `PlayMode`, which are drawn from the song model without an editor.
 - `@eventuras/scribo-chords/style.css` styles all of it, with every class prefixed `scribo-chords-` and the colours as CSS variables.
 
-Stored chords are English names at sounding pitch. Transpose, capo and notation are view settings and never change the stored document. React, `@lexical/react` and `@lexical/markdown` are optional peers. The README lists the decisions that are still open.
+Stored chords are English names at sounding pitch. Transpose, capo and notation are view settings and never change the stored document. Brackets that are text in a loaded song (`\[sic\]` in ChordPro) stay text while the song is edited. React, `@lexical/react` and `@lexical/markdown` are optional peers. The README lists the decisions that are still open.
