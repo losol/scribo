@@ -348,9 +348,7 @@ export function importNotation(song: Song, notation: Notation): Song {
   const fixed = mapChords(song, (chord) =>
     isAnnotation(chord) ? chord : (toStoredChord(chord, notation) ?? chord)
   );
-  const key =
-    fixed.meta.key && parseChord(fixed.meta.key, notation)
-      ? toStoredChord(fixed.meta.key, notation)
-      : null;
+  // `B-dur` is the key of B: read as the chord it names, like the chords.
+  const key = fixed.meta.key ? toStoredChord(keyChord(fixed.meta.key), notation) : null;
   return key ? { ...fixed, meta: { ...fixed.meta, key } } : fixed;
 }

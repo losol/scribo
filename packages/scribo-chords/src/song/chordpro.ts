@@ -30,30 +30,67 @@ export interface ParseOptions {
 }
 
 /**
+ * A backslash before `[`, `]` or `\` makes it a plain character, so that
+ * lyrics can hold brackets: `\[sic\]`. ChordPro itself has no agreed way to
+ * write a literal bracket; this is the escape this package reads and writes.
+ */
+const escapeBrackets = (text: string): string => text.replace(/[\\[\]]/g, '\\$&');
+
+/**
  * One line of lyrics with chords in brackets, `Foo [Am]bar [*Slowly]baz`, as
- * segments. A `[` without a `]` is plain text.
+ * segments. A `[` without a `]` is plain text, and so is a bracket with a
+ * backslash before it.
  */
 export function parseLyricLine(line: string): SongLine {
-  if (line === '') return [];
   const segments: Segment[] = [];
-  const bracket = /\[([^\][]+)\]/g;
-  let last = 0;
   let current: Segment = { text: '' };
-  for (let match = bracket.exec(line); match; match = bracket.exec(line)) {
-    current.text += line.slice(last, match.index);
+  const push = () => {
     if (current.chord !== undefined || current.text !== '') segments.push(current);
-    current = { chord: (match[1] ?? '').trim(), text: '' };
-    last = match.index + match[0].length;
+  };
+  // What follows `from` up to the bracket that closes a chord, or null.
+  const chordAt = (from: number): { chord: string; end: number } | null => {
+    let chord = '';
+    for (let index = from; index < line.length; index++) {
+      const char = line.charAt(index);
+      if (char === '\\' && /[\\[\]]/.test(line.charAt(index + 1))) {
+        chord += line.charAt(++index);
+      } else if (char === '[') {
+        return null;
+      } else if (char === ']') {
+        return chord === '' ? null : { chord, end: index + 1 };
+      } else {
+        chord += char;
+      }
+    }
+    return null;
+  };
+  for (let index = 0; index < line.length; index++) {
+    const char = line.charAt(index);
+    if (char === '\\' && /[\\[\]]/.test(line.charAt(index + 1))) {
+      current.text += line.charAt(++index);
+      continue;
+    }
+    const found = char === '[' ? chordAt(index + 1) : null;
+    if (!found) {
+      current.text += char;
+      continue;
+    }
+    push();
+    current = { chord: found.chord.trim(), text: '' };
+    index = found.end - 1;
   }
-  current.text += line.slice(last);
-  if (current.chord !== undefined || current.text !== '') segments.push(current);
+  push();
   return segments;
 }
 
 /** A line of a song as ChordPro text: the inverse of {@link parseLyricLine}. */
 export function formatLyricLine(line: SongLine): string {
   return line
-    .map((segment) => (segment.chord !== undefined ? `[${segment.chord}]` : '') + segment.text)
+    .map(
+      (segment) =>
+        (segment.chord !== undefined ? `[${escapeBrackets(segment.chord)}]` : '') +
+        escapeBrackets(segment.text)
+    )
     .join('');
 }
 
@@ -287,8 +324,21 @@ export function formatChordPro(song: Song): string {
   const header = out.length;
   song.sections.forEach((section, index) => {
     if (index > 0 || header > 0) out.push('');
+    const lines = () => {
+      for (const line of section.lines) {
+        const only = line.length === 1 ? line[0] : undefined;
+        if (section.kind === 'tab') {
+          out.push(line.map((segment) => segment.text).join(''));
+        } else if (only?.chord?.startsWith('*') && only.text === '') {
+          // A line that is one annotation is a comment, in or out of an environment.
+          directive('comment', only.chord.slice(1));
+        } else {
+          out.push(formatLyricLine(line));
+        }
+      }
+    };
     if (section.kind === 'other') {
-      for (const line of section.lines) out.push(formatLyricLine(line));
+      lines();
       return;
     }
     if (section.kind === 'chorus' && section.lines.length === 0) {
@@ -296,16 +346,7 @@ export function formatChordPro(song: Song): string {
       return;
     }
     directive(`start_of_${section.kind}`, section.label);
-    for (const line of section.lines) {
-      const only = line.length === 1 ? line[0] : undefined;
-      if (section.kind === 'tab') {
-        out.push(line.map((segment) => segment.text).join(''));
-      } else if (only?.chord?.startsWith('*') && only.text === '') {
-        directive('comment', only.chord.slice(1));
-      } else {
-        out.push(formatLyricLine(line));
-      }
-    }
+    lines();
     directive(`end_of_${section.kind}`);
   });
   return out.join('\n') + '\n';

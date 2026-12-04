@@ -267,3 +267,15 @@ describe('a key written with -dur', () => {
     expect(viewSong(song, { transpose: 0, capo: 2, notation: 'english' }).meta.key).toBe('F');
   });
 });
+
+describe('importing a key written with -dur', () => {
+  it('converts it like the chords', () => {
+    const song = parseChordPro('{key: B-dur}\n[B]one [H7]two\n');
+    const stored = importNotation(song, 'nordic');
+
+    expect(stored.meta.key).toBe('Bb');
+    expect(stored.sections[0]?.lines[0]?.map((segment) => segment.chord)).toEqual(['Bb', 'B7']);
+    expect(importNotation(parseChordPro('{key: H-dur}\n'), 'mixed').meta.key).toBe('B');
+    expect(importNotation(parseChordPro('{key: G-dur}\n'), 'english').meta.key).toBe('G');
+  });
+});

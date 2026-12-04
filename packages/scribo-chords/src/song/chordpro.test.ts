@@ -261,3 +261,66 @@ describe('blank lines between lines outside an environment', () => {
     ]);
   });
 });
+
+describe('literal brackets', () => {
+  it('in lyrics are escaped on the way out and read back as text', () => {
+    const song = {
+      title: '',
+      meta: {},
+      sections: [
+        {
+          kind: 'verse' as const,
+          lines: [
+            [{ text: 'Sing [hei] and [Am] here ' }, { chord: 'G', text: 'a [b c] d\\e' }],
+            [{ text: 'a [b c' }],
+          ],
+        },
+        { kind: 'other' as const, lines: [[{ text: '[x]' }]] },
+      ],
+    };
+    const text = formatChordPro(song);
+
+    expect(text).toContain('Sing \\[hei\\] and \\[Am\\] here [G]a \\[b c\\] d\\\\e\n');
+    expect(parseChordPro(text)).toEqual(song);
+    expect(formatChordPro(parseChordPro(text))).toBe(text);
+  });
+
+  it('are read with or without the escapes', () => {
+    expect(parseLyricLine('a \\[b\\] [C]c \\\\ d\\e')).toEqual([
+      { text: 'a [b] ' },
+      { chord: 'C', text: 'c \\ d\\e' },
+    ]);
+    expect(formatLyricLine([{ text: 'a [b] ' }, { chord: 'C', text: 'c' }])).toBe('a \\[b\\] [C]c');
+  });
+
+  it('in an annotation are kept inside it', () => {
+    const line = [{ chord: '*see [Am]', text: 'now' }];
+    expect(formatLyricLine(line)).toBe('[*see \\[Am\\]]now');
+    expect(parseLyricLine(formatLyricLine(line))).toEqual(line);
+  });
+
+  it('are left alone in a tab, which is kept as written', () => {
+    const text = '{start_of_tab}\ne|--[2]--\\--|\n{end_of_tab}\n';
+    expect(parseChordPro(text).sections[0]?.lines).toEqual([[{ text: 'e|--[2]--\\--|' }]]);
+    expect(formatChordPro(parseChordPro(text))).toBe(text);
+  });
+});
+
+describe('a comment outside an environment', () => {
+  it('is written as a comment directive, brackets and all', () => {
+    const text = '[C]one\n{comment: Repeat [Chorus]}\n[G]two\n';
+    const song = parseChordPro(text);
+
+    expect(song.sections).toEqual([
+      {
+        kind: 'other',
+        lines: [
+          [{ chord: 'C', text: 'one' }],
+          [{ chord: '*Repeat [Chorus]', text: '' }],
+          [{ chord: 'G', text: 'two' }],
+        ],
+      },
+    ]);
+    expect(formatChordPro(song)).toBe(text);
+  });
+});
