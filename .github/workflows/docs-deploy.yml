@@ -1,0 +1,101 @@
+name: Deploy docs
+
+on:
+  push:
+    branches: [main]
+    # Only what the site is built from: the pages, the package READMEs and the
+    # demos' source, the build scripts, and the dependencies.
+    paths:
+      - 'docs/**'
+      - 'docs.config.ts'
+      - 'packages/**'
+      - 'scripts/build-docs.mjs'
+      - 'scripts/docs-demos.mjs'
+      - 'vite.workspace.ts'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/docs-deploy.yml'
+  workflow_dispatch:
+
+# One deploy at a time, and none is cancelled halfway: a later push waits for
+# the one that is running.
+concurrency:
+  group: docs-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+# There are no preview deploys for pull requests: a pull request from a fork
+# has no access to the secrets.
+jobs:
+  deploy:
+    name: Deploy to Cloudflare Pages
+    runs-on: ubuntu-latest
+    # Gives a tracked deployment with its URL in the GitHub UI, and a place for
+    # a deployment-branch restriction (configured in the repository settings).
+    #
+    # It does NOT isolate the Cloudflare credentials: those are org-level
+    # secrets, and an environment adds secrets rather than restricting the
+    # ones already in scope.
+    #
+    # Named for what is deployed, so it does not collide with `npm`, the
+    # environment the packages are published from.
+    environment:
+      name: site
+      url: https://scribo-docs.pages.dev
+    env:
+      PROJECT: scribo-docs
+    steps:
+      # Actions are pinned to commit SHAs, not tags: a tag can be moved, a SHA
+      # cannot. The trailing comment records the human-readable version.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The pages, their images, the demos and 404.html, in ./dist. The demos
+      # are built from the packages' source, so no `pnpm build` is needed first.
+      - run: pnpm docs:build
+
+      # Cloudflare Pages answers unknown paths with the home page unless the
+      # site has a 404.html. Fail here rather than publish without one.
+      - run: test -s dist/404.html
+
+      # wrangler is invoked directly rather than through
+      # cloudflare/wrangler-action: that action installs wrangler with
+      # `pnpm add`, which pnpm refuses at a workspace root without `-w`. Calling
+      # it ourselves also drops a third-party action and pins the version.
+      #
+      # `pages deploy` fails when the project does not exist, so it is created
+      # on the first run and left alone after that. The list is kept out of the
+      # log: it names every Pages project of the account.
+      - name: Create the Pages project if it is missing
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          projects="$(pnpm dlx wrangler@4.112.0 pages project list)"
+          if grep -Eq "(^|[^A-Za-z0-9-])${PROJECT}([^A-Za-z0-9-]|\$)" <<<"$projects"; then
+            echo "The Pages project ${PROJECT} exists."
+          else
+            pnpm dlx wrangler@4.112.0 pages project create "$PROJECT" --production-branch main
+          fi
+
+      # `--branch main` makes this the production deployment whatever ref the
+      # workflow was started from.
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: >-
+          pnpm dlx wrangler@4.112.0 pages deploy dist
+          --project-name "$PROJECT"
+          --branch main
