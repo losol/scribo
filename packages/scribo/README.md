@@ -25,7 +25,7 @@ import "@eventuras/scribo/style.css";
 import { MarkdownEditor } from "@eventuras/scribo";
 
 function MyComponent() {
-  return <MarkdownEditor defaultValue="# Hello World" />;
+  return <MarkdownEditor initialMarkdown="# Hello World" />;
 }
 ```
 
@@ -64,16 +64,18 @@ The `MarkdownInput` component is framework-agnostic and provides:
 - Flexible styling via className props
 - Character limit validation
 
-### Peer Dependencies
+### Dependencies
 
-Scribo requires the following peer dependencies:
+React is the only peer dependency:
 
 ```bash
-pnpm add react react-dom lexical @lexical/code @lexical/hashtag @lexical/link @lexical/list @lexical/mark @lexical/markdown @lexical/overflow @lexical/react @lexical/rich-text @lexical/selection @lexical/table @lexical/utils prismjs
+pnpm add react react-dom
 ```
 
+The Lexical packages and Prism.js are regular dependencies of Scribo and are installed with it.
+
 **Prism.js for syntax highlighting:**  
-Scribo uses Prism.js for code syntax highlighting but does not bundle it. You need to install `prismjs` and import the language grammars you need in your application.
+Scribo uses Prism.js for code syntax highlighting but does not bundle it. Import the language grammars you need in your application.
 
 Example:
 
