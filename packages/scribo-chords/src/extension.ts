@@ -58,6 +58,7 @@ import { CHORDS_EXTENSION_NAME, SONG_DOCUMENT_EXTENSION_NAME } from './names';
 import {
   $createSongLineNode,
   $createSongNode,
+  $isChordNode,
   $isSongLineNode,
   $isSongNode,
   $isSongSectionNode,
@@ -68,7 +69,7 @@ import {
   SongSectionNode,
 } from './nodes';
 import { DEFAULT_VIEW, type ViewSettings } from './song';
-import { $getSongNodeOf } from './songs';
+import { $getSongNodeOf, $isTabLine } from './songs';
 
 /** What a chord decorator is given to draw one chord. */
 export interface ChordDecoration {
@@ -131,6 +132,29 @@ function $normalizeSongChild(child: LexicalNode): void {
     child.insertBefore($createSongLineNode().append($createTextNode(text)));
   }
   child.remove();
+}
+
+/**
+ * The chords of a line as the text they stand for, `[Am]`. A tab is kept as
+ * written and holds no chords: the reader and ChordPro take only its text, so
+ * a chord left in a tab line would be lost.
+ */
+function $chordsToText(line: SongLineNode): void {
+  for (const child of line.getChildren()) {
+    if ($isChordNode(child)) child.replace($createTextNode(child.getTextContent()));
+  }
+}
+
+/**
+ * Makes text of the chords in every line of a song that is under a tab
+ * heading: after a heading was put in or taken out, or lines were pasted.
+ */
+function $normalizeTabLines(song: SongNode): void {
+  let tab = false;
+  for (const child of song.getChildren()) {
+    if ($isSongSectionNode(child)) tab = child.getKind() === 'tab';
+    else if (tab && $isSongLineNode(child)) $chordsToText(child);
+  }
 }
 
 /**
@@ -216,9 +240,20 @@ export const ChordsExtension = defineExtension({
       // by a toolbar, become lines.
       editor.registerNodeTransform(SongNode, (node) => {
         for (const child of node.getChildren()) $normalizeSongChild(child);
+        // Its blocks changed: lines may have come under a tab heading.
+        $normalizeTabLines(node);
       }),
-      editor.registerNodeTransform(SongLineNode, $wrapOutsideSong),
-      editor.registerNodeTransform(SongSectionNode, $wrapOutsideSong),
+      editor.registerNodeTransform(SongLineNode, (node) => {
+        $wrapOutsideSong(node);
+        // A chord pasted or dropped into a line of a tab.
+        if ($isTabLine(node)) $chordsToText(node);
+      }),
+      editor.registerNodeTransform(SongSectionNode, (node) => {
+        $wrapOutsideSong(node);
+        // Its kind may have changed, to a tab or from one.
+        const song = node.getParent();
+        if ($isSongNode(song)) $normalizeTabLines(song);
+      }),
       editor.registerCommand(
         INSERT_CHORD_COMMAND,
         (typed) => $insertChord(typed, view.peek()),

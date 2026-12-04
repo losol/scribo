@@ -19,8 +19,12 @@ import {
 } from 'lexical';
 import { describe, expect, it } from 'vitest';
 import {
+  $createChordNode,
+  $createSongLineNode,
+  $createSongSectionNode,
   $getSongNodes,
   $isChordNode,
+  $isSongSectionNode,
   $retypeChord,
   $setSong,
   ChordsExtension,
@@ -33,7 +37,7 @@ import {
   START_CHORD_COMMAND,
   setChordsView,
 } from './index';
-import { parseChordPro, SAMPLE_CHORDPRO } from './song';
+import { formatChordPro, parseChordPro, SAMPLE_CHORDPRO } from './song';
 import { $selectIn, blocks, buildEditor, parts, read, run, update } from './testing/editor';
 
 const SONG = parseChordPro(
@@ -462,5 +466,77 @@ describe('inserting a song with the selection on the root', () => {
     const end = rootEditor(2);
     run(end, INSERT_SONG_COMMAND, undefined);
     expect(tops(end)).toEqual(['paragraph: one', 'paragraph: two', 'song']);
+  });
+});
+
+describe('lines that come under a tab heading', () => {
+  const VERSE = parseChordPro(
+    '{start_of_verse}\n[G]Kaffen er [D]klar\n{end_of_verse}\n{start_of_chorus}\n[C]Ja\n{end_of_chorus}\n'
+  );
+  function verseEditor() {
+    const editor = buildEditor(BaseExtension, ChordsExtension);
+    update(editor, () => {
+      $setSong(VERSE);
+    });
+    return editor;
+  }
+  const chorus = [[{ chord: 'C', text: 'Ja' }]];
+
+  it('keep their chords as bracket text when the section is made a tab', () => {
+    const editor = verseEditor();
+    update(editor, () => {
+      const heading = $getSongNodes()[0]?.getFirstChild();
+      if ($isSongSectionNode(heading)) heading.setKind('tab');
+    });
+
+    expect(parts(editor, 0, 1)).toEqual(['[G]Kaffen er [D]klar']);
+    expect(getSong(editor)?.sections).toEqual([
+      { kind: 'tab', lines: [[{ text: '[G]Kaffen er [D]klar' }]] },
+      { kind: 'chorus', lines: chorus },
+    ]);
+    expect(formatChordPro(getSong(editor) ?? VERSE)).toContain('\n[G]Kaffen er [D]klar\n');
+  });
+
+  it('keep them when a tab heading is put above them, down to the next heading', () => {
+    const editor = verseEditor();
+    update(editor, () => {
+      const line = $getSongNodes()[0]?.getChildAtIndex(1);
+      line?.insertBefore($createSongSectionNode('tab'));
+    });
+
+    expect(parts(editor, 0, 2)).toEqual(['[G]Kaffen er [D]klar']);
+    expect(parts(editor, 0, 4)).toEqual(['[C]', 'Ja']);
+    expect(getSong(editor)?.sections.at(-1)?.lines).toEqual(chorus);
+  });
+
+  it('keep them when the heading that parted them from a tab is removed', () => {
+    const editor = verseEditor();
+    update(editor, () => {
+      const song = $getSongNodes()[0];
+      song?.getFirstChild()?.insertBefore($createSongSectionNode('tab'));
+    });
+    expect(parts(editor, 0, 2)).toEqual(['[G]', 'Kaffen er ', '[D]', 'klar']);
+
+    update(editor, () => $getSongNodes()[0]?.getChildAtIndex(1)?.remove());
+    expect(parts(editor, 0, 1)).toEqual(['[G]Kaffen er [D]klar']);
+  });
+
+  it('keep them when a line with chords is put into a tab', () => {
+    const editor = verseEditor();
+    update(editor, () => {
+      const song = $getSongNodes()[0];
+      const heading = $createSongSectionNode('tab');
+      song?.getFirstChild()?.insertBefore(heading);
+      // As a paste does: a line, and a chord into a line that is there.
+      const pasted = $createSongLineNode().append($createChordNode('Am'), $createTextNode('x'));
+      heading.insertAfter(pasted);
+    });
+    expect(parts(editor, 0, 1)).toEqual(['[Am]x']);
+
+    update(editor, () => {
+      const line = $getSongNodes()[0]?.getChildAtIndex(1);
+      if ($isElementNode(line)) line.append($createChordNode('E7'));
+    });
+    expect(parts(editor, 0, 1)).toEqual(['[Am]x[E7]']);
   });
 });
