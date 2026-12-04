@@ -5,6 +5,7 @@ import {
   diatonicChords,
   hasBareB,
   importNotation,
+  isKey,
   parseChord,
   parseChordPro,
   preferFlatsFor,
@@ -13,6 +14,7 @@ import {
   storedChordFromShown,
   toStoredChord,
   transposeChord,
+  transposeKey,
   transposeSong,
   viewSong,
 } from './index';
@@ -233,5 +235,35 @@ describe('importing a song written in another notation', () => {
     // Bm has a bare B as its root.
     expect(hasBareB(parseChordPro('[G]a [Bb7]b [Bm]c'))).toBe(true);
     expect(hasBareB(parseChordPro('[G]a [Bb7]b'))).toBe(false);
+  });
+});
+
+describe('a chord quality of many digits', () => {
+  it('is refused at once, however long it is', () => {
+    const started = performance.now();
+    expect(parseChord(`A${'1'.repeat(60)}x`)).toBeNull();
+    expect(parseChord(`A${'1'.repeat(5000)}x/`)).toBeNull();
+    expect(performance.now() - started).toBeLessThan(500);
+    // Digits are still a quality.
+    expect(parseChord('C13')?.quality).toBe('13');
+    expect(parseChord('G7sus4')?.quality).toBe('7sus4');
+  });
+});
+
+describe('a key written with -dur', () => {
+  it('is moved and shown like the key it names', () => {
+    expect(isKey('G-dur')).toBe(true);
+    expect(transposeKey('G-dur', 2)).toBe('A');
+    expect(transposeKey('G-dur', 0)).toBe('G');
+    expect(transposeKey('Eb-Dur', -1)).toBe('D');
+    expect(shownKey('G-dur', { transpose: 2, capo: 0, notation: 'mixed' })).toBe('A');
+    expect(shownKey('A-dur', { transpose: 2, capo: 0, notation: 'mixed' })).toBe('H');
+    expect(diatonicChords(transposeKey('G-dur', 2))[0]?.symbol).toBe('A');
+  });
+
+  it('is moved with the song', () => {
+    const song = { title: '', meta: { key: 'G-dur' }, sections: [] };
+    expect(transposeSong(song, 2).meta.key).toBe('A');
+    expect(viewSong(song, { transpose: 0, capo: 2, notation: 'english' }).meta.key).toBe('F');
   });
 });

@@ -1,24 +1,26 @@
 import { parseChord } from './chords';
 import type { SectionKind, Segment, Song, SongLine, SongMeta, SongSection } from './types';
 
-const ENVIRONMENT: Record<string, SectionKind> = {
-  verse: 'verse',
-  chorus: 'chorus',
-  bridge: 'bridge',
-  tab: 'tab',
-};
-const START_SHORT: Record<string, SectionKind> = {
-  sov: 'verse',
-  soc: 'chorus',
-  sob: 'bridge',
-  sot: 'tab',
-};
-const END_SHORT: Record<string, SectionKind> = {
-  eov: 'verse',
-  eoc: 'chorus',
-  eob: 'bridge',
-  eot: 'tab',
-};
+// Maps, not objects: a directive is named by the text of a file, and
+// `{constructor}` must not find a member of Object.prototype.
+const ENVIRONMENT = new Map<string, SectionKind>([
+  ['verse', 'verse'],
+  ['chorus', 'chorus'],
+  ['bridge', 'bridge'],
+  ['tab', 'tab'],
+]);
+const START_SHORT = new Map<string, SectionKind>([
+  ['sov', 'verse'],
+  ['soc', 'chorus'],
+  ['sob', 'bridge'],
+  ['sot', 'tab'],
+]);
+const END_SHORT = new Map<string, SectionKind>([
+  ['eov', 'verse'],
+  ['eoc', 'chorus'],
+  ['eob', 'bridge'],
+  ['eot', 'tab'],
+]);
 
 const DIRECTIVE = /^\s*\{\s*([^}:\s]+)\s*(?::\s*|\s+)?(.*?)\s*\}\s*$/;
 
@@ -85,9 +87,11 @@ function setMeta(meta: SongMeta, name: string, value: string): boolean {
  * `{key}`, `{capo}`, `{tempo}`, `{time}` and `{meta: name value}`; the verse,
  * chorus, bridge and tab environments in their long and short forms, with an
  * optional label; `{comment}`; `{chorus}`; and chords and annotations in
- * brackets. Lines outside an environment form an unlabelled section that a
- * blank line ends. Lines starting with `#` are dropped. Directives it does not
- * know are kept in `meta.extra`.
+ * brackets. Lines outside an environment form an unlabelled section that runs
+ * to the next environment; blank lines between them are empty lines of it, so
+ * the space between lyrics is kept, and blank lines around it are not. Lines
+ * starting with `#` are dropped. Directives it does not know are kept in
+ * `meta.extra`.
  *
  * Chords are kept as written. For a song written with H, pass the result
  * through `importNotation`.
@@ -101,6 +105,10 @@ export function parseChordPro(text: string, options: ParseOptions = {}): Song {
   // The section of an open environment, and the one for lines outside any.
   let environment: SongSection | null = null;
   let implicit: SongSection | null = null;
+  // Blank lines seen outside an environment since the last line there. They
+  // are empty lines of the section if another line follows them, and only
+  // the space around the section if a directive or the end does.
+  let gap = 0;
 
   const addLine = (line: SongLine) => {
     if (environment) {
@@ -110,11 +118,15 @@ export function parseChordPro(text: string, options: ParseOptions = {}): Song {
     if (!implicit) {
       implicit = { kind: 'other', lines: [] };
       song.sections.push(implicit);
+    } else {
+      for (; gap > 0; gap--) implicit.lines.push([]);
     }
+    gap = 0;
     implicit.lines.push(line);
   };
   const open = (kind: SectionKind, label: string) => {
     implicit = null;
+    gap = 0;
     environment = { kind, lines: [], ...(label ? { label } : {}) };
     song.sections.push(environment);
   };
@@ -137,15 +149,17 @@ export function parseChordPro(text: string, options: ParseOptions = {}): Song {
           if (metaName === 'title') song.title = metaValue;
           else extra(metaName, metaValue);
         }
-      } else if (name.startsWith('start_of_') || name in START_SHORT) {
-        const kind = START_SHORT[name] ?? ENVIRONMENT[name.slice('start_of_'.length)];
+      } else if (name.startsWith('start_of_') || START_SHORT.has(name)) {
+        const kind = START_SHORT.get(name) ?? ENVIRONMENT.get(name.slice('start_of_'.length));
         if (kind) open(kind, value);
         else extra(name, value);
-      } else if (name.startsWith('end_of_') || name in END_SHORT) {
-        if (ENVIRONMENT[name.slice('end_of_'.length)] || END_SHORT[name]) environment = null;
+      } else if (name.startsWith('end_of_') || END_SHORT.has(name)) {
+        if (END_SHORT.has(name) || ENVIRONMENT.has(name.slice('end_of_'.length)))
+          environment = null;
         else extra(name, value);
       } else if (name === 'chorus') {
         implicit = null;
+        gap = 0;
         environment = null;
         song.sections.push({ kind: 'chorus', lines: [], ...(value ? { label: value } : {}) });
       } else if (!setMeta(song.meta, name, value)) {
@@ -159,7 +173,7 @@ export function parseChordPro(text: string, options: ParseOptions = {}): Song {
     }
     if (line.trim() === '') {
       if (environment) addLine([]);
-      else implicit = null;
+      else gap++;
       continue;
     }
     addLine(parseLyricLine(line));

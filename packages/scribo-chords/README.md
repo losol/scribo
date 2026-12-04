@@ -47,7 +47,7 @@ A `Song` is a title, some facts (`key`, `tempo`, …) and sections of lines; a l
 - **Stored chords are English names at sounding pitch**: `B` is B natural, `Bb` is B flat. A leading `*` makes an annotation (`*Slowly`), which is shown as text and never transposed.
 - **Transpose, capo and notation are view settings.** `viewSong`, `shownChord` and `shownKey` give what to show; nothing is written back. The shown chord is the stored chord moved by `transpose − capo` semitones.
 - **Notation** is `english` (B and Bb), `nordic` (H and B) or `mixed` (H and Bb, the common habit in Norway and the default).
-- **ChordPro**: `parseChordPro` and `formatChordPro` cover titles and facts, verse, chorus, bridge and tab environments, comments, `{chorus}` and inline `[chords]`. Directives they do not know are kept and written back. `parseChordsOverLyrics` reads the other common form, chords on their own lines above the lyrics.
+- **ChordPro**: `parseChordPro` and `formatChordPro` cover titles and facts, verse, chorus, bridge and tab environments, comments, `{chorus}` and inline `[chords]`. Directives they do not know are kept and written back. Lines outside an environment form one unlabelled section, and the blank lines between them are kept as empty lines. A tab is kept as written: brackets in it are text, in the editor too. `parseChordsOverLyrics` reads the other common form, chords on their own lines above the lyrics.
 
 ## An editor without React
 

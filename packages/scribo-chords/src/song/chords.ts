@@ -19,7 +19,9 @@ export interface ParsedChord {
   bassName?: string;
 }
 
-const QUALITY = /^(?:maj|min|dim|aug|sus|add|alt|omit|no|m|M|\+|-|°|ø|º|Δ|\d+|[#b♯♭]|\(|\)|,|\.)*$/;
+// One digit at a time: `\d+` under the star would let a long run of digits be
+// split in every possible way before a mismatch is found.
+const QUALITY = /^(?:maj|min|dim|aug|sus|add|alt|omit|no|m|M|\+|-|°|ø|º|Δ|\d|[#b♯♭]|\(|\)|,|\.)*$/;
 
 /** `n` as a pitch class, 0..11. */
 export const mod12 = (n: number): number => ((n % 12) + 12) % 12;
@@ -116,8 +118,11 @@ export function transposeChord(
 const FLAT_MAJOR = new Set([5, 10, 3, 8, 1, 6]); // F Bb Eb Ab Db Gb
 const FLAT_MINOR = new Set([2, 7, 0, 5, 10, 3]); // Dm Gm Cm Fm Bbm Ebm
 
+/** A key as a chord symbol: `G-dur`, as a major key may be written in Norwegian, is `G`. */
+const keyChord = (key: string): string => key.trim().replace(/-dur$/i, '');
+
 function keyInfo(key: string): { pitch: number; minor: boolean } | null {
-  const chord = parseChord(key.replace(/-dur$/i, ''), 'english');
+  const chord = parseChord(keyChord(key), 'english');
   if (!chord) return null;
   return {
     pitch: chord.root,
@@ -240,7 +245,9 @@ export function detectNotation(symbols: Iterable<string>): 'nordic' | 'english' 
 /** Moves a key by `semitones`, spelled for the key it becomes. */
 export function transposeKey(key: string, semitones: number): string {
   if (!keyInfo(key)) return key;
-  return transposeChord(key, semitones, { preferFlats: preferFlatsFor(key, semitones) });
+  return transposeChord(keyChord(key), semitones, {
+    preferFlats: preferFlatsFor(key, semitones),
+  });
 }
 
 function mapChords(song: Song, change: (chord: string) => string): Song {
@@ -292,7 +299,7 @@ export function shownKey(key: string, view: ViewSettings): string {
   if (!keyInfo(key)) return key;
   const shift = view.transpose - view.capo;
   const preferFlats = preferFlatsFor(key, shift);
-  return shownChord(key, { ...view, preferFlats });
+  return shownChord(keyChord(key), { ...view, preferFlats });
 }
 
 export interface DiatonicChord {

@@ -118,3 +118,60 @@ describe('a song in Markdown', () => {
     expect(chordProBlocks(markdown)).toEqual(['[C]en', '[G]to']);
   });
 });
+
+describe('chords that touch', () => {
+  it('are kept apart on the chord line', () => {
+    const song = parseChordPro('[C]a[G]b\n[Am]x[Dm7]y[E]z\n[C][G]end\n');
+    const text = formatSongText(song);
+
+    expect(text).toBe('C G\na b\nAm Dm7 E\nx  y   z\nC G\n  end\n');
+    // The chord lines read back as chord lines.
+    const again = parseChordsOverLyrics(text);
+    expect(again.sections[0]?.lines.map((line) => line.map((segment) => segment.chord))).toEqual([
+      ['C', 'G'],
+      ['Am', 'Dm7', 'E'],
+      ['C', 'G'],
+    ]);
+  });
+});
+
+describe('chordpro blocks inside other fences', () => {
+  it('are examples, not songs', () => {
+    const markdown = [
+      '````md',
+      '```chordpro',
+      '[C]example',
+      '```',
+      '````',
+      '~~~text',
+      '```chordpro',
+      '[D]also an example',
+      '```',
+      '~~~',
+      '```',
+      '```chordpro',
+      '[E]inside a plain fence',
+      '```',
+      '```chordpro',
+      '[G]a song',
+      '```',
+      '````chordpro',
+      '```chordpro',
+      '[A]a song holding a fence',
+      '```',
+      '````',
+    ].join('\n');
+
+    expect(chordProBlocks(markdown)).toEqual([
+      '[G]a song',
+      '```chordpro\n[A]a song holding a fence\n```',
+    ]);
+  });
+
+  it('are not closed by a fence of the other character or with text after it', () => {
+    const markdown = ['```chordpro', '[C]one', '~~~', '``` not the end', '[G]two', '```'].join(
+      '\n'
+    );
+    expect(chordProBlocks(markdown)).toEqual(['[C]one\n~~~\n``` not the end\n[G]two']);
+  });
+});

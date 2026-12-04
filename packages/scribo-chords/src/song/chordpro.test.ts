@@ -90,12 +90,11 @@ describe('parseChordPro', () => {
     expect(song.sections[1]).toEqual({ kind: 'chorus', lines: [] });
   });
 
-  it('puts lines outside an environment in a section a blank line ends, and drops # lines', () => {
+  it('puts lines outside an environment in one unlabelled section, and drops # lines', () => {
     const song = parseChordPro('# note to self\n[C]en\n[G]to\n\n[D]tre\n');
 
     expect(song.sections.map((section) => [section.kind, section.lines.length])).toEqual([
-      ['other', 2],
-      ['other', 1],
+      ['other', 4],
     ]);
   });
 
@@ -171,6 +170,94 @@ describe('parseChordsOverLyrics', () => {
     expect(song.sections.map((section) => [section.kind, section.label])).toEqual([
       ['chorus', 'Refreng'],
       ['bridge', 'Bridge'],
+    ]);
+  });
+});
+
+describe('directives named like members of Object', () => {
+  it('are unknown directives, not sections', () => {
+    const text = [
+      '{constructor}',
+      '{start_of_constructor: X}',
+      '[C]one',
+      '{end_of_constructor}',
+      '{toString: a}',
+      '{start_of_toString}',
+      '{__proto__: b}',
+      '{hasOwnProperty}',
+      '{start_of_verse}',
+      '[G]two',
+      '{end_of_hasOwnProperty}',
+      '[D]three',
+      '{end_of_verse}',
+    ].join('\n');
+    const song = parseChordPro(text);
+
+    expect(song.sections).toEqual([
+      { kind: 'other', lines: [[{ chord: 'C', text: 'one' }]] },
+      {
+        kind: 'verse',
+        lines: [[{ chord: 'G', text: 'two' }], [{ chord: 'D', text: 'three' }]],
+      },
+    ]);
+    expect(song.meta.extra).toEqual([
+      ['constructor', ''],
+      ['start_of_constructor', 'X'],
+      ['end_of_constructor', ''],
+      ['tostring', 'a'],
+      ['start_of_tostring', ''],
+      ['__proto__', 'b'],
+      ['hasownproperty', ''],
+      ['end_of_hasownproperty', ''],
+    ]);
+    expect(Object.keys(song.meta)).toEqual(['extra']);
+  });
+});
+
+describe('blank lines between lines outside an environment', () => {
+  it('are empty lines of the section, and come back as written', () => {
+    const text = '[C]one\n\n\n[G]two\n';
+    const song = parseChordPro(text);
+
+    expect(song.sections).toEqual([
+      {
+        kind: 'other',
+        lines: [[{ chord: 'C', text: 'one' }], [], [], [{ chord: 'G', text: 'two' }]],
+      },
+    ]);
+    expect(formatChordPro(song)).toBe(text);
+  });
+
+  it('keep one gap as one gap, after a header and before an environment too', () => {
+    const text = [
+      '{title: X}',
+      '',
+      '[C]one',
+      '',
+      '[G]two',
+      '',
+      '{start_of_verse}',
+      '[D]three',
+      '{end_of_verse}',
+      '',
+      '[Em]four',
+      '',
+    ].join('\n');
+    const song = parseChordPro(text);
+
+    expect(song.sections.map((section) => [section.kind, section.lines.length])).toEqual([
+      ['other', 3],
+      ['verse', 1],
+      ['other', 1],
+    ]);
+    expect(formatChordPro(song)).toBe(text);
+  });
+
+  it('do not make lines at the start or the end of the section', () => {
+    const song = parseChordPro('\n\n[C]one\n\n\n{start_of_chorus}\n{end_of_chorus}\n\n\n');
+    expect(song.sections).toEqual([
+      { kind: 'other', lines: [[{ chord: 'C', text: 'one' }]] },
+      { kind: 'chorus', lines: [] },
     ]);
   });
 });

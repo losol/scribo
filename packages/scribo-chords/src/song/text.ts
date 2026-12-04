@@ -25,7 +25,11 @@ function chordsOverLyrics(line: SongLine): [chords: string, lyrics: string] {
     const chord = mark(segment);
     if (chord) {
       // A chord starts at the column of its text, and after the chord before it.
-      if (chords.length > lyrics.length) lyrics = lyrics.padEnd(chords.length + 1);
+      // Where the chord before reaches this column, the text is moved a
+      // column further, so that the two chords do not run together.
+      if (chords !== '' && chords.length >= lyrics.length) {
+        lyrics = lyrics.padEnd(chords.length + 1);
+      }
       chords = chords.padEnd(lyrics.length) + chord;
     }
     lyrics += segment.text;
@@ -89,25 +93,30 @@ export function formatSongMarkdown(song: Song): string {
 /**
  * The songs in a Markdown text: the content of every fenced `chordpro` block,
  * as ChordPro text for `parseChordPro`. An unclosed block runs to the end.
+ *
+ * Only blocks of the text itself count. A `chordpro` fence inside another
+ * fenced block, such as an example in a longer fence, is that block's content.
  */
 export function chordProBlocks(markdown: string): string[] {
   const blocks: string[] = [];
-  let fence: string | null = null;
-  let lines: string[] = [];
+  // The open fence: its character, its length, and the lines of a song.
+  let fence: { mark: string; length: number; lines: string[] | null } | null = null;
   for (const line of markdown.split(/\r?\n/)) {
+    const match = /^[ \t]*(`{3,}|~{3,})(.*)$/.exec(line);
+    const run = match?.[1] ?? '';
+    const info = (match?.[2] ?? '').trim();
     if (fence === null) {
-      const start = /^[ \t]*(`{3,})chordpro[ \t]*$/i.exec(line);
-      if (start) {
-        fence = start[1] ?? '```';
-        lines = [];
-      }
-    } else if (new RegExp(`^[ \\t]*\`{${fence.length},}[ \\t]*$`).test(line)) {
-      blocks.push(lines.join('\n'));
+      // The info string of a backtick fence holds no backtick; such a line is text.
+      if (!match || (run.startsWith('`') && info.includes('`'))) continue;
+      const song = run.startsWith('`') && info.toLowerCase() === FENCE_LANGUAGE;
+      fence = { mark: run.charAt(0), length: run.length, lines: song ? [] : null };
+    } else if (match && run.startsWith(fence.mark) && run.length >= fence.length && info === '') {
+      if (fence.lines) blocks.push(fence.lines.join('\n'));
       fence = null;
     } else {
-      lines.push(line);
+      fence.lines?.push(line);
     }
   }
-  if (fence !== null) blocks.push(lines.join('\n'));
+  if (fence?.lines) blocks.push(fence.lines.join('\n'));
   return blocks;
 }
