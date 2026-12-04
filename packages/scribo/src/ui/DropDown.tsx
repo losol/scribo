@@ -25,11 +25,13 @@ export function DropDownItem({
   className,
   onClick,
   title,
+  disabled = false,
 }: Readonly<{
   children: React.ReactNode;
   className: string;
   onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
   title?: string;
+  disabled?: boolean;
 }>) {
   const ref = useRef<HTMLButtonElement>(null);
 
@@ -48,7 +50,16 @@ export function DropDownItem({
   }, [ref, registerItem]);
 
   return (
-    <button className={className} onClick={onClick} ref={ref} title={title} type="button">
+    // A disabled item stays focusable, so the menu's keyboard handling keeps
+    // working when the first item is the disabled one; it just does nothing.
+    <button
+      className={className}
+      aria-disabled={disabled || undefined}
+      onClick={disabled ? undefined : onClick}
+      ref={ref}
+      title={title}
+      type="button"
+    >
       {children}
     </button>
   );

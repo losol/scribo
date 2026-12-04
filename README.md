@@ -72,28 +72,78 @@ React is the only peer dependency:
 pnpm add react react-dom
 ```
 
-The Lexical packages and Prism.js are regular dependencies of Scribo and are installed with it.
+The Lexical packages and the two Scribo packages below are regular dependencies of Scribo and are installed with it.
 
-**Prism.js for syntax highlighting:**  
-Scribo uses Prism.js for code syntax highlighting but does not bundle it. Import the language grammars you need in your application.
+### Code blocks and syntax highlighting
 
-Example:
+Code blocks are plain: Scribo does **not** syntax highlight code, and never has. The toolbar's language picker only sets the language of the code fence, which is kept in the Markdown for whatever renders it later.
+
+There is nothing to import or install for this. Earlier versions of this README told apps to import Prism grammars; that had no effect, and with pnpm's isolated installs an app cannot resolve `prismjs` through Scribo in any case.
+
+The language list comes from `@eventuras/scribo-code-prism`. Highlighting is an option of that package for editors built on the core (see below); `MarkdownEditor` does not switch it on.
+
+## Packages
+
+Scribo is a small monorepo. `@eventuras/scribo` is the Markdown editor above, and a preset over a core that can also be used on its own:
+
+- **`@eventuras/scribo`**: `MarkdownEditor` and `MarkdownInput`, with the callout and schedule plugins at `./plugins/callout` and `./plugins/schedule`. The only package that knows eventuras' defaults.
+- **`@eventuras/scribo-core`**: the clean core. Extensions for rich text, a toolbar built from data, Markdown and code blocks, on Lexical's extension API. No highlighter and no app-specific nodes.
+- **`@eventuras/scribo-react`**: React bindings for the core: a toolbar built from its items, a language picker for code blocks and a placeholder.
+- **`@eventuras/scribo-code-prism`**: Prism as a syntax highlighter for the core's code blocks. It gives the language list, and highlighting as an option.
+
+Every package pins `lexical` and `@lexical/*` to the same exact version.
+
+### Plugins
+
+`MarkdownEditor` and `MarkdownInput` take plugins:
 
 ```tsx
-import "prismjs";
-import "prismjs/components/prism-javascript";
-import "prismjs/components/prism-typescript";
-import "prismjs/components/prism-css";
-// Import other languages as needed
+import { MarkdownEditor } from "@eventuras/scribo";
+import { calloutPlugin } from "@eventuras/scribo/plugins/callout";
+import { schedulePlugin } from "@eventuras/scribo/plugins/schedule";
+
+<MarkdownEditor plugins={[schedulePlugin, calloutPlugin]} />;
 ```
+
+A plugin is a `ScriboPlugin` object (`nodes`, `transformers`, `toolbarButtons`, `editorPlugins`), or wraps a Lexical extension in its `extension` field, which is how the two plugins above are made. The editor is set up once, from the plugins of the first render; later changes to the `plugins` prop do not reach it.
+
+### Building your own editor on the core
+
+```tsx
+import { BaseExtension, ToolbarExtension, defineExtension } from "@eventuras/scribo-core";
+import { codeBlocks } from "@eventuras/scribo-core/extensions/code";
+import { HeadingExtension } from "@eventuras/scribo-core/extensions/heading";
+import { MarkdownExtension } from "@eventuras/scribo-core/markdown";
+import { Toolbar } from "@eventuras/scribo-react";
+import { prismHighlighter } from "@eventuras/scribo-code-prism";
+import { LexicalExtensionComposer } from "@lexical/react/LexicalExtensionComposer";
+
+const editor = defineExtension({
+  name: "my-editor",
+  dependencies: [
+    BaseExtension,
+    HeadingExtension,
+    ...codeBlocks({ highlighter: prismHighlighter, highlight: true }),
+    ToolbarExtension,
+    MarkdownExtension,
+  ],
+});
+
+<LexicalExtensionComposer extension={editor}>
+  <Toolbar />
+</LexicalExtensionComposer>;
+```
+
+See [packages/scribo-core](./packages/scribo-core/README.md), [packages/scribo-react](./packages/scribo-react/README.md) and [packages/scribo-code-prism](./packages/scribo-code-prism/README.md).
 
 ## Develop
 
-To start developing Scribo, run the following commands:
-
 ```bash
 pnpm install
-vite dev
+pnpm dev     # the demo, with the workspace packages loaded from source
+pnpm lint
+pnpm test
+pnpm build   # builds the packages in dependency order
 ```
 
 ## Release

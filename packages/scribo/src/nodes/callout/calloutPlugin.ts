@@ -1,13 +1,16 @@
-import { $findMatchingParent } from '@lexical/utils';
-import { $createParagraphNode, $getSelection, $isRangeSelection } from 'lexical';
-
 import type { ScriboPlugin } from '../../types';
 import { CalloutPlugin } from './CalloutComponent';
-import { $createCalloutNode, CalloutNode } from './CalloutNode';
+import { CalloutExtension, INSERT_CALLOUT_COMMAND } from './CalloutExtension';
+import { CalloutNode } from './CalloutNode';
 import { CALLOUT_TRANSFORMER } from './CalloutTransformer';
 
+/**
+ * The callout as a `ScriboPlugin`, for the `plugins` prop. The plugin is
+ * `CalloutExtension`; the other fields describe it in the 0.10 shape.
+ */
 export const calloutPlugin: ScriboPlugin = {
   name: 'callout',
+  extension: CalloutExtension,
   nodes: [CalloutNode],
   transformers: [CALLOUT_TRANSFORMER],
   editorPlugins: [CalloutPlugin],
@@ -17,20 +20,7 @@ export const calloutPlugin: ScriboPlugin = {
       label: 'Callout',
       iconClass: 'alert',
       onSelect: (editor) => {
-        editor.update(() => {
-          const selection = $getSelection();
-          if (!$isRangeSelection(selection)) return;
-
-          const anchor = selection.anchor.getNode();
-          const topLevel =
-            $findMatchingParent(anchor, (n) => n.getParent()?.getType() === 'root') ?? anchor;
-
-          const calloutNode = $createCalloutNode('NOTE');
-          const p = $createParagraphNode();
-          calloutNode.append(p);
-          topLevel.insertAfter(calloutNode);
-          p.selectEnd();
-        });
+        editor.dispatchCommand(INSERT_CALLOUT_COMMAND, 'NOTE');
       },
     },
   ],

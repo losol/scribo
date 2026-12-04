@@ -24,6 +24,18 @@ const MATCHERS = [
   }),
 ];
 
+/**
+ * Auto links are still Lexical's React plugin and not its `AutoLinkExtension`,
+ * for one reason. The plugin registers its text transform after the editor has
+ * mounted, which marks the text of the loaded document dirty and so causes one
+ * editor update right after mounting. The schedule item's "add" button only
+ * appears after an update, so today it shows up on load exactly when the
+ * document has text. The tests pin that down (see "adds an item after the last
+ * one" and "renders the content with the theme class names"). An extension
+ * registers before the document is loaded and causes no such update. Move this
+ * to `AutoLinkExtension` together with fixing the schedule item to work out
+ * the button when it mounts.
+ */
 export default function LexicalAutoLinkPlugin(): JSX.Element {
   return <AutoLinkPlugin matchers={MATCHERS} />;
 }

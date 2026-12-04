@@ -1,5 +1,5 @@
 import type { Transformer } from '@lexical/markdown';
-import type { Klass, LexicalNode } from 'lexical';
+import type { AnyLexicalExtensionArgument, Klass, LexicalNode } from 'lexical';
 import type { ComponentType } from 'react';
 
 export interface ScriboToolbarButton {
@@ -24,4 +24,11 @@ export interface ScriboPlugin {
   toolbarButtons?: ScriboToolbarButton[];
   /** React components to render inside the LexicalComposer (must accept no props) */
   editorPlugins?: ComponentType<object>[];
+  /**
+   * A Lexical extension that is the plugin. When it is set, the editor loads
+   * it and takes the nodes, transformers and toolbar items from it, and
+   * `nodes`, `transformers` and `toolbarButtons` above only describe the
+   * plugin to code that reads them. `editorPlugins` are rendered either way.
+   */
+  extension?: AnyLexicalExtensionArgument;
 }
