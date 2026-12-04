@@ -1,0 +1,571 @@
+/*
+ * @eventuras/scribo-chords: the song in the editor, the reader and play mode.
+ *
+ * Every class starts with `scribo-chords-`. Colours and fonts are CSS
+ * variables, set here with no specificity so that a host can set them on
+ * `:root` or on any element around a song.
+ */
+:where(:root) {
+  --scribo-chords-text: #1e2a2e;
+  --scribo-chords-muted: #4a5558;
+  --scribo-chords-subtle: #566265;
+  --scribo-chords-surface: #ffffff;
+  --scribo-chords-rule: #cfc6b0;
+  --scribo-chords-primary: #0b6a78;
+  --scribo-chords-on-primary: #ffffff;
+  --scribo-chords-tint: #ddf1f4;
+  --scribo-chords-chord: #0b6a78;
+  --scribo-chords-chorus: #8a6408;
+  /* Font families; `inherit` takes the font of the page. */
+  --scribo-chords-font: inherit;
+  --scribo-chords-chord-font: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --scribo-chords-label-font: inherit;
+  /* Play mode is dark whatever the page is. */
+  --scribo-chords-play-background: #0b1417;
+  --scribo-chords-play-bar: #101a1d;
+  --scribo-chords-play-text: #f2eee3;
+  --scribo-chords-play-muted: #b8b3a6;
+  --scribo-chords-play-subtle: #9a958a;
+  --scribo-chords-play-rule: #263a3f;
+  --scribo-chords-play-primary: #3e9aa8;
+  --scribo-chords-play-on-primary: #0b1417;
+  --scribo-chords-play-tint: #173a40;
+  --scribo-chords-play-chord: #e8b84a;
+  --scribo-chords-play-size: 22px;
+}
+
+/* ---- the song in the editor */
+.scribo-chords-song {
+  margin: 0 0 1em;
+  font-family: var(--scribo-chords-font);
+  color: var(--scribo-chords-text);
+}
+.scribo-chords-section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 22px;
+  margin: 26px 0 10px;
+  font-weight: 800;
+  font-size: 13px;
+  font-family: var(--scribo-chords-label-font);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--scribo-chords-primary);
+}
+.scribo-chords-section:first-child {
+  margin-top: 0;
+}
+.scribo-chords-section::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  background: var(--scribo-chords-rule);
+}
+.scribo-chords-section[data-kind="chorus"] {
+  color: var(--scribo-chords-chorus);
+}
+.scribo-chords-section[data-kind="bridge"] {
+  color: var(--scribo-chords-muted);
+}
+/* The line is tall enough for the chords raised above it. */
+.scribo-chords-line {
+  position: relative;
+  margin: 0;
+  line-height: 2.55;
+}
+.scribo-chords-chord {
+  display: inline-block;
+  position: relative;
+  width: 0;
+  height: 1em;
+  vertical-align: baseline;
+  user-select: none;
+}
+/*
+ * A chord with another right after it, with no text between them, takes the
+ * width of its label, so that the two stand beside each other and each can be
+ * clicked. Its label is raised from its place in the line instead of hung on
+ * a point of no width.
+ */
+.scribo-chords-chord:has(+ .scribo-chords-chord) {
+  width: auto;
+  /* Without a baseline of its own it sits on the line as an empty chord does. */
+  contain: layout;
+}
+.scribo-chords-chord:has(+ .scribo-chords-chord) > .scribo-chords-chip-wrap {
+  display: block;
+  position: relative;
+}
+.scribo-chords-chip-wrap {
+  position: relative;
+  bottom: 1.15em;
+}
+.scribo-chords-chip-wrap {
+  position: absolute;
+  left: 0;
+  bottom: 1.15em;
+  height: 1em;
+  white-space: nowrap;
+  line-height: 1;
+}
+.scribo-chords-chip {
+  display: inline-block;
+  padding: 0 0.35em 0 0;
+  font-weight: 700;
+  font-size: 0.78em;
+  font-family: var(--scribo-chords-chord-font);
+  color: var(--scribo-chords-chord);
+}
+.scribo-chords-chip[role="button"] {
+  cursor: pointer;
+}
+.scribo-chords-chip[role="button"]:hover {
+  background: var(--scribo-chords-tint);
+}
+.scribo-chords-chip-wrap[data-annotation] .scribo-chords-chip {
+  font-style: italic;
+  font-weight: 400;
+  font-size: 0.8em;
+  font-family: var(--scribo-chords-font);
+  color: var(--scribo-chords-muted);
+}
+.scribo-chords-chip-input {
+  min-width: 2.2em;
+  padding: 0 2px;
+  border: 2px solid var(--scribo-chords-primary);
+  outline: none;
+  background: var(--scribo-chords-surface);
+  font-weight: 700;
+  font-size: 0.78em;
+  font-family: var(--scribo-chords-chord-font);
+  color: var(--scribo-chords-chord);
+}
+
+/* ---- chord palette and section buttons */
+.scribo-chords-palette,
+.scribo-chords-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.scribo-chords-palette-chord {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  height: 40px;
+  padding: 0 8px;
+  border: 2px solid var(--scribo-chords-primary);
+  background: var(--scribo-chords-surface);
+  color: var(--scribo-chords-primary);
+  line-height: 1;
+  cursor: pointer;
+}
+.scribo-chords-palette-chord b {
+  font-weight: 700;
+  font-size: 15px;
+  font-family: var(--scribo-chords-chord-font);
+}
+.scribo-chords-palette-chord i {
+  margin-top: 2px;
+  font-style: normal;
+  font-size: 10px;
+  font-family: var(--scribo-chords-font);
+  color: var(--scribo-chords-subtle);
+}
+.scribo-chords-palette-chord:hover:not(:disabled) {
+  background: var(--scribo-chords-primary);
+  color: var(--scribo-chords-on-primary);
+}
+.scribo-chords-palette-chord:hover:not(:disabled) i {
+  color: var(--scribo-chords-on-primary);
+}
+.scribo-chords-section-button {
+  height: 32px;
+  padding: 0 10px;
+  border: 2px solid var(--scribo-chords-primary);
+  background: var(--scribo-chords-surface);
+  color: var(--scribo-chords-primary);
+  font-weight: 700;
+  font-size: 13px;
+  font-family: var(--scribo-chords-label-font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.scribo-chords-palette-chord:disabled,
+.scribo-chords-section-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---- view controls */
+.scribo-chords-view {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  font-family: var(--scribo-chords-font);
+  color: var(--scribo-chords-text);
+}
+.scribo-chords-view-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.scribo-chords-view-label {
+  font-weight: 700;
+  font-size: 12px;
+  font-family: var(--scribo-chords-label-font);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--scribo-chords-primary);
+}
+.scribo-chords-view-value {
+  min-width: 2.5em;
+  text-align: center;
+  font-weight: 700;
+  font-size: 16px;
+  font-family: var(--scribo-chords-chord-font);
+}
+.scribo-chords-square {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--scribo-chords-primary);
+  background: var(--scribo-chords-surface);
+  color: var(--scribo-chords-primary);
+  cursor: pointer;
+}
+.scribo-chords-select {
+  height: 40px;
+  padding: 0 8px;
+  border: 2px solid var(--scribo-chords-primary);
+  background: var(--scribo-chords-surface);
+  color: var(--scribo-chords-text);
+  font-weight: 400;
+  font-size: 15px;
+  font-family: var(--scribo-chords-font);
+}
+.scribo-chords-segment {
+  height: 40px;
+  margin-left: -2px;
+  padding: 0 10px;
+  border: 2px solid var(--scribo-chords-primary);
+  background: var(--scribo-chords-surface);
+  color: var(--scribo-chords-primary);
+  font-weight: 700;
+  font-size: 14px;
+  font-family: var(--scribo-chords-chord-font);
+  cursor: pointer;
+}
+.scribo-chords-view-label + .scribo-chords-segment {
+  margin-left: 0;
+}
+.scribo-chords-segment[aria-checked="true"] {
+  background: var(--scribo-chords-primary);
+  color: var(--scribo-chords-on-primary);
+}
+
+/* ---- reader */
+.scribo-chords-reader {
+  font-family: var(--scribo-chords-font);
+  line-height: 1.5;
+  color: var(--scribo-chords-text);
+}
+.scribo-chords-reader-head h2 {
+  margin: 0;
+  font-weight: 800;
+  font-size: 1.7em;
+  line-height: 1.1;
+  font-family: var(--scribo-chords-label-font);
+}
+.scribo-chords-reader-subtitle,
+.scribo-chords-reader-facts {
+  margin: 6px 0 0;
+  font-size: 0.75em;
+  color: var(--scribo-chords-muted);
+}
+.scribo-chords-reader-section {
+  margin-top: 20px;
+}
+.scribo-chords-reader-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px;
+  font-weight: 800;
+  font-size: 13px;
+  font-family: var(--scribo-chords-label-font);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--scribo-chords-primary);
+}
+.scribo-chords-reader-label::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  background: var(--scribo-chords-rule);
+}
+.scribo-chords-reader-section[data-kind="chorus"] .scribo-chords-reader-label {
+  color: var(--scribo-chords-chorus);
+}
+.scribo-chords-reader-line {
+  margin: 2px 0;
+}
+.scribo-chords-reader-gap {
+  height: 0.9em;
+}
+/* A word and its chords stay together, so a line wraps between words. */
+.scribo-chords-reader-word {
+  display: inline-block;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.scribo-chords-reader-unit {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: bottom;
+  white-space: pre;
+}
+.scribo-chords-reader-chord {
+  min-height: 1.45em;
+  padding-right: 0.35em;
+  font-weight: 700;
+  font-size: 0.78em;
+  line-height: 1.45em;
+  font-family: var(--scribo-chords-chord-font);
+  color: var(--scribo-chords-chord);
+}
+.scribo-chords-reader-line:not([data-chords]) .scribo-chords-reader-chord {
+  display: none;
+}
+.scribo-chords-reader-chord[data-annotation] {
+  font-style: italic;
+  font-weight: 400;
+  font-size: 0.8em;
+  line-height: 1.45em;
+  font-family: var(--scribo-chords-font);
+  color: var(--scribo-chords-muted);
+}
+.scribo-chords-reader-text {
+  line-height: 1.45;
+}
+.scribo-chords-reader-annotation {
+  margin: 6px 0 0;
+  font-size: 0.85em;
+  font-style: italic;
+  color: var(--scribo-chords-muted);
+}
+.scribo-chords-reader-repeat {
+  margin: 0;
+  font-style: italic;
+  color: var(--scribo-chords-muted);
+}
+.scribo-chords-reader-tab {
+  margin: 0;
+  overflow-x: auto;
+  font-weight: 400;
+  font-size: 0.8em;
+  line-height: 1.3;
+  font-family: var(--scribo-chords-chord-font);
+}
+
+/* ---- play mode */
+.scribo-chords-play {
+  --scribo-chords-text: var(--scribo-chords-play-text);
+  --scribo-chords-muted: var(--scribo-chords-play-muted);
+  --scribo-chords-subtle: var(--scribo-chords-play-subtle);
+  --scribo-chords-rule: var(--scribo-chords-play-rule);
+  --scribo-chords-primary: var(--scribo-chords-play-primary);
+  --scribo-chords-on-primary: var(--scribo-chords-play-on-primary);
+  --scribo-chords-tint: var(--scribo-chords-play-tint);
+  --scribo-chords-chord: var(--scribo-chords-play-chord);
+  --scribo-chords-chorus: var(--scribo-chords-play-chord);
+  --scribo-chords-surface: var(--scribo-chords-play-background);
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--scribo-chords-play-background);
+  color: var(--scribo-chords-text);
+  font-family: var(--scribo-chords-font);
+}
+.scribo-chords-play-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--scribo-chords-rule);
+}
+.scribo-chords-play-back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--scribo-chords-primary);
+  cursor: pointer;
+}
+.scribo-chords-play-title {
+  flex: 1;
+  min-width: 0;
+}
+.scribo-chords-play-title h2 {
+  margin: 0;
+  overflow: hidden;
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 1.1;
+  font-family: var(--scribo-chords-label-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scribo-chords-play-title p {
+  margin: 2px 0 0;
+  font-weight: 400;
+  font-size: 13px;
+  font-family: var(--scribo-chords-chord-font);
+  color: var(--scribo-chords-subtle);
+}
+.scribo-chords-play-transpose {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border: 2px solid var(--scribo-chords-primary);
+}
+.scribo-chords-play-transpose button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--scribo-chords-primary);
+  cursor: pointer;
+}
+.scribo-chords-play-transpose output {
+  min-width: 3em;
+  text-align: center;
+  font-weight: 700;
+  font-size: 18px;
+  font-family: var(--scribo-chords-chord-font);
+  color: var(--scribo-chords-chord);
+}
+.scribo-chords-play-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 16px 0;
+  outline: none;
+  font-size: var(--scribo-chords-play-size);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.scribo-chords-play-scroll:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--scribo-chords-primary);
+}
+.scribo-chords-play-scroll .scribo-chords-reader {
+  font-size: inherit;
+}
+.scribo-chords-play-scroll .scribo-chords-reader-line {
+  margin: 4px 0;
+}
+/* Room below the last line, so that it can scroll up to the top. */
+.scribo-chords-play-end {
+  height: 60vh;
+}
+.scribo-chords-play-bar {
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 2px solid var(--scribo-chords-rule);
+  background: var(--scribo-chords-play-bar);
+}
+.scribo-chords-play-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.scribo-chords-play-go {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  border: 0;
+  background: var(--scribo-chords-primary);
+  color: var(--scribo-chords-on-primary);
+  cursor: pointer;
+}
+.scribo-chords-play-speed {
+  flex: 1;
+  min-width: 0;
+}
+.scribo-chords-play-speed-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-weight: 800;
+  font-size: 13px;
+  font-family: var(--scribo-chords-label-font);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--scribo-chords-primary);
+}
+.scribo-chords-play-speed-head b {
+  font-weight: 700;
+  font-size: 16px;
+  font-family: var(--scribo-chords-chord-font);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--scribo-chords-chord);
+}
+.scribo-chords-play-speed-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+.scribo-chords-play-speed-control button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--scribo-chords-primary);
+  background: transparent;
+  color: var(--scribo-chords-primary);
+  cursor: pointer;
+}
+.scribo-chords-play-speed-control input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  accent-color: var(--scribo-chords-chord);
+}
+.scribo-chords-play-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--scribo-chords-subtle);
+}
+.scribo-chords-play-size button {
+  padding: 4px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--scribo-chords-primary);
+  font-weight: 700;
+  font-size: 14px;
+  font-family: var(--scribo-chords-chord-font);
+  cursor: pointer;
+}
