@@ -75,9 +75,10 @@ function BlockFormatDropDown({
       buttonLabel={BLOCK_BUTTON_LABEL[blockType] ?? current?.item.label}
       buttonAriaLabel="Formatting options for text style"
     >
-      {entries.map(({ item, run }) => (
+      {entries.map(({ item, enabled, run }) => (
         <DropDownItem
           className={'item ' + dropDownActiveClass(blockType === item.id)}
+          disabled={!enabled}
           onClick={run}
           key={item.id}
         >
@@ -205,6 +206,7 @@ export default function ToolbarPlugin({
             <button
               type="button"
               key={entry.item.id}
+              disabled={!entry.enabled}
               onClick={entry.run}
               className="toolbar-item"
               title={entry.item.label}

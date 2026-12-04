@@ -118,6 +118,18 @@ describe('code blocks with a highlighter', () => {
     expect(exportMarkdown(editor)).toBe('```js\ncode\n```');
   });
 
+  it('leave the language alone while the editor is read-only', () => {
+    const editor = buildEditor(...codeBlocks({ highlighter: testHighlighter }), MarkdownExtension);
+    importMarkdown(editor, '```\ncode\n```');
+    selectCode(editor);
+    editor.setEditable(false);
+
+    editor.update(() => editor.dispatchCommand(SET_CODE_LANGUAGE_COMMAND, 'js'), {
+      discrete: true,
+    });
+    expect(exportMarkdown(editor)).toBe('```\ncode\n```');
+  });
+
   it("load the highlighter's extension only when highlighting is asked for", () => {
     highlightRuns = 0;
     const off = buildEditor(...codeBlocks({ highlighter: testHighlighter }), MarkdownExtension);

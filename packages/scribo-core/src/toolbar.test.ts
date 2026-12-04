@@ -192,6 +192,47 @@ describe('the toolbar extension', () => {
     expect(exportMarkdown(editor)).toBe('hello');
   });
 
+  it('does not run an item while the editor is read-only', () => {
+    const editor = buildEditor(...ALL);
+    setText(editor, 'hello');
+    editor.setEditable(false);
+
+    run(editor, 'h1');
+    expect(exportMarkdown(editor)).toBe('hello');
+  });
+
+  it('does not run an item that is not enabled', () => {
+    let ran = 0;
+    const NEVER = createCommand<void>('NEVER');
+    const Never = defineExtension({
+      name: '[test] never',
+      peerDependencies: [
+        toolbarItems(
+          toolbarItem({
+            id: 'never',
+            group: 'insert',
+            label: 'Never',
+            command: NEVER,
+            $isEnabled: () => false,
+          })
+        ),
+      ],
+      register: (editor) =>
+        editor.registerCommand(
+          NEVER,
+          () => {
+            ran++;
+            return true;
+          },
+          0
+        ),
+    });
+    const editor = buildEditor(BaseExtension, Never, ToolbarExtension);
+
+    run(editor, 'never');
+    expect(ran).toBe(0);
+  });
+
   it('disables every item while the editor is read-only', () => {
     const editor = buildEditor(...ALL);
     setText(editor, 'hello');

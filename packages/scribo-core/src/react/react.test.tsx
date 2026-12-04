@@ -13,7 +13,7 @@ import {
   type LexicalEditor,
 } from 'lexical';
 import { afterEach, describe, expect, it } from 'vitest';
-import { type CodeHighlighter, codeBlocks } from '../extensions/code';
+import { type CodeHighlighter, codeBlocks, SET_CODE_LANGUAGE_COMMAND } from '../extensions/code';
 import { HeadingExtension } from '../extensions/heading';
 import { BaseExtension, ToolbarExtension } from '../index';
 import { exportMarkdown, MarkdownExtension } from '../markdown';
@@ -189,6 +189,27 @@ describe('the language picker', () => {
     });
     expect(container.querySelector('output')?.textContent).toBe('none');
     expect(screen.queryByLabelText('Code language')).toBeNull();
+  });
+
+  it('shows a language the highlighter does not list', async () => {
+    const { editor } = await inCodeBlock(codeBlocks({ highlighter }), <Toolbar />);
+    await update(editor, () => {
+      editor.dispatchCommand(SET_CODE_LANGUAGE_COMMAND, 'cobol');
+    });
+
+    const select = screen.getByLabelText('Code language') as HTMLSelectElement;
+    expect(select.value).toBe('cobol');
+    expect(exportMarkdown(editor)).toBe('```cobol\ncode\n```');
+  });
+
+  it('is disabled while the editor is read-only', async () => {
+    const { editor } = await inCodeBlock(codeBlocks({ highlighter }), <Toolbar />);
+    await act(async () => {
+      editor.setEditable(false);
+    });
+
+    const select = screen.getByLabelText('Code language') as HTMLSelectElement;
+    expect(select.disabled).toBe(true);
   });
 
   it('is not there without a highlighter', async () => {

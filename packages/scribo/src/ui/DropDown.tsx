@@ -25,11 +25,13 @@ export function DropDownItem({
   className,
   onClick,
   title,
+  disabled = false,
 }: Readonly<{
   children: React.ReactNode;
   className: string;
   onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
   title?: string;
+  disabled?: boolean;
 }>) {
   const ref = useRef<HTMLButtonElement>(null);
 
@@ -48,7 +50,14 @@ export function DropDownItem({
   }, [ref, registerItem]);
 
   return (
-    <button className={className} onClick={onClick} ref={ref} title={title} type="button">
+    <button
+      className={className}
+      disabled={disabled}
+      onClick={onClick}
+      ref={ref}
+      title={title}
+      type="button"
+    >
       {children}
     </button>
   );

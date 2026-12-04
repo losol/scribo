@@ -158,7 +158,16 @@ export function readToolbarState(editor: LexicalEditor): ToolbarItemState[] {
   );
 }
 
-/** Dispatches an item's command with its payload. */
+/**
+ * Dispatches an item's command with its payload, unless the item is disabled:
+ * the editor is read-only or the item's `$isEnabled` says no.
+ */
 export function runToolbarItem(editor: LexicalEditor, item: ToolbarItem): boolean {
+  const enabled =
+    editor.isEditable() &&
+    editor.getEditorState().read(() => item.$isEnabled?.() ?? true, { editor });
+  if (!enabled) {
+    return false;
+  }
   return editor.dispatchCommand(item.command, item.payload);
 }

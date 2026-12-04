@@ -153,6 +153,9 @@ export const CodeBlocksExtension = defineExtension({
       editor.registerCommand(
         SET_CODE_LANGUAGE_COMMAND,
         (language) => {
+          if (!editor.isEditable()) {
+            return false;
+          }
           const block = $getSelectedBlock();
           if (!$isCodeNode(block)) {
             return false;

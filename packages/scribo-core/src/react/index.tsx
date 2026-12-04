@@ -117,6 +117,12 @@ export interface CodeLanguagePicker {
   label: string;
   /** Sets the language of the selected code block. */
   select: (language: string) => void;
+  /** Whether the editor is editable, so the language can be changed. */
+  editable: boolean;
+}
+
+function readEditable(editor: LexicalEditor): boolean {
+  return editor.isEditable();
 }
 
 function readCodeLanguage(editor: LexicalEditor): string | null {
@@ -131,6 +137,7 @@ function readCodeLanguage(editor: LexicalEditor): string | null {
 export function useCodeLanguage(): CodeLanguagePicker | null {
   const [editor] = useLexicalComposerContext();
   const language = useEditorValue(editor, readCodeLanguage);
+  const editable = useEditorValue(editor, readEditable);
   const select = useCallback(
     (value: string) => {
       editor.dispatchCommand(SET_CODE_LANGUAGE_COMMAND, value);
@@ -149,6 +156,7 @@ export function useCodeLanguage(): CodeLanguagePicker | null {
     value: language,
     label: codeBlocks.output.getLanguageLabel(language),
     select,
+    editable,
   };
 }
 
@@ -189,9 +197,12 @@ export function Toolbar({ className = 'scribo-toolbar' }: ToolbarProps): JSX.Ele
           className="scribo-toolbar-code-language"
           aria-label="Code language"
           value={codeLanguage.value}
+          disabled={!codeLanguage.editable}
           onChange={(event) => codeLanguage.select(event.target.value)}
         >
-          {codeLanguage.value === '' && <option value="" />}
+          {!codeLanguage.options.some(([value]) => value === codeLanguage.value) && (
+            <option value={codeLanguage.value}>{codeLanguage.label}</option>
+          )}
           {codeLanguage.options.map(([value, label]) => (
             <option value={value} key={value}>
               {label}
