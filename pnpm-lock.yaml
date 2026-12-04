@@ -8,6 +8,9 @@ importers:
 
   .:
     devDependencies:
+      '@biomejs/biome':
+        specifier: ^2.5.14
+        version: 2.5.14
       '@changesets/changelog-github':
         specifier: ^1.0.1
         version: 1.0.1
@@ -87,6 +90,88 @@ importers:
       lightningcss:
         specifier: ^1.33.0
         version: 1.33.0
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vite:
+        specifier: ^8.3.0
+        version: 8.3.0(jiti@2.7.0)(yaml@2.9.1)
+      vitest:
+        specifier: ^5.0.1
+        version: 5.0.1(jsdom@31.0.1)(vite@8.3.0(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/scribo-core:
+    dependencies:
+      '@lexical/code-core':
+        specifier: 0.50.0
+        version: 0.50.0(typescript@7.0.2)
+      '@lexical/extension':
+        specifier: 0.50.0
+        version: 0.50.0(typescript@7.0.2)
+      '@lexical/history':
+        specifier: 0.50.0
+        version: 0.50.0(typescript@7.0.2)
+      '@lexical/link':
+        specifier: 0.50.0
+        version: 0.50.0(typescript@7.0.2)
+      '@lexical/list':
+        specifier: 0.50.0
+        version: 0.50.0(typescript@7.0.2)
+      '@lexical/rich-text':
+        specifier: 0.50.0
+        version: 0.50.0(typescript@7.0.2)
+      '@lexical/selection':
+        specifier: 0.50.0
+        version: 0.50.0(typescript@7.0.2)
+      '@lexical/text':
+        specifier: 0.50.0
+        version: 0.50.0(typescript@7.0.2)
+      '@lexical/utils':
+        specifier: 0.50.0
+        version: 0.50.0(typescript@7.0.2)
+      lexical:
+        specifier: 0.50.0
+        version: 0.50.0(typescript@7.0.2)
+    devDependencies:
+      '@biomejs/biome':
+        specifier: ^2.5.14
+        version: 2.5.14
+      '@eventuras/typescript-config':
+        specifier: ^1.0.0
+        version: 1.0.0
+      '@eventuras/vite-config':
+        specifier: ^0.3.1
+        version: 0.3.1(rolldown@1.2.8)(typescript@7.0.2)(vite@8.3.0(jiti@2.7.0)(yaml@2.9.1))
+      '@lexical/markdown':
+        specifier: 0.50.0
+        version: 0.50.0(typescript@7.0.2)
+      '@lexical/react':
+        specifier: 0.50.0
+        version: 0.50.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2)(yjs@13.6.32)
+      '@testing-library/react':
+        specifier: ^16.3.2
+        version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      '@typescript/typescript6':
+        specifier: ^6.0.2
+        version: 6.0.2
+      '@vitejs/plugin-react':
+        specifier: ^6.0.5
+        version: 6.1.1(vite@8.3.0(jiti@2.7.0)(yaml@2.9.1))
+      jsdom:
+        specifier: ^31.0.1
+        version: 31.0.1
+      react:
+        specifier: ^19.0.0
+        version: 19.2.8
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.2.8(react@19.2.8)
       typescript:
         specifier: ^7.0.2
         version: 7.0.2

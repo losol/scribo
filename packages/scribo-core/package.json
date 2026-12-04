@@ -1,0 +1,120 @@
+{
+  "name": "@eventuras/scribo-core",
+  "version": "0.0.0",
+  "description": "The clean core of Scribo: Lexical extensions for rich text, a toolbar built from data, Markdown and code blocks",
+  "license": "MIT",
+  "homepage": "https://scribo.losol.no/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/losol/scribo.git",
+    "directory": "packages/scribo-core"
+  },
+  "bugs": {
+    "url": "https://github.com/losol/scribo/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./markdown": {
+      "types": "./dist/markdown/index.d.ts",
+      "default": "./dist/markdown/index.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    },
+    "./extensions/heading": {
+      "types": "./dist/extensions/heading.d.ts",
+      "default": "./dist/extensions/heading.js"
+    },
+    "./extensions/quote": {
+      "types": "./dist/extensions/quote.d.ts",
+      "default": "./dist/extensions/quote.js"
+    },
+    "./extensions/list": {
+      "types": "./dist/extensions/list.d.ts",
+      "default": "./dist/extensions/list.js"
+    },
+    "./extensions/link": {
+      "types": "./dist/extensions/link.d.ts",
+      "default": "./dist/extensions/link.js"
+    },
+    "./extensions/code": {
+      "types": "./dist/extensions/code.d.ts",
+      "default": "./dist/extensions/code.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "lint": "biome check .",
+    "test": "vitest run",
+    "format": "biome format --write .",
+    "format:check": "biome format ."
+  },
+  "dependencies": {
+    "@lexical/code-core": "0.50.0",
+    "@lexical/extension": "0.50.0",
+    "@lexical/history": "0.50.0",
+    "@lexical/link": "0.50.0",
+    "@lexical/list": "0.50.0",
+    "@lexical/rich-text": "0.50.0",
+    "@lexical/selection": "0.50.0",
+    "@lexical/text": "0.50.0",
+    "@lexical/utils": "0.50.0",
+    "lexical": "0.50.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.14",
+    "@eventuras/typescript-config": "^1.0.0",
+    "@eventuras/vite-config": "^0.3.1",
+    "@lexical/markdown": "0.50.0",
+    "@lexical/react": "0.50.0",
+    "@testing-library/react": "^16.3.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@typescript/typescript6": "^6.0.2",
+    "@vitejs/plugin-react": "^6.0.5",
+    "jsdom": "^31.0.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.0",
+    "vitest": "^5.0.1"
+  },
+  "peerDependencies": {
+    "@lexical/markdown": "0.50.0",
+    "@lexical/react": "0.50.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@lexical/markdown": {
+      "optional": true
+    },
+    "@lexical/react": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=24.0.0 <25.0.0"
+  }
+}

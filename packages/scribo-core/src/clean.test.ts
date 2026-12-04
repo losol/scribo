@@ -1,0 +1,84 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * The core is clean: no music, callout or schedule, nothing that belongs to
+ * one app, and no syntax highlighter. These tests read the source and the
+ * manifest, so a stray import fails here and not in a consumer's bundle.
+ */
+
+const FORBIDDEN =
+  /callout|schedule|chord|music|song|prism|shiki|highlight\.js|eventuras|losvik|civitas|payload|yjs/i;
+
+// `@lexical/code` is the deprecated aggregate that pulls in Prism; only
+// `@lexical/code-core` is allowed.
+const FORBIDDEN_PACKAGES = new Set(['@lexical/code', '@lexical/code-prism', '@lexical/code-shiki']);
+
+const OWN_NAME = '@eventuras/scribo-core';
+
+function sourceFiles(directory: string): string[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) return sourceFiles(path);
+    return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [path] : [];
+  });
+}
+
+function importsOf(file: string): string[] {
+  // Comments may show imports as examples; only the code counts.
+  const source = file.replace(/\/\*[\s\S]*?\*\//g, '');
+  const specifiers = source.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g);
+  return [...specifiers].map((match) => match[1] ?? '');
+}
+
+const root = join(import.meta.dirname, '..');
+const files = sourceFiles(join(root, 'src')).filter((file) => !file.includes('/testing/'));
+
+describe('the core is clean', () => {
+  it('has source files to check', () => {
+    expect(files.length).toBeGreaterThan(8);
+  });
+
+  it.each(files.map((file) => [file.slice(root.length + 1), file]))(
+    '%s imports only Lexical, React and the core itself',
+    (_name, file) => {
+      for (const specifier of importsOf(readFileSync(file, 'utf8'))) {
+        const allowed =
+          specifier.startsWith('.') ||
+          specifier === 'lexical' ||
+          specifier.startsWith('@lexical/') ||
+          specifier === 'react' ||
+          specifier.startsWith('react/');
+        expect(allowed, `${specifier} is not Lexical, React or a relative import`).toBe(true);
+        expect(FORBIDDEN_PACKAGES.has(specifier), `${specifier} pulls in a highlighter`).toBe(
+          false
+        );
+        expect(specifier).not.toMatch(FORBIDDEN);
+      }
+    }
+  );
+
+  it('depends on nothing but Lexical, pinned to exactly the version Payload uses', () => {
+    const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+    const runtime = {
+      ...manifest.dependencies,
+      ...manifest.peerDependencies,
+      ...manifest.optionalDependencies,
+    };
+
+    for (const [name, range] of Object.entries(runtime)) {
+      expect(name).not.toMatch(FORBIDDEN);
+      expect(FORBIDDEN_PACKAGES.has(name)).toBe(false);
+      if (name === 'react' || name === 'react-dom') continue;
+      expect(name === 'lexical' || name.startsWith('@lexical/'), name).toBe(true);
+      expect(range, name).toBe('0.50.0');
+    }
+    for (const [name, range] of Object.entries(manifest.devDependencies as object)) {
+      if (name === 'lexical' || name.startsWith('@lexical/')) {
+        expect(range, name).toBe('0.50.0');
+      }
+    }
+    expect(manifest.name).toBe(OWN_NAME);
+  });
+});

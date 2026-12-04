@@ -1,0 +1,88 @@
+import {
+  $isListNode,
+  INSERT_ORDERED_LIST_COMMAND,
+  INSERT_UNORDERED_LIST_COMMAND,
+  ListExtension,
+  ListNode,
+  type ListType,
+  REMOVE_LIST_COMMAND,
+} from '@lexical/list';
+import { $getNearestNodeOfType } from '@lexical/utils';
+import {
+  $getSelection,
+  $isRangeSelection,
+  COMMAND_PRIORITY_EDITOR,
+  createCommand,
+  defineExtension,
+  type LexicalCommand,
+} from 'lexical';
+import { BaseExtension } from '../base';
+import { LISTS_EXTENSION_NAME } from '../names';
+import { $getSelectedBlock } from '../selection';
+import { toolbarItem, toolbarItems } from '../toolbar';
+
+/**
+ * Turns the selected blocks into a list of the given type, or back into
+ * paragraphs when they already are one.
+ */
+export const TOGGLE_LIST_COMMAND: LexicalCommand<'bullet' | 'number'> = createCommand(
+  'SCRIBO_TOGGLE_LIST_COMMAND'
+);
+
+/** The type of the innermost list the selection starts in, or null outside a list. */
+export function $getSelectedListType(): ListType | null {
+  const block = $getSelectedBlock();
+  const selection = $getSelection();
+  if (!$isListNode(block) || !$isRangeSelection(selection)) {
+    return null;
+  }
+  const nearest = $getNearestNodeOfType<ListNode>(selection.anchor.getNode(), ListNode);
+  return (nearest ?? block).getListType();
+}
+
+export const BULLET_LIST_ITEM = toolbarItem({
+  id: 'bullet',
+  group: 'block',
+  order: 20,
+  label: 'Bullet List',
+  icon: 'bullet-list',
+  command: TOGGLE_LIST_COMMAND,
+  payload: 'bullet',
+  $isActive: () => $getSelectedListType() === 'bullet',
+});
+
+export const NUMBERED_LIST_ITEM = toolbarItem({
+  id: 'number',
+  group: 'block',
+  order: 30,
+  label: 'Numbered List',
+  icon: 'numbered-list',
+  command: TOGGLE_LIST_COMMAND,
+  payload: 'number',
+  $isActive: () => $getSelectedListType() === 'number',
+});
+
+/**
+ * Bullet and numbered lists: Lexical's list extension, a toggle command, the
+ * toolbar items and, with the Markdown extension, the `-` and `1.` syntax.
+ */
+export const ListsExtension = defineExtension({
+  name: LISTS_EXTENSION_NAME,
+  dependencies: [BaseExtension, ListExtension],
+  peerDependencies: [toolbarItems(BULLET_LIST_ITEM, NUMBERED_LIST_ITEM)],
+  register(editor) {
+    return editor.registerCommand(
+      TOGGLE_LIST_COMMAND,
+      (type) => {
+        if ($getSelectedListType() === type) {
+          return editor.dispatchCommand(REMOVE_LIST_COMMAND, undefined);
+        }
+        return editor.dispatchCommand(
+          type === 'bullet' ? INSERT_UNORDERED_LIST_COMMAND : INSERT_ORDERED_LIST_COMMAND,
+          undefined
+        );
+      },
+      COMMAND_PRIORITY_EDITOR
+    );
+  },
+});

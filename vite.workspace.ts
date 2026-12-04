@@ -1,0 +1,29 @@
+import { resolve } from 'node:path';
+import type { Alias } from 'vite';
+
+const core = resolve(import.meta.dirname, 'packages/scribo-core/src');
+const codePrism = resolve(import.meta.dirname, 'packages/scribo-code-prism/src');
+
+/**
+ * Resolves the workspace's own packages to their source, for tests and the
+ * dev server. The packages publish built files, so without this a package's
+ * tests would run against whatever build of its dependencies happens to be in
+ * `dist`, or fail when there is none. Builds do not use it: they leave the
+ * packages external and read their types from `dist`, which `pnpm -r build`
+ * produces in dependency order.
+ *
+ * To test against the built packages instead, as a consumer gets them, build
+ * first and set `SCRIBO_TEST_BUILT_PACKAGES=1`.
+ */
+export const workspaceSourceAliases: Alias[] = process.env.SCRIBO_TEST_BUILT_PACKAGES
+  ? []
+  : [
+      { find: /^@eventuras\/scribo-core$/, replacement: `${core}/index.ts` },
+      { find: /^@eventuras\/scribo-core\/markdown$/, replacement: `${core}/markdown/index.ts` },
+      { find: /^@eventuras\/scribo-core\/react$/, replacement: `${core}/react/index.tsx` },
+      {
+        find: /^@eventuras\/scribo-core\/extensions\/([a-z]+)$/,
+        replacement: `${core}/extensions/$1.ts`,
+      },
+      { find: /^@eventuras\/scribo-code-prism$/, replacement: `${codePrism}/index.ts` },
+    ];
