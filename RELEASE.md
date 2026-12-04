@@ -103,8 +103,9 @@ to exist on npm first. For a package that has never been published:
 
 1. Check out the version pull request's branch, so the package has its first
    real version, and run `pnpm install --frozen-lockfile && pnpm build`.
-2. Publish that version by hand, see [Publishing by hand](#publishing-by-hand).
-   Publish a package before the packages that depend on it.
+2. Publish that version by hand with `--no-git-checks`, see
+   [Publishing by hand](#publishing-by-hand). Publish a package before the
+   packages that depend on it.
 3. Register the trusted publisher for it with the values above.
 4. Merge the version pull request. The workflow skips the versions that are
    already on npm and publishes the rest.
@@ -139,7 +140,14 @@ pnpm --dir packages/scribo publish --access public
 ```
 
 For a first publish of a new package, run only its line, from the version
-pull request's branch (see [npm trusted publishing](#npm-trusted-publishing)).
+pull request's branch (see [npm trusted publishing](#npm-trusted-publishing)),
+and add `--no-git-checks`: by default pnpm refuses to publish from any branch
+but `main`, and that branch is `changeset-release/main`. For example:
+
+```bash
+pnpm --dir packages/scribo-core publish --access public --no-git-checks
+```
+
 A line for a version that is already on npm fails without harm.
 
 Publish with `pnpm publish`, not `npm publish`: only pnpm replaces the
