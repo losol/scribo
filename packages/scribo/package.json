@@ -1,6 +1,6 @@
 {
   "name": "@eventuras/scribo",
-  "version": "0.10.8",
+  "version": "0.11.0",
   "description": "Deprecated: renamed to @eventuras/scribo-markdown, which this package only re-exports",
   "license": "MIT",
   "homepage": "https://scribo.losol.no/",
