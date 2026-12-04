@@ -31,7 +31,7 @@ import type { ScriboPlugin } from '../types';
  * extension's name, because two plugins may share a `name`.
  */
 export function scriboPluginExtension(plugin: ScriboPlugin, index = 0): AnyLexicalExtension {
-  const name = `@eventuras/scribo/plugin/${index}/${plugin.name}`;
+  const name = `@eventuras/scribo-markdown/plugin/${index}/${plugin.name}`;
 
   if (plugin.extension) {
     return defineExtension({ name, dependencies: [plugin.extension] });

@@ -1,12 +1,13 @@
 {
   "name": "@eventuras/scribo",
   "version": "0.10.8",
-  "description": "Markdown editor built on Lexical \u2014 WYSIWYG editing with markdown export",
+  "description": "Deprecated: renamed to @eventuras/scribo-markdown, which this package only re-exports",
   "license": "MIT",
   "homepage": "https://scribo.losol.no/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/losol/scribo.git"
+    "url": "https://github.com/losol/scribo.git",
+    "directory": "packages/scribo"
   },
   "bugs": {
     "url": "https://github.com/losol/scribo/issues"
@@ -14,58 +15,36 @@
   "type": "module",
   "exports": {
     ".": {
-      "types": "./dist/main.d.ts",
-      "default": "./src/main.tsx"
+      "types": "./index.d.ts",
+      "default": "./index.js"
     },
     "./plugins/schedule": {
-      "types": "./dist/nodes/schedule/index.d.ts",
-      "default": "./src/nodes/schedule/index.ts"
+      "types": "./plugins/schedule.d.ts",
+      "default": "./plugins/schedule.js"
     },
     "./plugins/callout": {
-      "types": "./dist/nodes/callout/index.d.ts",
-      "default": "./src/nodes/callout/index.ts"
+      "types": "./plugins/callout.d.ts",
+      "default": "./plugins/callout.js"
     },
     "./style.css": "./dist/scribo.css"
   },
-  "main": "src/main.tsx",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "plugins",
+    "dist",
+    "README.md",
+    "LICENSE.md",
+    "CHANGELOG.md"
+  ],
   "scripts": {
-    "build": "vite build",
-    "build:site": "vite build --config vite.config.site.ts",
-    "dev": "vite",
-    "lint": "biome check .",
-    "test": "vitest run",
-    "format": "biome format --write .",
-    "format:check": "biome format ."
-  },
-  "overrides": {
-    "vite": {
-      "rollup": "npm:@rollup/wasm-node"
-    }
+    "build": "node scripts/copy-style.mjs",
+    "test": "vitest run"
   },
   "dependencies": {
-    "@eventuras/scribo-code-prism": "workspace:^",
-    "@eventuras/scribo-core": "workspace:^",
-    "@eventuras/scribo-react": "workspace:^",
-    "@lexical/link": "0.50.0",
-    "@lexical/markdown": "0.50.0",
-    "@lexical/react": "0.50.0",
-    "@lexical/utils": "0.50.0",
-    "lexical": "0.50.0",
-    "yjs": "^13.6.32"
+    "@eventuras/scribo-markdown": "workspace:*"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.14",
-    "@eventuras/typescript-config": "^1.0.0",
-    "@eventuras/vite-config": "^0.3.1",
-    "@testing-library/react": "^16.3.2",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
-    "@typescript/typescript6": "^6.0.2",
-    "@vitejs/plugin-react": "^6.0.5",
-    "jsdom": "^31.0.1",
-    "lightningcss": "^1.33.0",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.0",
     "vitest": "^5.0.1"
   },
   "peerDependencies": {

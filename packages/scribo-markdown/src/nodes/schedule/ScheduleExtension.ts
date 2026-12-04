@@ -15,7 +15,7 @@ import {
 } from './ScheduleItemNode';
 import { SCHEDULE_ITEM_TRANSFORMER } from './ScheduleTransformer';
 
-export const SCHEDULE_EXTENSION_NAME = '@eventuras/scribo/Schedule';
+export const SCHEDULE_EXTENSION_NAME = '@eventuras/scribo-markdown/Schedule';
 
 /**
  * Inserts a schedule item after the block the selection is in, empty unless

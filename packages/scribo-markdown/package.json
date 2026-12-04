@@ -1,0 +1,80 @@
+{
+  "name": "@eventuras/scribo-markdown",
+  "version": "0.10.8",
+  "description": "Markdown editor built on Lexical \u2014 WYSIWYG editing with markdown export",
+  "license": "MIT",
+  "homepage": "https://scribo.losol.no/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/losol/scribo.git",
+    "directory": "packages/scribo-markdown"
+  },
+  "bugs": {
+    "url": "https://github.com/losol/scribo/issues"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/main.d.ts",
+      "default": "./src/main.tsx"
+    },
+    "./plugins/schedule": {
+      "types": "./dist/nodes/schedule/index.d.ts",
+      "default": "./src/nodes/schedule/index.ts"
+    },
+    "./plugins/callout": {
+      "types": "./dist/nodes/callout/index.d.ts",
+      "default": "./src/nodes/callout/index.ts"
+    },
+    "./style.css": "./dist/scribo-markdown.css"
+  },
+  "main": "src/main.tsx",
+  "scripts": {
+    "build": "vite build",
+    "build:site": "vite build --config vite.config.site.ts",
+    "dev": "vite",
+    "lint": "biome check .",
+    "test": "vitest run",
+    "format": "biome format --write .",
+    "format:check": "biome format ."
+  },
+  "overrides": {
+    "vite": {
+      "rollup": "npm:@rollup/wasm-node"
+    }
+  },
+  "dependencies": {
+    "@eventuras/scribo-code-prism": "workspace:^",
+    "@eventuras/scribo-core": "workspace:^",
+    "@eventuras/scribo-react": "workspace:^",
+    "@lexical/link": "0.50.0",
+    "@lexical/markdown": "0.50.0",
+    "@lexical/react": "0.50.0",
+    "@lexical/utils": "0.50.0",
+    "lexical": "0.50.0",
+    "yjs": "^13.6.32"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.14",
+    "@eventuras/typescript-config": "^1.0.0",
+    "@eventuras/vite-config": "^0.3.1",
+    "@testing-library/react": "^16.3.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@typescript/typescript6": "^6.0.2",
+    "@vitejs/plugin-react": "^6.0.5",
+    "jsdom": "^31.0.1",
+    "lightningcss": "^1.33.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.0",
+    "vitest": "^5.0.1"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "packageManager": "pnpm@11.8.0",
+  "engines": {
+    "node": ">=24.0.0 <25.0.0"
+  }
+}

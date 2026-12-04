@@ -56,7 +56,7 @@ export function createMarkdownEditorExtension({
   initialMarkdown,
 }: MarkdownEditorExtensionOptions = {}): AnyLexicalExtension {
   return defineExtension({
-    name: '@eventuras/scribo/MarkdownEditor',
+    name: '@eventuras/scribo-markdown/MarkdownEditor',
     namespace: 'ScriboMarkdown',
     theme: EditorTheme,
     // Lexical's React horizontal rule. Nothing creates one from Markdown; the

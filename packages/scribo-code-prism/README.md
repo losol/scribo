@@ -25,7 +25,7 @@ dependencies: [...codeBlocks({ highlighter: prismHighlighter, highlight: true })
 - **normalisation** of aliases, such as `ts` to `typescript`,
 - Lexical's `CodePrismExtension`, which is loaded only with `highlight: true`.
 
-`@eventuras/scribo` uses it for its language picker, with highlighting off.
+`@eventuras/scribo-markdown` uses it for its language picker, with highlighting off.
 
 ## Colours
 

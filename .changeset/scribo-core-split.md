@@ -1,5 +1,5 @@
 ---
-"@eventuras/scribo": minor
+"@eventuras/scribo-markdown": minor
 ---
 
 Rebuild the editor on Lexical's extension API, as a preset over the new `@eventuras/scribo-core`. Nothing changes for an app that uses `MarkdownEditor` or `MarkdownInput`: the exports, the props, the Markdown in and out, the class names, the toolbar and the single stylesheet are the same, and Lexical stays at 0.50.0.

@@ -22,7 +22,7 @@ import {
 } from './CalloutNode';
 import { CALLOUT_TRANSFORMER } from './CalloutTransformer';
 
-export const CALLOUT_EXTENSION_NAME = '@eventuras/scribo/Callout';
+export const CALLOUT_EXTENSION_NAME = '@eventuras/scribo-markdown/Callout';
 
 /** Inserts an empty callout of the given type after the block the selection is in. */
 export const INSERT_CALLOUT_COMMAND: LexicalCommand<CalloutType> = createCommand(
