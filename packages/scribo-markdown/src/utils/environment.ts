@@ -21,9 +21,25 @@ declare global {
 
 const documentMode = CAN_USE_DOM && 'documentMode' in document ? document.documentMode : null;
 
-//TODO forcing false on this to stop mismatch render between ssr and clientside
-export const IS_APPLE = false;
-//CAN_USE_DOM && /Mac|iPod|iPhone|iPad/.test(navigator.platform);
+/**
+ * Whether the browser runs on an Apple platform, where the Command key is the
+ * modifier of keyboard shortcuts. Read when called and not when the module
+ * loads, so it can be asked after hydration: on a server it is false, and the
+ * first render in the browser has to match that.
+ */
+export function isApplePlatform(): boolean {
+  if (typeof navigator === 'undefined' || !navigator) {
+    return false;
+  }
+  // `userAgentData` is the successor of the deprecated `platform`, where the
+  // browser has it.
+  const platform =
+    (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ||
+    navigator.platform ||
+    navigator.userAgent ||
+    '';
+  return /Mac|iPhone|iPad|iPod/i.test(platform);
+}
 
 export const IS_FIREFOX: boolean =
   CAN_USE_DOM && /^(?!.*Seamonkey)(?=.*Firefox).*/i.test(navigator.userAgent);

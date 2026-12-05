@@ -15,9 +15,9 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { useLexicalEditable } from '@lexical/react/useLexicalEditable';
 import { COMMAND_PRIORITY_NORMAL, KEY_MODIFIER_COMMAND } from 'lexical';
 import type { JSX } from 'react';
-import { type Dispatch, useEffect, useRef } from 'react';
+import { type Dispatch, useEffect, useRef, useSyncExternalStore } from 'react';
 import DropDown, { DropDownItem } from '../ui/DropDown';
-import { IS_APPLE } from '../utils/environment';
+import { isApplePlatform } from '../utils/environment';
 import { sanitizeUrl } from '../utils/url';
 
 /**
@@ -27,29 +27,53 @@ import { sanitizeUrl } from '../utils/url';
  * consumers style and which therefore stay as they were in 0.10.
  */
 
-const CTRL = IS_APPLE ? '⌘' : 'Ctrl+';
+type ButtonText = Record<string, { title: string; ariaLabel: string }>;
 
-/** The tooltips and labels the built-in buttons have always had. */
-const BUTTON_TEXT: Record<string, { title: string; ariaLabel: string }> = {
-  undo: { title: `Undo (${CTRL}Z)`, ariaLabel: 'Undo' },
-  redo: { title: `Redo (${CTRL}Y)`, ariaLabel: 'Redo' },
-  bold: {
-    title: `Bold (${CTRL}B)`,
-    ariaLabel: `Format text as bold. Shortcut: ${CTRL}B`,
-  },
-  italic: {
-    title: `Italic (${CTRL}I)`,
-    ariaLabel: `Format text as italics. Shortcut: ${CTRL}I`,
-  },
-};
+/**
+ * The tooltips and labels of the built-in buttons, with the shortcuts as they
+ * are on the platform: Command on Apple's, where redo is also another key,
+ * and Ctrl elsewhere.
+ */
+function buttonTexts(isApple: boolean): ButtonText {
+  const mod = isApple ? '⌘' : 'Ctrl+';
+  const redo = isApple ? '⇧⌘Z' : 'Ctrl+Y';
+  return {
+    undo: { title: `Undo (${mod}Z)`, ariaLabel: 'Undo' },
+    redo: { title: `Redo (${redo})`, ariaLabel: 'Redo' },
+    bold: {
+      title: `Bold (${mod}B)`,
+      ariaLabel: `Format text as bold. Shortcut: ${mod}B`,
+    },
+    italic: {
+      title: `Italic (${mod}I)`,
+      ariaLabel: `Format text as italics. Shortcut: ${mod}I`,
+    },
+  };
+}
+
+const BUTTON_TEXT = { apple: buttonTexts(true), other: buttonTexts(false) };
+
+const subscribeToNothing = () => () => {};
+
+/**
+ * Whether to show Apple's shortcuts. False on the server and in the render
+ * that hydrates its markup, so the two match; the platform is read right
+ * after that.
+ */
+function useIsApplePlatform(): boolean {
+  return useSyncExternalStore(subscribeToNothing, isApplePlatform, () => false);
+}
 
 /** The block menu's button names the bullet list differently from its menu item. */
 const BLOCK_BUTTON_LABEL: Record<string, string> = {
   bullet: 'Bulleted List',
 };
 
-function buttonText({ item }: ToolbarEntry): { title: string; ariaLabel: string } {
-  return BUTTON_TEXT[item.id] ?? { title: item.label, ariaLabel: item.label };
+function buttonTextIn(
+  texts: ButtonText,
+  { item }: ToolbarEntry
+): { title: string; ariaLabel: string } {
+  return texts[item.id] ?? { title: item.label, ariaLabel: item.label };
 }
 
 function dropDownActiveClass(active: boolean) {
@@ -103,6 +127,8 @@ export default function ToolbarPlugin({
   const isEditable = useLexicalEditable();
   const entries = useToolbar();
   const codeLanguage = useCodeLanguage();
+  const texts = useIsApplePlatform() ? BUTTON_TEXT.apple : BUTTON_TEXT.other;
+  const buttonText = (entry: ToolbarEntry) => buttonTextIn(texts, entry);
 
   const inGroup = (group: string) => entries.filter(({ item }) => item.group === group);
   const history = inGroup('history');
@@ -128,6 +154,8 @@ export default function ToolbarPlugin({
         const event: KeyboardEvent = payload;
         const { code, ctrlKey, metaKey } = event;
 
+        // Ctrl+K or Command+K, whichever the platform uses: both are taken,
+        // without asking which platform this is.
         if (code === 'KeyK' && (ctrlKey || metaKey)) {
           event.preventDefault();
           if (!isLink) {
