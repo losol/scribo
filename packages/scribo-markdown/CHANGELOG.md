@@ -2,6 +2,26 @@
 
 Until 0.11.0 this package was published as `@eventuras/scribo`. The entries below 0.11.0 are from that name.
 
+## 0.11.1
+
+### Patch Changes
+
+- [#63](https://github.com/losol/scribo/pull/63) [`ab371cc`](https://github.com/losol/scribo/commit/ab371cc754bd8a1945d340499fafee8ef5c8b82a) Thanks [@losolio](https://github.com/losolio)! - Keyboard, accessibility and link fixes in the Markdown editor.
+  
+  - The toolbar's menus work without a mouse: Arrow Down and Arrow Up open a menu from its button and wrap around inside it, Home and End go to the first and last item, and focus returns to the button when the menu closes, also after choosing an item. The menu has the `menu` and `menuitem` roles, and its button says whether it is open.
+  - The link editor's edit, remove, save and cancel controls are real `<button>` elements with names, so they can be reached and used from the keyboard. They keep their class names, but CSS that selects them as `div.link-edit` and so on has to drop the `div`.
+  - A schedule item can be reordered from the keyboard, with Arrow Up and Arrow Down on its handle.
+  - Tooltips show Command shortcuts on Apple platforms and Ctrl shortcuts elsewhere. The platform was hardcoded to "not Apple".
+  - URLs fail closed. Only complete `http:`, `https:`, `mailto:`, `tel:` and `sms:` URLs become links from the link editor or from a pasted URL; `javascript:` URLs and text that merely contains a URL were accepted before. `www.example.com` in the link editor is saved as `https://www.example.com`. An invalid URL leaves the link as it was and the link editor open, with the field marked invalid.
+  - Ctrl+click or Command+click on a link only opens a supported URL, and opens it with `noopener`. It passed any URL to `window.open` before.
+  - Leaving the link editor, by saving, cancelling or Escape, returns focus to the editor at the link.
+
+- [#49](https://github.com/losol/scribo/pull/49) [`361342d`](https://github.com/losol/scribo/commit/361342d651325b7f744b69ea61f8e10d7f11dc0b) Thanks [@losolio](https://github.com/losolio)! - The README's links to the other packages and to `RELEASE.md` are full GitHub URLs. They were relative to the repository root, so they were broken on npm, where the README is shown from the package folder.
+- Updated dependencies [[`3d7de2f`](https://github.com/losol/scribo/commit/3d7de2f8659fa251c8c47f4d1bc25cb33a61ae54), [`ad5c3c0`](https://github.com/losol/scribo/commit/ad5c3c0fc2ddec585d8b36c5b771c71602a31454)]:
+  - @eventuras/scribo-core@0.2.0
+  - @eventuras/scribo-react@0.2.0
+  - @eventuras/scribo-code-prism@0.1.1
+
 ## 0.11.0
 
 ### Minor Changes

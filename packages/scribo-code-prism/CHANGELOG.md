@@ -1,5 +1,12 @@
 # @eventuras/scribo-code-prism
 
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies [[`3d7de2f`](https://github.com/losol/scribo/commit/3d7de2f8659fa251c8c47f4d1bc25cb33a61ae54)]:
+  - @eventuras/scribo-core@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes
