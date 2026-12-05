@@ -35,7 +35,7 @@ import { type Dispatch, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { setFloatingElemPositionForLinkEditor } from '../utils/setFloatingElemPositionForLinkEditor';
-import { sanitizeUrl } from '../utils/url';
+import { LINK_PLACEHOLDER_URL, sanitizeUrl, validateUrl } from '../utils/url';
 
 function preventDefault(
   event: React.KeyboardEvent<HTMLInputElement> | React.MouseEvent<HTMLElement>
@@ -61,7 +61,8 @@ function FloatingLinkEditor({
   const editorRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [linkUrl, setLinkUrl] = useState('');
-  const [editedLinkUrl, setEditedLinkUrl] = useState('https://');
+  const [editedLinkUrl, setEditedLinkUrl] = useState(LINK_PLACEHOLDER_URL);
+  const [isUrlInvalid, setIsUrlInvalid] = useState(false);
   const [lastSelection, setLastSelection] = useState<BaseSelection | null>(null);
 
   const $updateLinkEditor = useCallback(() => {
@@ -223,12 +224,23 @@ function FloatingLinkEditor({
     };
   }, [editorRef, setIsLink, setIsLinkEditMode, isLink]);
 
+  // Leaving edit mode removes the field and the buttons, one of which has
+  // focus. The editor gets it instead of the document: its element straight
+  // away, before the focused control is gone, and then Lexical puts the
+  // selection back where it was, at the link.
+  const leaveEditMode = () => {
+    setIsUrlInvalid(false);
+    setIsLinkEditMode(false);
+    editor.getRootElement()?.focus({ preventScroll: true });
+    editor.focus();
+  };
+
   const monitorInputInteraction = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {
       handleLinkSubmission(event);
     } else if (event.key === 'Escape') {
       event.preventDefault();
-      setIsLinkEditMode(false);
+      leaveEditMode();
     }
   };
 
@@ -238,8 +250,18 @@ function FloatingLinkEditor({
     event.preventDefault();
     if (lastSelection !== null) {
       if (linkUrl !== '') {
+        // A bare "www." address gets the protocol it lacks, as it does when
+        // it is typed in the text.
+        const typed = editedLinkUrl.trim();
+        const url = /^www\./i.test(typed) ? `https://${typed}` : typed;
+        if (!validateUrl(url)) {
+          // Not a URL a link can have, the untouched placeholder included:
+          // the link is left as it is and the editor stays open.
+          setIsUrlInvalid(true);
+          return;
+        }
         editor.update(() => {
-          editor.dispatchCommand(TOGGLE_LINK_COMMAND, sanitizeUrl(editedLinkUrl));
+          editor.dispatchCommand(TOGGLE_LINK_COMMAND, url);
           const selection = $getSelection();
           if ($isRangeSelection(selection)) {
             const parent = $getSelectedNode(selection).getParent();
@@ -254,8 +276,8 @@ function FloatingLinkEditor({
           }
         });
       }
-      setEditedLinkUrl('https://');
-      setIsLinkEditMode(false);
+      setEditedLinkUrl(LINK_PLACEHOLDER_URL);
+      leaveEditMode();
     }
   };
 
@@ -266,29 +288,32 @@ function FloatingLinkEditor({
           <input
             ref={inputRef}
             className="link-input"
+            aria-label="Link URL"
+            aria-invalid={isUrlInvalid || undefined}
             value={editedLinkUrl}
             onChange={(event) => {
               setEditedLinkUrl(event.target.value);
+              setIsUrlInvalid(false);
             }}
             onKeyDown={(event) => {
               monitorInputInteraction(event);
             }}
           />
           <div>
-            <div
+            <button
+              type="button"
               className="link-cancel"
-              role="button"
-              tabIndex={0}
+              aria-label="Cancel"
+              title="Cancel"
               onMouseDown={preventDefault}
-              onClick={() => {
-                setIsLinkEditMode(false);
-              }}
+              onClick={leaveEditMode}
             />
 
-            <div
+            <button
+              type="button"
               className="link-confirm"
-              role="button"
-              tabIndex={0}
+              aria-label="Save link"
+              title="Save link"
               onMouseDown={preventDefault}
               onClick={handleLinkSubmission}
             />
@@ -300,21 +325,24 @@ function FloatingLinkEditor({
           <a href={sanitizeUrl(linkUrl)} target="_blank" rel="noopener noreferrer">
             {linkUrl}
           </a>
-          <div
+          <button
+            type="button"
             className="link-edit"
-            role="button"
-            tabIndex={0}
+            aria-label="Edit link"
+            title="Edit link"
             onMouseDown={preventDefault}
             onClick={(event) => {
               event.preventDefault();
               setEditedLinkUrl(linkUrl);
+              setIsUrlInvalid(false);
               setIsLinkEditMode(true);
             }}
           />
-          <div
+          <button
+            type="button"
             className="link-trash"
-            role="button"
-            tabIndex={0}
+            aria-label="Remove link"
+            title="Remove link"
             onMouseDown={preventDefault}
             onClick={() => {
               editor.dispatchCommand(TOGGLE_LINK_COMMAND, null);
@@ -403,7 +431,12 @@ function useFloatingLinkEditorToolbar(
             const node = $getSelectedNode(selection);
             const linkNode = $findMatchingParent(node, $isLinkNode);
             if ($isLinkNode(linkNode) && (payload.metaKey || payload.ctrlKey)) {
-              window.open(linkNode.getURL(), '_blank');
+              // Only a URL the editor supports is opened, and the page
+              // it opens gets no handle on this one.
+              const url = sanitizeUrl(linkNode.getURL());
+              if (url !== 'about:blank') {
+                window.open(url, '_blank', 'noopener,noreferrer');
+              }
               return true;
             }
           }

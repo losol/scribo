@@ -650,6 +650,65 @@ describe('schedule plugin editing', () => {
     expect(rendered.markdown()).toBe('Programme\n\n- **09:00** Opening | Main hall');
   });
 
+  it('has named buttons for reordering, removing and adding', async () => {
+    const rendered = await renderEditor({ initialMarkdown: '- **09:00** One', plugins });
+    await rendered.exportMarkdown();
+    const wrapper = rendered.container.querySelector('.schedule-item-wrapper') as Element;
+
+    expect(
+      [...wrapper.querySelectorAll('[class^="schedule-item-"]:not(input):not(div)')].map(
+        (control) => [control.tagName, control.getAttribute('type'), control.ariaLabel]
+      )
+    ).toEqual([
+      ['BUTTON', 'button', 'Reorder schedule item'],
+      ['BUTTON', 'button', 'Remove schedule item'],
+      ['BUTTON', 'button', 'Add schedule item'],
+    ]);
+  });
+
+  it('reorders items with the arrow keys on the handle, which keeps focus', async () => {
+    const rendered = await renderEditor({
+      initialMarkdown: 'Programme\n\n- **09:00** One\n- **10:00** Two\n- **11:00** Three',
+      plugins,
+    });
+    const handle = (title: string) =>
+      (screen.getByDisplayValue(title).closest('.schedule-item-editor') as Element).querySelector(
+        '.schedule-item-drag'
+      ) as HTMLElement;
+    const press = async (title: string, key: string) => {
+      await act(async () => {
+        handle(title).focus();
+        fireEvent.keyDown(handle(title), { key });
+      });
+    };
+    const titles = () =>
+      [...rendered.container.querySelectorAll<HTMLInputElement>('.schedule-item-title')].map(
+        (input) => input.value
+      );
+
+    await press('One', 'ArrowDown');
+    expect(titles()).toEqual(['Two', 'One', 'Three']);
+    expect(document.activeElement).toBe(handle('One'));
+
+    await press('One', 'ArrowDown');
+    expect(titles()).toEqual(['Two', 'Three', 'One']);
+
+    // The last item stays where it is, and so does the first: an item does
+    // not move past what is not a schedule item.
+    await press('One', 'ArrowDown');
+    expect(titles()).toEqual(['Two', 'Three', 'One']);
+
+    await press('Three', 'ArrowUp');
+    expect(titles()).toEqual(['Three', 'Two', 'One']);
+    expect(document.activeElement).toBe(handle('Three'));
+
+    await press('Three', 'ArrowUp');
+    expect(titles()).toEqual(['Three', 'Two', 'One']);
+    expect(rendered.markdown()).toBe(
+      'Programme\n\n- **11:00** Three\n\n- **10:00** Two\n\n- **09:00** One'
+    );
+  });
+
   it('adds an item after the last one and removes items', async () => {
     const rendered = await renderEditor({
       initialMarkdown: '- **09:00** One\n- **10:00** Two',
