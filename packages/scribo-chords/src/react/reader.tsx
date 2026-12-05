@@ -132,7 +132,7 @@ export function SongReader({
       className={className ? `scribo-chords-reader ${className}` : 'scribo-chords-reader'}
       aria-label={title || undefined}
     >
-      {header && (title || facts.length > 0) && (
+      {header && (title || shown.meta.subtitle || facts.length > 0) && (
         <header className="scribo-chords-reader-head">
           {title && <h2>{title}</h2>}
           {shown.meta.subtitle && (

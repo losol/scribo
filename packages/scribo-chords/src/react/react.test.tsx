@@ -509,6 +509,15 @@ describe('the song reader', () => {
     );
   });
 
+  it('still shows a subtitle that is the only thing under an empty title', () => {
+    const song = { ...SONG, meta: { subtitle: 'A work song' } };
+    const { container } = render(<SongReader song={song} title="" />);
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+    expect(container.querySelector('.scribo-chords-reader-subtitle')?.textContent).toBe(
+      'A work song'
+    );
+  });
+
   it('keeps a chord in the middle of a word inside that word', () => {
     const { container } = render(<SongReader song={SONG} header={false} />);
     const word = [...container.querySelectorAll('.scribo-chords-reader-word')].find(

@@ -370,7 +370,9 @@ export type BareBPlace = 'chords' | 'key';
 /** A song, or as much of one as holds chords and perhaps a key. */
 type ChordsAndKey = Pick<Song, 'sections'> & { meta?: Pick<SongMeta, 'key'> };
 
-const BARE_B = /^B(?![b#♭♯])|\/B(?![b#♭♯])/;
+// `B#` is among them: it is C in English names and B natural in Nordic, so
+// it is read by the notation just as a B alone is.
+const BARE_B = /^B(?![b♭])|\/B(?![b♭])/;
 
 /**
  * The key of a song as a chord in the notation it was written in. Undefined
@@ -383,8 +385,9 @@ function writtenKey(song: ChordsAndKey): string | undefined {
 }
 
 /**
- * Where a song has a bare `B`: a B with no flat or sharp, as a chord, as the
- * bass of one or as the key. Empty when it has none.
+ * Where a song has a bare `B`: a B that is no B flat, as a chord, as the
+ * bass of one or as the key. A `B#` counts, since its pitch too depends on
+ * the notation. Empty when the song has none.
  */
 export function bareBPlaces(song: ChordsAndKey): BareBPlace[] {
   const places: BareBPlace[] = [];

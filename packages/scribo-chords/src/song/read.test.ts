@@ -181,3 +181,35 @@ describe('a song of blank lines', () => {
     ).toEqual({ empty: true });
   });
 });
+
+describe('a comment without words', () => {
+  it('is no content', () => {
+    expect(readChordPro('{title: Low tide}\n{comment: }\n{c}\n')).toEqual({ empty: true });
+    expect(
+      isEmptySong({ sections: [{ kind: 'other', lines: [[{ chord: '* ', text: '' }]] }] })
+    ).toBe(true);
+    expect(isEmptySong(parseChordPro('{comment: Slowly}\n'))).toBe(false);
+    expect(isEmptySong(parseChordPro('[*Slowly]\n'))).toBe(false);
+  });
+});
+
+describe('a B with a sharp', () => {
+  it('is as ambiguous as a bare B: C in English names, B natural in Nordic', () => {
+    expect(bareBPlaces(parseChordPro('{key: B#}\n[G]words\n'))).toEqual(['key']);
+    expect(bareBPlaces(parseChordPro('{key: G}\n[B♯m]a [G/B#]b\n'))).toEqual(['chords']);
+    expect(readChordPro('{key: B#}\n[G]words\n')).toEqual({ ambiguous: 'B', where: ['key'] });
+    expect(readChordPro('[G/B#]words\n')).toEqual({ ambiguous: 'B', where: ['chords'] });
+  });
+
+  it('is read by the notation the song tells, or the one given', () => {
+    const nordic = readChordPro('[B#]a [H7]b\n');
+    const english = readChordPro('[B#]a [Bb]b\n');
+    const answered = readChordPro('{key: B#}\n[G]a\n', { notation: 'nordic' });
+    if (!('song' in nordic) || !('song' in english) || !('song' in answered)) {
+      throw new Error('expected songs');
+    }
+    expect(chordSymbols(nordic.song)).toEqual(['B', 'B7']);
+    expect(chordSymbols(english.song)).toEqual(['B#', 'Bb']);
+    expect(answered.song.meta.key).toBe('B');
+  });
+});

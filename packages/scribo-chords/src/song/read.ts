@@ -1,5 +1,12 @@
 import { type ParseOptions, parseChordPro } from './chordpro';
-import { type BareBPlace, bareBPlaces, detectSongNotation, importNotation } from './chords';
+import {
+  annotationText,
+  type BareBPlace,
+  bareBPlaces,
+  detectSongNotation,
+  importNotation,
+  isAnnotation,
+} from './chords';
 import type { Notation, Song } from './types';
 
 export interface ReadOptions extends ParseOptions {
@@ -24,9 +31,9 @@ export type ReadResult =
     }
   | {
       /**
-       * The song has a bare `B` and neither an `H` nor a `Bb`: B natural in
-       * English notation and B flat in Nordic. Ask, and read again with the
-       * answer as `notation`.
+       * The song has a `B` that is no `Bb`, and no `H`: a bare B is B natural
+       * in English notation and B flat in Nordic, and `B#` is C in English and
+       * B natural in Nordic. Ask, and read again with the answer as `notation`.
        */
       ambiguous: 'B';
       /** Where the B stands. */
@@ -42,8 +49,13 @@ export type ReadResult =
  * directives alone. Blank text is no text: a line of spaces is an empty line.
  */
 export function isEmptySong(song: Pick<Song, 'sections'>): boolean {
+  // An annotation without words, as of `{comment: }`, is no chord.
+  const blank = (chord = ''): boolean =>
+    (isAnnotation(chord) ? annotationText(chord) : chord).trim() === '';
   return song.sections.every((section) =>
-    section.lines.every((line) => line.every((segment) => !segment.chord && !segment.text.trim()))
+    section.lines.every((line) =>
+      line.every((segment) => blank(segment.chord) && segment.text.trim() === '')
+    )
   );
 }
 
