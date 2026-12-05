@@ -18,7 +18,11 @@ export interface ChordsLabels {
   newSection: string;
   /** The text of a section button, given the section's word. */
   addSection: (section: string) => string;
-  /** The section words, for the buttons of a palette outside an editor's own. */
+  /**
+   * The section words. `SectionButtons` writes the ones it is given to its
+   * editor, where the headings of new sections take them from; see
+   * `setSectionLabels`. Without any, the buttons show the editor's words.
+   */
   sections: Record<NamedSectionKind, string>;
   transpose: string;
   transposeDown: string;

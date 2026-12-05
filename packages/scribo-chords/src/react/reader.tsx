@@ -96,6 +96,12 @@ export function songFacts(meta: SongMeta, view: ViewSettings, labels: ChordsLabe
 
 export interface SongReaderProps {
   song: Song;
+  /**
+   * The title to show in place of the song's own. For an app that keeps a
+   * title of its own beside the document and lets that one win. An empty
+   * title shows none.
+   */
+  title?: string;
   /** How the song is shown. The song itself is never changed. */
   view?: ViewSettings;
   /** Whether the title and the facts under it are drawn. */
@@ -111,6 +117,7 @@ export interface SongReaderProps {
  */
 export function SongReader({
   song,
+  title: givenTitle,
   view = DEFAULT_VIEW,
   header = true,
   labels: own,
@@ -119,14 +126,15 @@ export function SongReader({
   const labels = useLabels(own);
   const shown = useMemo(() => viewSong(song, view), [song, view]);
   const facts = songFacts(shown.meta, view, labels);
+  const title = givenTitle ?? shown.title;
   return (
     <article
       className={className ? `scribo-chords-reader ${className}` : 'scribo-chords-reader'}
-      aria-label={shown.title || undefined}
+      aria-label={title || undefined}
     >
-      {header && (shown.title || facts.length > 0) && (
+      {header && (title || shown.meta.subtitle || facts.length > 0) && (
         <header className="scribo-chords-reader-head">
-          {shown.title && <h2>{shown.title}</h2>}
+          {title && <h2>{title}</h2>}
           {shown.meta.subtitle && (
             <p className="scribo-chords-reader-subtitle">{shown.meta.subtitle}</p>
           )}

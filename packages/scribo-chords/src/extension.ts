@@ -87,7 +87,11 @@ export type ChordDecorator = (chord: ChordDecoration) => unknown;
 export interface ChordsConfig {
   /** The view settings the editor starts with. */
   view: ViewSettings;
-  /** The words for the headings of new sections. Given labels replace the defaults one by one. */
+  /**
+   * The words for the headings of new sections that the editor starts with.
+   * Given labels replace the defaults one by one. To change them later, as
+   * when the language of the page changes, use `setSectionLabels`.
+   */
   sectionLabels: Partial<SectionLabels>;
   /**
    * Draws the chords. Null in an editor that draws nothing, such as one on a
@@ -107,7 +111,13 @@ export interface ChordsOutput {
    * setting, kept beside the document and never written to it.
    */
   view: Signal<ViewSettings>;
-  sectionLabels: SectionLabels;
+  /**
+   * The words for the headings of new sections, as they are now. They can
+   * change while the editor lives; see {@link setSectionLabels}.
+   */
+  readonly sectionLabels: SectionLabels;
+  /** The same words as a signal, to subscribe to. */
+  sectionLabelsSignal: Signal<SectionLabels>;
   decorateChord: ChordDecorator | null;
 }
 
@@ -225,14 +235,22 @@ export const ChordsExtension = defineExtension({
     }),
   ],
   build(_editor, config): ChordsOutput {
+    const sectionLabels = signal<SectionLabels>({
+      ...DEFAULT_SECTION_LABELS,
+      ...config.sectionLabels,
+    });
     return {
       view: signal(config.view),
-      sectionLabels: { ...DEFAULT_SECTION_LABELS, ...config.sectionLabels },
+      get sectionLabels() {
+        return sectionLabels.peek();
+      },
+      sectionLabelsSignal: sectionLabels,
       decorateChord: config.decorateChord,
     };
   },
   register(editor, config, state) {
-    const { view, sectionLabels } = state.getOutput();
+    // The words are read when a section is made, so new words need no new editor.
+    const { view, sectionLabelsSignal: sectionLabels } = state.getOutput();
     return mergeRegister(
       // Typing `[Am]` in a song line makes a chord. What is typed is read
       // under the view of the moment.
@@ -274,12 +292,12 @@ export const ChordsExtension = defineExtension({
       editor.registerCommand(START_CHORD_COMMAND, $startChord, COMMAND_PRIORITY_EDITOR),
       editor.registerCommand(
         INSERT_SONG_SECTION_COMMAND,
-        (kind) => $insertSongSection(kind, sectionLabels),
+        (kind) => $insertSongSection(kind, sectionLabels.peek()),
         COMMAND_PRIORITY_EDITOR
       ),
       editor.registerCommand(
         INSERT_SONG_COMMAND,
-        (song) => $insertSong(song, sectionLabels),
+        (song) => $insertSong(song, sectionLabels.peek()),
         COMMAND_PRIORITY_EDITOR
       ),
       config.escapeWithArrows
@@ -333,6 +351,44 @@ export function setChordsView(
   ) {
     current.value = next;
   }
+}
+
+/** The words for the headings of new sections, as a signal to read or subscribe to. */
+export function getSectionLabelsSignal(editor: LexicalEditor): ReadonlySignal<SectionLabels> {
+  return output(editor).sectionLabelsSignal;
+}
+
+/** The words the editor gives the headings of new sections now. */
+export function getSectionLabels(editor: LexicalEditor): SectionLabels {
+  return output(editor).sectionLabelsSignal.peek();
+}
+
+/**
+ * Changes the words for the headings of new sections, as when the language
+ * of the page changes. Given words replace the current ones one by one. The
+ * editor is not rebuilt and the document is not touched: headings that are
+ * already there keep their text.
+ *
+ * This is the one place the words are kept. The toolbar items, the section
+ * commands, the first verse of an empty song and the React `SectionButtons`
+ * all read them from here.
+ */
+export function setSectionLabels(
+  editor: LexicalEditor,
+  labels: Partial<SectionLabels> | ((current: SectionLabels) => Partial<SectionLabels>)
+): void {
+  const current = output(editor).sectionLabelsSignal;
+  const before = current.peek();
+  const given = typeof labels === 'function' ? labels(before) : labels;
+  const next = { ...before };
+  let changed = false;
+  for (const kind of Object.keys(before) as (keyof SectionLabels)[]) {
+    const word = given[kind];
+    if (word === undefined || word === before[kind]) continue;
+    next[kind] = word;
+    changed = true;
+  }
+  if (changed) current.value = next;
 }
 
 /**
@@ -396,7 +452,8 @@ export const SongDocumentExtension = defineExtension({
     }),
   ],
   register(editor) {
-    const { sectionLabels } = output(editor);
-    return editor.registerNodeTransform(RootNode, (root) => $keepOneSong(root, sectionLabels));
+    return editor.registerNodeTransform(RootNode, (root) =>
+      $keepOneSong(root, output(editor).sectionLabels)
+    );
   },
 });

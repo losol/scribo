@@ -9,15 +9,19 @@ export {
 } from './chordpro';
 export {
   annotationText,
+  type BareBPlace,
+  bareBPlaces,
   chordSymbols,
   type DiatonicChord,
   detectNotation,
+  detectSongNotation,
   diatonicChords,
   hasBareB,
   hasMoreFlats,
   importNotation,
   isAnnotation,
   isKey,
+  keyChord,
   mod12,
   type ParsedChord,
   parseChord,
@@ -26,11 +30,19 @@ export {
   shownKey,
   storedChordFromShown,
   toStoredChord,
+  toStoredKey,
   transposeChord,
   transposeKey,
   transposeSong,
   viewSong,
 } from './chords';
+export {
+  isEmptySong,
+  type ReadOptions,
+  type ReadResult,
+  readChordPro,
+  readSong,
+} from './read';
 export { SAMPLE_CHORDPRO } from './sample';
 export { chordProBlocks, formatSongMarkdown, formatSongText, type SongTextOptions } from './text';
 export {

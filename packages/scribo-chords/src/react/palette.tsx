@@ -1,10 +1,11 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import type { JSX } from 'react';
+import { type JSX, useContext, useLayoutEffect } from 'react';
 import {
   INSERT_CHORD_COMMAND,
   INSERT_SONG_SECTION_COMMAND,
   type NamedSectionKind,
 } from '../commands';
+import { getSectionLabelsSignal, setSectionLabels } from '../extension';
 import {
   type DiatonicChord,
   diatonicChords,
@@ -13,8 +14,8 @@ import {
   transposeKey,
   type ViewSettings,
 } from '../song';
-import { useChordsView, useEditorValue, useSongKey } from './hooks';
-import { type ChordsLabels, useLabels } from './labels';
+import { useChordsView, useEditorValue, useSignalValue, useSongKey } from './hooks';
+import { type ChordsLabels, ChordsLabelsContext, useLabels } from './labels';
 
 /**
  * The seven chords of a stored key as they are shown under view settings: the
@@ -88,6 +89,14 @@ const DEFAULT_KINDS: readonly NamedSectionKind[] = ['verse', 'chorus', 'bridge']
 /**
  * A button for each kind of section; a click adds a heading and an empty line
  * after the block the selection is in. Use it inside the editor's composer.
+ *
+ * A button shows the word the new heading gets. The words are the editor's,
+ * see `setSectionLabels`: `sections` of the labels, given to the component or
+ * through the labels context, are written to the editor, so a change of
+ * language reaches the headings of new sections without a new editor. Labels
+ * that name no sections leave the editor's words as they are. Words set on
+ * the editor later, with `setSectionLabels`, show on the buttons too; the
+ * labels are written again only when they change.
  */
 export function SectionButtons({
   kinds = DEFAULT_KINDS,
@@ -95,6 +104,16 @@ export function SectionButtons({
 }: SectionButtonsProps): JSX.Element {
   const [editor] = useLexicalComposerContext();
   const labels = useLabels(own);
+  // The words the caller gave, and not the defaults of the labels.
+  const fromContext = useContext(ChordsLabelsContext).sections;
+  const given = own?.sections ?? fromContext;
+  // Written before the page is painted, so the buttons never show stale words.
+  useLayoutEffect(() => {
+    if (given) setSectionLabels(editor, given);
+  }, [editor, given]);
+  // Only the editor's words are shown: what was given is in them, and so is
+  // what `setSectionLabels` changed since.
+  const words = useSignalValue(getSectionLabelsSignal(editor));
   const editable = useEditorValue(editor, isEditable);
   return (
     <div className="scribo-chords-sections" role="group" aria-label={labels.newSection}>
@@ -108,7 +127,7 @@ export function SectionButtons({
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => editor.dispatchCommand(INSERT_SONG_SECTION_COMMAND, kind)}
         >
-          {labels.addSection(labels.sections[kind])}
+          {labels.addSection(words[kind])}
         </button>
       ))}
     </div>

@@ -118,19 +118,50 @@ export function transposeChord(
 const FLAT_MAJOR = new Set([5, 10, 3, 8, 1, 6]); // F Bb Eb Ab Db Gb
 const FLAT_MINOR = new Set([2, 7, 0, 5, 10, 3]); // Dm Gm Cm Fm Bbm Ebm
 
-/** A key as a chord symbol: `G-dur`, as a major key may be written in Norwegian, is `G`. */
-const keyChord = (key: string): string => key.trim().replace(/-dur$/i, '');
+// A root, then `m` or nothing, then `-dur` or `-moll` or nothing.
+const KEY = /^([A-H][#b♯♭]?)(m?)(?:-(dur|moll))?$/;
 
-function keyInfo(key: string): { pitch: number; minor: boolean } | null {
-  const chord = parseChord(keyChord(key), 'english');
-  if (!chord) return null;
-  return {
-    pitch: chord.root,
-    minor: /^m(?!aj)/.test(chord.quality) || /^min/.test(chord.quality),
-  };
+/**
+ * A key as the chord it names, in the notation it was written in: `G` is
+ * `G`, `G-dur`, as a major key may be written in Norwegian, is `G` too, and
+ * `A-moll` is `Am`. Null when the text is no key.
+ *
+ * A key is a root and whether it is major or minor, and nothing more: `Bm7`
+ * and `G/B` are chords and no keys.
+ */
+export function keyChord(key: string): string | null {
+  const match = KEY.exec(key.trim().replace(/-(dur|moll)$/i, (suffix) => suffix.toLowerCase()));
+  if (!match) return null;
+  const [, root = '', minor = '', mode] = match;
+  // `Am-dur` names no key.
+  if (minor && mode === 'dur') return null;
+  return root + (minor || mode === 'moll' ? 'm' : '');
 }
 
-/** Whether the text names a key, such as `G`, `Am` or `Bb`. */
+/**
+ * A key typed in `notation`, as it is stored: in English names, like the
+ * chords, and without `-dur` or `-moll`. A typed `H` is stored as `B`, and a
+ * `B` typed in Nordic notation as `Bb`. Null when the text is no key.
+ *
+ * {@link shownKey} is the other way: a stored key as it is shown.
+ */
+export function toStoredKey(typed: string, notation: Notation): string | null {
+  const chord = keyChord(typed);
+  return chord === null ? null : toStoredChord(chord, notation);
+}
+
+function keyInfo(key: string): { chord: string; pitch: number; minor: boolean } | null {
+  const symbol = keyChord(key);
+  const chord = symbol === null ? null : parseChord(symbol, 'english');
+  if (!symbol || !chord) return null;
+  return { chord: symbol, pitch: chord.root, minor: chord.quality === 'm' };
+}
+
+/**
+ * Whether the text names a key: a root, major or minor, such as `G`, `Am`,
+ * `Bb` or `G-dur`. A chord that is more than that, such as `Bm7` or `G/B`,
+ * is no key.
+ */
 export const isKey = (key: string): boolean => keyInfo(key) !== null;
 
 /** All chord symbols of a song, in order, annotations included. */
@@ -237,15 +268,17 @@ export function detectNotation(symbols: Iterable<string>): 'nordic' | 'english' 
   for (const symbol of symbols) {
     if (isAnnotation(symbol)) continue;
     if (/^H/.test(symbol) || /\/H/.test(symbol)) return 'nordic';
-    if (/^Bb/.test(symbol) || /\/Bb/.test(symbol)) sawBFlat = true;
+    // A flat is written `b` or `♭`.
+    if (/^B[b♭]/.test(symbol) || /\/B[b♭]/.test(symbol)) sawBFlat = true;
   }
   return sawBFlat ? 'english' : null;
 }
 
 /** Moves a key by `semitones`, spelled for the key it becomes. */
 export function transposeKey(key: string, semitones: number): string {
-  if (!keyInfo(key)) return key;
-  return transposeChord(keyChord(key), semitones, {
+  const info = keyInfo(key);
+  if (!info) return key;
+  return transposeChord(info.chord, semitones, {
     preferFlats: preferFlatsFor(key, semitones),
   });
 }
@@ -296,10 +329,11 @@ export function viewSong(song: Song, view: ViewSettings): Song {
 
 /** A stored key as it is shown under view settings. Text that is no key comes back unchanged. */
 export function shownKey(key: string, view: ViewSettings): string {
-  if (!keyInfo(key)) return key;
+  const info = keyInfo(key);
+  if (!info) return key;
   const shift = view.transpose - view.capo;
   const preferFlats = preferFlatsFor(key, shift);
-  return shownChord(keyChord(key), { ...view, preferFlats });
+  return shownChord(info.chord, { ...view, preferFlats });
 }
 
 export interface DiatonicChord {
@@ -330,14 +364,57 @@ export function diatonicChords(key: string): DiatonicChord[] {
   }));
 }
 
+/** Where a bare `B` stands in a song: among its chords, or in its key. */
+export type BareBPlace = 'chords' | 'key';
+
+/** A song, or as much of one as holds chords and perhaps a key. */
+type ChordsAndKey = Pick<Song, 'sections'> & { meta?: Pick<SongMeta, 'key'> };
+
+// `B#` is among them: it is C in English names and B natural in Nordic, so
+// it is read by the notation just as a B alone is.
+const BARE_B = /^B(?![b♭])|\/B(?![b♭])/;
+
 /**
- * Whether a song has a bare `B` chord. Without an H or a Bb beside it, the
- * notation it was written in cannot be told from the chords alone.
+ * The key of a song as a chord in the notation it was written in. Undefined
+ * without a key, and for text that is no key: `Hello` has an H and tells
+ * nothing of the notation.
  */
-export function hasBareB(song: Pick<Song, 'sections'>): boolean {
-  return chordSymbols(song).some(
-    (chord) => /^B(?![b#♭♯])/.test(chord) || /\/B(?![b#♭♯])/.test(chord)
-  );
+function writtenKey(song: ChordsAndKey): string | undefined {
+  const key = song.meta?.key;
+  return key ? (keyChord(key) ?? undefined) : undefined;
+}
+
+/**
+ * Where a song has a bare `B`: a B that is no B flat, as a chord, as the
+ * bass of one or as the key. A `B#` counts, since its pitch too depends on
+ * the notation. Empty when the song has none.
+ */
+export function bareBPlaces(song: ChordsAndKey): BareBPlace[] {
+  const places: BareBPlace[] = [];
+  if (chordSymbols(song).some((chord) => !isAnnotation(chord) && BARE_B.test(chord))) {
+    places.push('chords');
+  }
+  const key = writtenKey(song);
+  if (key && BARE_B.test(key)) places.push('key');
+  return places;
+}
+
+/**
+ * Whether a song has a bare `B`, among its chords or as its key. Without an H
+ * or a Bb beside it, the notation it was written in cannot be told from the
+ * song alone.
+ */
+export function hasBareB(song: ChordsAndKey): boolean {
+  return bareBPlaces(song).length > 0;
+}
+
+/**
+ * Guesses the notation a song was written in from its chords and its key;
+ * see {@link detectNotation}.
+ */
+export function detectSongNotation(song: ChordsAndKey): 'nordic' | 'english' | null {
+  const key = writtenKey(song);
+  return detectNotation(key ? [...chordSymbols(song), key] : chordSymbols(song));
 }
 
 /**
@@ -349,6 +426,7 @@ export function importNotation(song: Song, notation: Notation): Song {
     isAnnotation(chord) ? chord : (toStoredChord(chord, notation) ?? chord)
   );
   // `B-dur` is the key of B: read as the chord it names, like the chords.
-  const key = fixed.meta.key ? toStoredChord(keyChord(fixed.meta.key), notation) : null;
+  // Text that is no key is kept as it is.
+  const key = fixed.meta.key ? toStoredKey(fixed.meta.key, notation) : null;
   return key ? { ...fixed, meta: { ...fixed.meta, key } } : fixed;
 }

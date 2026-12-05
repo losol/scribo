@@ -29,6 +29,7 @@ import {
   type Segment,
   type Song,
   type SongLine,
+  type SongMeta,
   type SongSection,
 } from './song';
 
@@ -178,6 +179,59 @@ export function setSong(editor: LexicalEditor, song: Song): void {
     },
     { discrete: true }
   );
+}
+
+/**
+ * A change to a song's title and facts. What is left out, or given as
+ * undefined, stays as it is; a fact given as `null` is removed.
+ */
+export type SongMetaPatch = { title?: string | undefined } & {
+  [Fact in keyof SongMeta]?: SongMeta[Fact] | null | undefined;
+};
+
+/**
+ * Sets the title and facts of a song node: of the one given, or else of the
+ * first song of the document. Returns whether there was a song to set them
+ * on. Call it inside an editor update.
+ *
+ * Facts are stored as they are given. A key goes through `toStoredKey` first,
+ * so that it is stored in English names like the chords.
+ */
+export function $setSongMeta(patch: SongMetaPatch, node?: SongNode | null): boolean {
+  const song = node ?? $getSongNodes()[0];
+  if (!song) return false;
+  const { title, ...facts } = patch;
+  if (title !== undefined && title !== song.getTitle()) song.setTitle(title);
+  const meta: Record<string, unknown> = { ...song.getMeta() };
+  let changed = false;
+  for (const [name, value] of Object.entries(facts)) {
+    if (value === undefined || (value === null ? !(name in meta) : meta[name] === value)) continue;
+    if (value === null) delete meta[name];
+    else meta[name] = value;
+    changed = true;
+  }
+  if (changed) song.setMeta(meta as SongMeta);
+  return true;
+}
+
+/**
+ * Sets the title and facts of the first song of the editor's document, as one
+ * step of the history. Returns whether the document has a song.
+ *
+ * ```ts
+ * setSongMeta(editor, { title: 'Morning shift' });
+ * setSongMeta(editor, { key: toStoredKey(typed, view.notation) ?? undefined, capo: null });
+ * ```
+ */
+export function setSongMeta(editor: LexicalEditor, patch: SongMetaPatch): boolean {
+  let found = false;
+  editor.update(
+    () => {
+      found = $setSongMeta(patch);
+    },
+    { discrete: true }
+  );
+  return found;
 }
 
 /** The stored chord symbols of a song node, in order, annotations included. */

@@ -17,6 +17,8 @@ interface WakeLock {
 
 export interface PlayModeProps {
   song: Song;
+  /** The title to show in place of the song's own; see `SongReader`. */
+  title?: string;
   /** How the song is shown. Without `onViewChange`, play mode keeps the view itself. */
   view?: ViewSettings;
   /** Called when the player transposes; makes `view` controlled. */
@@ -38,6 +40,7 @@ export interface PlayModeProps {
  */
 export function PlayMode({
   song,
+  title,
   view: givenView = DEFAULT_VIEW,
   onViewChange,
   onClose,
@@ -167,7 +170,7 @@ export function PlayMode({
           <Icon name="back" size={24} />
         </button>
         <div className="scribo-chords-play-title">
-          <h2>{shown.title}</h2>
+          <h2>{title ?? shown.title}</h2>
           <p>{facts.join(' · ')}</p>
         </div>
         <div className="scribo-chords-play-transpose" role="group" aria-label={labels.transpose}>
@@ -199,7 +202,7 @@ export function PlayMode({
         role="region"
         aria-label={labels.lyrics}
       >
-        <SongReader song={song} view={view} header={false} labels={own} />
+        <SongReader song={song} title={title} view={view} header={false} labels={own} />
         <div className="scribo-chords-play-end" aria-hidden="true" />
       </div>
       <footer className="scribo-chords-play-bar">

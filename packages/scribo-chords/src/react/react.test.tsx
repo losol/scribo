@@ -4,10 +4,21 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
 import { LexicalExtensionComposer } from '@lexical/react/LexicalExtensionComposer';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { type AnyLexicalExtensionArgument, defineExtension, type LexicalEditor } from 'lexical';
+import {
+  type AnyLexicalExtensionArgument,
+  configExtension,
+  defineExtension,
+  type LexicalEditor,
+} from 'lexical';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SongDocumentExtension, setChordsView } from '../extension';
+import {
+  ChordsExtension,
+  getSectionLabels,
+  SongDocumentExtension,
+  setChordsView,
+  setSectionLabels,
+} from '../extension';
 import { $isSongLineNode } from '../nodes';
 import { parseChordPro, type Song } from '../song';
 import { $getSongNodes, getSong, setSong } from '../songs';
@@ -293,6 +304,100 @@ describe('the pieces of a song toolbar', () => {
     ]);
   });
 
+  it('adds a section under the word its button shows', async () => {
+    const sections = { verse: 'Vers', chorus: 'Refreng', bridge: 'Bro', tab: 'Tab' };
+    const { editor } = await mountSong(<SectionButtons labels={{ sections }} />);
+    await act(async () => {
+      editor.update(() => $getSongNodes()[0]?.selectEnd(), { discrete: true });
+    });
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '+ Vers' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '+ Refreng' })));
+
+    expect(getSong(editor)?.sections.map((section) => section.label)).toEqual([
+      'Verse 1',
+      undefined,
+      undefined,
+      'Vers 2',
+      'Refreng 3',
+    ]);
+    // The words of the buttons are the words of the editor, for its toolbar items too.
+    expect(getSectionLabels(editor)).toEqual(sections);
+  });
+
+  it('shows the words the editor was given when the labels name none', async () => {
+    const { editor } = await mount(
+      [
+        ...EDITOR,
+        configExtension(ChordsExtension, { sectionLabels: { verse: 'Vers', chorus: 'Refreng' } }),
+      ],
+      <ChordsLabelsContext value={{ newSection: 'Ny del' }}>
+        <SectionButtons />
+      </ChordsLabelsContext>
+    );
+    const buttons = () =>
+      within(screen.getByRole('group', { name: 'Ny del' }))
+        .getAllByRole('button')
+        .map((button) => button.textContent);
+    expect(buttons()).toEqual(['+ Vers', '+ Refreng', '+ Bridge']);
+    expect(getSectionLabels(editor).verse).toBe('Vers');
+
+    // Changed on the editor at run time, the buttons follow.
+    await act(async () => setSectionLabels(editor, { bridge: 'Bro' }));
+    expect(buttons()).toEqual(['+ Vers', '+ Refreng', '+ Bro']);
+  });
+
+  it('follows words set on the editor, also when it was given labels', async () => {
+    const sections = { verse: 'Verse', chorus: 'Chorus', bridge: 'Bridge', tab: 'Tab' };
+    const { editor } = await mountSong(<SectionButtons labels={{ sections }} />);
+    await act(async () => setSectionLabels(editor, { verse: 'Vers' }));
+    // The button shows the word the heading gets.
+    expect(screen.getByRole('button', { name: '+ Vers' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '+ Verse' })).toBeNull();
+  });
+
+  it('follows a change of language without a new editor', async () => {
+    const norwegian = { verse: 'Vers', chorus: 'Refreng', bridge: 'Bro', tab: 'Tab' };
+    const english = { verse: 'Verse', chorus: 'Chorus', bridge: 'Bridge', tab: 'Tab' };
+    let editor: LexicalEditor | undefined;
+    const Capture = () => {
+      editor = useLexicalComposerContext()[0];
+      return null;
+    };
+    const extension = defineExtension({ name: '[test]', dependencies: EDITOR });
+    const page = (sections: typeof english) => (
+      <ChordsLabelsContext value={{ sections }}>
+        <LexicalExtensionComposer extension={extension} contentEditable={null}>
+          <SectionButtons />
+          <ContentEditable />
+          <Capture />
+        </LexicalExtensionComposer>
+      </ChordsLabelsContext>
+    );
+    const view = render(page(english));
+    await act(async () => {});
+    const mounted = editor;
+    if (!mounted) throw new Error('The editor was not captured');
+    await act(async () => setSong(mounted, SONG));
+    await act(async () => {
+      mounted.update(() => $getSongNodes()[0]?.selectEnd(), { discrete: true });
+    });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '+ Bridge' })));
+
+    view.rerender(page(norwegian));
+    await act(async () => {});
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '+ Bro' })));
+
+    expect(editor).toBe(mounted);
+    expect(getSong(mounted)?.sections.map((section) => section.label)).toEqual([
+      'Verse 1',
+      undefined,
+      undefined,
+      'Bridge',
+      'Bro 2',
+    ]);
+  });
+
   it('changes the view of its editor and never the document', async () => {
     const { editor, container } = await mountSong(<ChordsViewControls />);
     const before = stored(editor);
@@ -391,6 +496,28 @@ describe('the song reader', () => {
     expect(container.querySelector('[contenteditable]')).toBeNull();
   });
 
+  it("shows the title it is given in place of the song's own", () => {
+    const { container, rerender } = render(<SongReader song={SONG} title="Envelope title" />);
+    expect(screen.getByRole('article', { name: 'Envelope title' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Envelope title');
+
+    // An empty title is a title too: none is shown.
+    rerender(<SongReader song={SONG} title="" />);
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+    expect(container.querySelector('.scribo-chords-reader')?.hasAttribute('aria-label')).toBe(
+      false
+    );
+  });
+
+  it('still shows a subtitle that is the only thing under an empty title', () => {
+    const song = { ...SONG, meta: { subtitle: 'A work song' } };
+    const { container } = render(<SongReader song={song} title="" />);
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+    expect(container.querySelector('.scribo-chords-reader-subtitle')?.textContent).toBe(
+      'A work song'
+    );
+  });
+
   it('keeps a chord in the middle of a word inside that word', () => {
     const { container } = render(<SongReader song={SONG} header={false} />);
     const word = [...container.querySelectorAll('.scribo-chords-reader-word')].find(
@@ -461,6 +588,12 @@ describe('play mode', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows the title it is given in place of the song's own", () => {
+    render(<PlayMode song={SONG} title="Envelope title" onClose={() => {}} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Envelope title' })).toBeTruthy();
+    expect(screen.getByRole('article', { name: 'Envelope title' })).toBeTruthy();
   });
 
   it('keeps its own view when it is not controlled', () => {

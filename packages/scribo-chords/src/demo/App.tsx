@@ -1,9 +1,10 @@
 import {
-  $getSongNodes,
   getSong,
   SongDocumentExtension,
+  type SongMetaPatch,
   setChordsView,
   setSong,
+  setSongMeta,
 } from '@eventuras/scribo-chords';
 import {
   ChordPalette,
@@ -14,19 +15,17 @@ import {
   ViewControls,
 } from '@eventuras/scribo-chords/react';
 import {
-  chordSymbols,
   DEFAULT_VIEW,
-  detectNotation,
   formatChordPro,
-  hasBareB,
-  importNotation,
   type Notation,
   parseChordPro,
   parseChordsOverLyrics,
+  readSong,
   SAMPLE_CHORDPRO,
   type Song,
   type SongMeta,
   shownKey,
+  toStoredKey,
   type ViewSettings,
 } from '@eventuras/scribo-chords/song';
 import { BaseExtension, ToolbarExtension } from '@eventuras/scribo-core';
@@ -134,14 +133,19 @@ export function App(): JSX.Element {
   const meta: SongMeta = song?.meta ?? {};
   const shown = useMemo(() => (meta.key ? shownKey(meta.key, view) : '—'), [meta.key, view]);
 
+  // The key is stored in English names, like the chords, and is typed and
+  // shown in the notation of the view: with H and B, a typed `H` is stored
+  // as `B`. `typedKey` is what is being typed, until the field is left.
+  const [typedKey, setTypedKey] = useState<string | null>(null);
+  const storedKeyShown = meta.key
+    ? shownKey(meta.key, { transpose: 0, capo: 0, notation: view.notation })
+    : '';
+  const keyIsValid =
+    typedKey === null || typedKey.trim() === '' || toStoredKey(typedKey, view.notation) !== null;
+
   /** Changes the title or the facts of the song, which are stored on its node. */
-  const editSong = (change: (title: string, meta: SongMeta) => [string, SongMeta]) => {
-    editorRef.current?.update(() => {
-      const node = $getSongNodes()[0];
-      if (!node) return;
-      const [title, next] = change(node.getTitle(), node.getMeta());
-      node.setTitle(title).setMeta(next);
-    });
+  const editSong = (patch: SongMetaPatch) => {
+    if (editorRef.current) setSongMeta(editorRef.current, patch);
   };
 
   const replaceSong = (next: Song) => {
@@ -153,20 +157,20 @@ export function App(): JSX.Element {
     // Directives or chords in brackets make it ChordPro; else chords stand above the lyrics.
     const chordPro = /^\s*\{[^}]+\}\s*$/m.test(text) || /\[[^\]\s]+\]/.test(text);
     const parsed = chordPro ? parseChordPro(text) : parseChordsOverLyrics(text);
-    if (parsed.sections.length === 0) {
+    let result = readSong(parsed);
+    if ('ambiguous' in result) {
+      // A bare B is B natural in English notation and B flat in Nordic: only the writer knows.
+      const place = result.where.includes('chords') ? 'B chord' : 'key of B';
+      const english = window.confirm(
+        `The song has a ${place}, but no H and no Bb.\nOK: B is B natural (English).\nCancel: B is B flat (Nordic).`
+      );
+      result = readSong(parsed, { notation: english ? 'english' : 'nordic' });
+    }
+    if (!('song' in result)) {
       setNote('Found no song in the text.');
       return;
     }
-    const symbols = [...chordSymbols(parsed), ...(parsed.meta.key ? [parsed.meta.key] : [])];
-    let notation: Notation | null = detectNotation(symbols);
-    if (!notation && hasBareB(parsed)) {
-      // A bare B is B natural in English notation and B flat in Nordic: only the writer knows.
-      const english = window.confirm(
-        'The song has a B chord, but no H and no Bb.\nOK: B is B natural (English).\nCancel: B is B flat (Nordic).'
-      );
-      notation = english ? 'english' : 'nordic';
-    }
-    const imported = importNotation(parsed, notation ?? 'english');
+    const { song: imported, notation } = result;
     replaceSong({ ...imported, title: imported.title || 'Untitled' });
     if (notation === 'nordic') setView((current) => ({ ...current, notation: 'nordic' }));
     const read = notation ? `, read as ${notation === 'nordic' ? 'H and B' : 'B and Bb'}` : '';
@@ -265,23 +269,27 @@ export function App(): JSX.Element {
             className="demo-title"
             aria-label="Song title"
             value={song?.title ?? ''}
-            onChange={(event) => editSong((_title, current) => [event.target.value, current])}
+            onChange={(event) => editSong({ title: event.target.value })}
           />
           <div className="demo-facts">
             <label>
               <span>Key</span>
               <input
                 aria-label="Key"
-                value={meta.key ?? ''}
+                aria-invalid={!keyIsValid}
+                value={typedKey ?? storedKeyShown}
                 placeholder="G"
                 size={5}
-                onChange={(event) =>
-                  editSong((title, current) => {
-                    const { key: _key, ...rest } = current;
-                    const key = event.target.value.trim();
-                    return [title, key ? { ...rest, key } : rest];
-                  })
-                }
+                onChange={(event) => {
+                  const typed = event.target.value;
+                  setTypedKey(typed);
+                  // While the text is no key, as halfway through typing one,
+                  // the stored key is left as it is.
+                  const key = typed.trim() === '' ? '' : toStoredKey(typed, view.notation);
+                  if (key === null) return;
+                  editSong({ key: key || null });
+                }}
+                onBlur={() => setTypedKey(null)}
               />
             </label>
             <ViewControls view={view} onChange={setView} />
