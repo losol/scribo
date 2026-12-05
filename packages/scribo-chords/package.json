@@ -54,17 +54,17 @@
   },
   "dependencies": {
     "@eventuras/scribo-core": "workspace:^",
-    "@lexical/extension": "0.50.0",
-    "@lexical/utils": "0.50.0",
-    "lexical": "0.50.0"
+    "@lexical/extension": "0.53.0",
+    "@lexical/utils": "0.53.0",
+    "lexical": "0.53.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.14",
     "@eventuras/scribo-react": "workspace:^",
     "@eventuras/typescript-config": "^1.0.0",
     "@eventuras/vite-config": "^0.3.1",
-    "@lexical/markdown": "0.50.0",
-    "@lexical/react": "0.50.0",
+    "@lexical/markdown": "0.53.0",
+    "@lexical/react": "0.53.0",
     "@testing-library/react": "^16.3.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
@@ -78,8 +78,8 @@
     "vitest": "^5.0.1"
   },
   "peerDependencies": {
-    "@lexical/markdown": "0.50.0",
-    "@lexical/react": "0.50.0",
+    "@lexical/markdown": "0.53.0",
+    "@lexical/react": "0.53.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
