@@ -1,33 +1,66 @@
 /**
- * Copyright (c) Meta Platforms, Inc. and affiliates.
- *
- * This source code is licensed under the MIT license found in the
- * LICENSE file in the root directory of this source tree.
- *
- * Source: https://github.com/facebook/lexical/blob/main/packages/lexical-playground/src/utils/url.ts
+ * Which URLs a link in the editor may have. Both functions fail closed: what
+ * they cannot parse, or do not explicitly support, is turned down.
  */
 
 const SUPPORTED_URL_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', 'sms:', 'tel:']);
 
-export function sanitizeUrl(url: string): string {
+/**
+ * The URL a new link has until the link editor has been filled in. It is not
+ * a valid URL, and `validateUrl` does not accept it: the editor inserts it
+ * itself, see `placeholderLink.ts`.
+ */
+export const LINK_PLACEHOLDER_URL = 'https://';
+
+// Relative URLs are resolved against this, only to find out what they are.
+// `.invalid` is reserved (RFC 2606), so no real URL has this host.
+const RELATIVE_BASE = 'https://relative.invalid';
+
+function parse(url: string, base?: string): URL | null {
   try {
-    const parsedUrl = new URL(url);
-    // eslint-disable-next-line no-script-url
-    if (!SUPPORTED_URL_PROTOCOLS.has(parsedUrl.protocol)) {
-      return 'about:blank';
-    }
+    return new URL(url, base);
   } catch {
-    return url;
+    return null;
+  }
+}
+
+/**
+ * The URL when it is safe as the `href` of a link, and `about:blank` when not.
+ *
+ * Safe is an absolute URL with a supported protocol, or a relative URL. The
+ * URL is parsed the way a browser parses an `href`, so `javascript:` written
+ * with spaces, line breaks or capitals is recognised for what it is. A URL
+ * that cannot be parsed, such as `https://`, is blanked too.
+ */
+export function sanitizeUrl(url: string): string {
+  if (url.trim() === '') {
+    return 'about:blank';
+  }
+  const parsedUrl = parse(url, RELATIVE_BASE);
+  if (parsedUrl === null || !SUPPORTED_URL_PROTOCOLS.has(parsedUrl.protocol)) {
+    return 'about:blank';
   }
   return url;
 }
 
-// Source: https://stackoverflow.com/a/8234912/2013580
-const urlRegExp = new RegExp(
-  /((([A-Za-z]{3,9}:(?:\/\/)?)(?:[-;:&=+$,\w]+@)?[A-Za-z0-9.-]+|(?:www.|[-;:&=+$,\w]+@)[A-Za-z0-9.-]+)((?:\/[+~%/.\w-]*)?\??(?:[-+=&;%@.\w]*)#?(?:\w*))?)/
-);
+/**
+ * Whether the text is a complete, absolute URL that a link may point to: the
+ * whole text and not a part of it, with a supported protocol, and with a host
+ * (`https://example.com`) or an address (`mailto:leo@example.com`) after it.
+ *
+ * Lexical asks this before it makes a link, from the link editor or from a
+ * URL pasted over a selection.
+ */
 export function validateUrl(url: string): boolean {
-  // TODO Fix UI for link insertion; it should never default to an invalid URL such as https://.
-  // Maybe show a dialog where they user can type the URL before inserting it.
-  return url === 'https://' || urlRegExp.test(url);
+  if (url !== url.trim() || /\s/.test(url)) {
+    return false;
+  }
+  const parsedUrl = parse(url);
+  if (parsedUrl === null || !SUPPORTED_URL_PROTOCOLS.has(parsedUrl.protocol)) {
+    return false;
+  }
+  if (parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:') {
+    return parsedUrl.hostname !== '';
+  }
+  return parsedUrl.pathname !== '';
 }

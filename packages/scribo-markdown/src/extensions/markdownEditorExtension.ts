@@ -2,7 +2,10 @@ import { prismHighlighter } from '@eventuras/scribo-code-prism';
 import { BaseExtension, configExtension, ToolbarExtension } from '@eventuras/scribo-core';
 import { codeBlocks } from '@eventuras/scribo-core/extensions/code';
 import { HeadingExtension } from '@eventuras/scribo-core/extensions/heading';
-import { LinksExtension } from '@eventuras/scribo-core/extensions/link';
+import {
+  LinksExtension,
+  TOGGLE_SELECTION_LINK_COMMAND,
+} from '@eventuras/scribo-core/extensions/link';
 import { ListsExtension } from '@eventuras/scribo-core/extensions/list';
 import { QuoteExtension } from '@eventuras/scribo-core/extensions/quote';
 import { $importMarkdown, MarkdownExtension } from '@eventuras/scribo-core/markdown';
@@ -13,10 +16,12 @@ import {
   $createTextNode,
   $getRoot,
   type AnyLexicalExtension,
+  COMMAND_PRIORITY_LOW,
   defineExtension,
 } from 'lexical';
 import EditorTheme from '../themes/EditorTheme';
 import type { ScriboPlugin } from '../types';
+import { $toggleSelectionLink } from '../utils/placeholderLink';
 import { validateUrl } from '../utils/url';
 import { scriboPluginExtension } from './scriboPluginExtension';
 
@@ -76,11 +81,27 @@ export function createMarkdownEditorExtension({
       // Prism supplies the language list for the picker. The code is not
       // coloured: highlighting has never been switched on in Scribo.
       ...codeBlocks({ highlighter: prismHighlighter, highlight: false }),
+      // Only complete URLs with a supported protocol become links, from the
+      // link editor and from a URL pasted over a selection.
       configExtension(LinkExtension, { validateUrl }),
       LinksExtension,
       // The toolbar has bold, italic and link; the base also offers these two.
       configExtension(ToolbarExtension, { hidden: ['strikethrough', 'inline-code'] }),
       MarkdownExtension,
     ],
+    register(editor) {
+      // The toolbar's link button. The core's own handler sends its default
+      // URL, "https://", through `TOGGLE_LINK_COMMAND`, where `validateUrl`
+      // rightly turns it down. This one comes first and inserts the
+      // placeholder directly.
+      return editor.registerCommand(
+        TOGGLE_SELECTION_LINK_COMMAND,
+        () => {
+          $toggleSelectionLink();
+          return true;
+        },
+        COMMAND_PRIORITY_LOW
+      );
+    },
   });
 }

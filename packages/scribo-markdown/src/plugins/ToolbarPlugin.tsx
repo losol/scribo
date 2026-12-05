@@ -10,7 +10,6 @@
  */
 
 import { type ToolbarEntry, useCodeLanguage, useToolbar } from '@eventuras/scribo-react';
-import { TOGGLE_LINK_COMMAND } from '@lexical/link';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { useLexicalEditable } from '@lexical/react/useLexicalEditable';
 import { COMMAND_PRIORITY_NORMAL, KEY_MODIFIER_COMMAND } from 'lexical';
@@ -18,7 +17,7 @@ import type { JSX } from 'react';
 import { type Dispatch, useEffect, useRef, useSyncExternalStore } from 'react';
 import DropDown, { DropDownItem } from '../ui/DropDown';
 import { isApplePlatform } from '../utils/environment';
-import { sanitizeUrl } from '../utils/url';
+import { $insertPlaceholderLink } from '../utils/placeholderLink';
 
 /**
  * The toolbar's items are data from the core's toolbar extension: what is in
@@ -163,7 +162,8 @@ export default function ToolbarPlugin({
           } else {
             setIsLinkEditMode(false);
           }
-          return editor.dispatchCommand(TOGGLE_LINK_COMMAND, sanitizeUrl('https://'));
+          $insertPlaceholderLink();
+          return true;
         }
         return false;
       },

@@ -35,7 +35,7 @@ import { type Dispatch, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { setFloatingElemPositionForLinkEditor } from '../utils/setFloatingElemPositionForLinkEditor';
-import { sanitizeUrl } from '../utils/url';
+import { LINK_PLACEHOLDER_URL, sanitizeUrl, validateUrl } from '../utils/url';
 
 function preventDefault(
   event: React.KeyboardEvent<HTMLInputElement> | React.MouseEvent<HTMLElement>
@@ -61,7 +61,8 @@ function FloatingLinkEditor({
   const editorRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [linkUrl, setLinkUrl] = useState('');
-  const [editedLinkUrl, setEditedLinkUrl] = useState('https://');
+  const [editedLinkUrl, setEditedLinkUrl] = useState(LINK_PLACEHOLDER_URL);
+  const [isUrlInvalid, setIsUrlInvalid] = useState(false);
   const [lastSelection, setLastSelection] = useState<BaseSelection | null>(null);
 
   const $updateLinkEditor = useCallback(() => {
@@ -228,6 +229,7 @@ function FloatingLinkEditor({
       handleLinkSubmission(event);
     } else if (event.key === 'Escape') {
       event.preventDefault();
+      setIsUrlInvalid(false);
       setIsLinkEditMode(false);
     }
   };
@@ -238,8 +240,18 @@ function FloatingLinkEditor({
     event.preventDefault();
     if (lastSelection !== null) {
       if (linkUrl !== '') {
+        // A bare "www." address gets the protocol it lacks, as it does when
+        // it is typed in the text.
+        const typed = editedLinkUrl.trim();
+        const url = /^www\./i.test(typed) ? `https://${typed}` : typed;
+        if (!validateUrl(url)) {
+          // Not a URL a link can have, the untouched placeholder included:
+          // the link is left as it is and the editor stays open.
+          setIsUrlInvalid(true);
+          return;
+        }
         editor.update(() => {
-          editor.dispatchCommand(TOGGLE_LINK_COMMAND, sanitizeUrl(editedLinkUrl));
+          editor.dispatchCommand(TOGGLE_LINK_COMMAND, url);
           const selection = $getSelection();
           if ($isRangeSelection(selection)) {
             const parent = $getSelectedNode(selection).getParent();
@@ -254,7 +266,8 @@ function FloatingLinkEditor({
           }
         });
       }
-      setEditedLinkUrl('https://');
+      setEditedLinkUrl(LINK_PLACEHOLDER_URL);
+      setIsUrlInvalid(false);
       setIsLinkEditMode(false);
     }
   };
@@ -266,29 +279,35 @@ function FloatingLinkEditor({
           <input
             ref={inputRef}
             className="link-input"
+            aria-label="Link URL"
+            aria-invalid={isUrlInvalid || undefined}
             value={editedLinkUrl}
             onChange={(event) => {
               setEditedLinkUrl(event.target.value);
+              setIsUrlInvalid(false);
             }}
             onKeyDown={(event) => {
               monitorInputInteraction(event);
             }}
           />
           <div>
-            <div
+            <button
+              type="button"
               className="link-cancel"
-              role="button"
-              tabIndex={0}
+              aria-label="Cancel"
+              title="Cancel"
               onMouseDown={preventDefault}
               onClick={() => {
+                setIsUrlInvalid(false);
                 setIsLinkEditMode(false);
               }}
             />
 
-            <div
+            <button
+              type="button"
               className="link-confirm"
-              role="button"
-              tabIndex={0}
+              aria-label="Save link"
+              title="Save link"
               onMouseDown={preventDefault}
               onClick={handleLinkSubmission}
             />
@@ -300,21 +319,24 @@ function FloatingLinkEditor({
           <a href={sanitizeUrl(linkUrl)} target="_blank" rel="noopener noreferrer">
             {linkUrl}
           </a>
-          <div
+          <button
+            type="button"
             className="link-edit"
-            role="button"
-            tabIndex={0}
+            aria-label="Edit link"
+            title="Edit link"
             onMouseDown={preventDefault}
             onClick={(event) => {
               event.preventDefault();
               setEditedLinkUrl(linkUrl);
+              setIsUrlInvalid(false);
               setIsLinkEditMode(true);
             }}
           />
-          <div
+          <button
+            type="button"
             className="link-trash"
-            role="button"
-            tabIndex={0}
+            aria-label="Remove link"
+            title="Remove link"
             onMouseDown={preventDefault}
             onClick={() => {
               editor.dispatchCommand(TOGGLE_LINK_COMMAND, null);
