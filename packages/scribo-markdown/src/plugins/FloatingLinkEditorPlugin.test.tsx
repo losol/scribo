@@ -1,11 +1,20 @@
 // @vitest-environment jsdom
 import { TOGGLE_LINK_COMMAND } from '@lexical/link';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { $getRoot, UNDO_COMMAND } from 'lexical';
-import { afterEach, describe, expect, it } from 'vitest';
-import { type RenderedEditor, renderEditor, select, typeText } from '../testing/renderEditor';
+import { $getRoot, $getSelection, $isRangeSelection, UNDO_COMMAND } from 'lexical';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  outline,
+  type RenderedEditor,
+  renderEditor,
+  select,
+  typeText,
+} from '../testing/renderEditor';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 async function click(element: Element) {
   await act(async () => {
@@ -127,6 +136,114 @@ describe('floating link editor', () => {
     const anchor = rendered.container.querySelector('.link-view a');
     expect(anchor?.textContent).toBe('javascript:alert(1)');
     expect(anchor?.getAttribute('href')).toBe('about:blank');
+  });
+});
+
+describe('focus after the link editor', () => {
+  it('returns to the editor when an edit is cancelled with the button', async () => {
+    const rendered = await renderWithLink();
+    await click(screen.getByRole('button', { name: 'Edit link' }));
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    await act(async () => {
+      cancel.focus();
+    });
+
+    await click(cancel);
+
+    expect(cancel.isConnected).toBe(false);
+    expect(document.activeElement).toBe(rendered.editor.getRootElement());
+    // The caret is still in the link.
+    expect(
+      rendered.editor.getEditorState().read(() => {
+        const selection = $getSelection();
+        return $isRangeSelection(selection) ? selection.anchor.getNode().getTextContent() : null;
+      })
+    ).toBe('here');
+  });
+
+  it('returns to the editor when an edit is cancelled with Escape', async () => {
+    const rendered = await renderWithLink();
+    const input = await editUrl('https://other.example');
+    await act(async () => {
+      input.focus();
+      fireEvent.keyDown(input, { key: 'Escape' });
+    });
+
+    expect(input.isConnected).toBe(false);
+    expect(document.activeElement).toBe(rendered.editor.getRootElement());
+  });
+
+  it('returns to the editor when an edit is saved', async () => {
+    const rendered = await renderWithLink();
+    await editUrl('https://other.example');
+    const save = screen.getByRole('button', { name: 'Save link' });
+    await act(async () => {
+      save.focus();
+    });
+
+    await click(save);
+
+    expect(document.activeElement).toBe(rendered.editor.getRootElement());
+  });
+});
+
+describe('opening a link with Ctrl or Command and a click', () => {
+  async function modifierClick(url: string) {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const rendered = await renderWithLink();
+    if (url !== 'https://example.com') {
+      await rendered.update(() => {
+        const link = $getRoot().getAllTextNodes()[1]?.getParent() as unknown as {
+          setURL: (url: string) => void;
+        };
+        link.setURL(url);
+      });
+    }
+    await act(async () => {
+      fireEvent.click(rendered.container.querySelector('a.EditorTheme__link') as Element, {
+        ctrlKey: true,
+      });
+    });
+    return open;
+  }
+
+  it('opens a supported URL in a new tab, cut off from the editor page', async () => {
+    const open = await modifierClick('https://example.com');
+
+    expect(open).toHaveBeenCalledExactlyOnceWith(
+      'https://example.com',
+      '_blank',
+      'noopener,noreferrer'
+    );
+  });
+
+  it.each(['javascript:alert(1)', 'data:text/html,hello', 'https://'])(
+    'does not open %j',
+    async (url) => {
+      const open = await modifierClick(url);
+
+      expect(open).not.toHaveBeenCalled();
+    }
+  );
+});
+
+describe('the link button in an auto-detected link', () => {
+  it('unlinks it', async () => {
+    const rendered = await renderEditor({ initialMarkdown: 'x' });
+    await select(rendered.editor);
+    await typeText(rendered.editor, ' www.example.com ');
+    expect(outline(rendered.editor)).toContain(
+      '  autolink url="https://www.example.com" isUnlinked=false'
+    );
+    await select(rendered.editor, () => {
+      $getRoot().getAllTextNodes()[1]?.select(3, 3);
+    });
+
+    await click(screen.getByLabelText('Insert link'));
+
+    expect(outline(rendered.editor)).toContain(
+      '  autolink url="https://www.example.com" isUnlinked=true'
+    );
   });
 });
 

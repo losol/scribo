@@ -1,5 +1,6 @@
 import { $isSelectionInLink } from '@eventuras/scribo-core/extensions/link';
-import { $toggleLink } from '@lexical/link';
+import { $toggleLink, TOGGLE_LINK_COMMAND } from '@lexical/link';
+import { $getEditor } from 'lexical';
 import { LINK_PLACEHOLDER_URL } from './url';
 
 /**
@@ -15,10 +16,17 @@ export function $insertPlaceholderLink(): void {
   $toggleLink(LINK_PLACEHOLDER_URL);
 }
 
-/** Removes the link at the selection, or, when there is none, starts a new one. */
+/**
+ * Removes the link at the selection, or, when there is none, starts a new one.
+ *
+ * Removing goes through `TOGGLE_LINK_COMMAND`, which is not only Lexical's
+ * link extension: the auto link plugin listens to it too, and unlinks an
+ * auto-detected link, which `$toggleLink(null)` leaves alone. Only the
+ * placeholder goes around the command.
+ */
 export function $toggleSelectionLink(): void {
   if ($isSelectionInLink()) {
-    $toggleLink(null);
+    $getEditor().dispatchCommand(TOGGLE_LINK_COMMAND, null);
   } else {
     $insertPlaceholderLink();
   }

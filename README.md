@@ -86,7 +86,7 @@ The language list comes from `@eventuras/scribo-code-prism`. Highlighting is an 
 
 ### Links
 
-A link may point to an `http:`, `https:`, `mailto:`, `tel:` or `sms:` URL. The link editor, and a URL pasted over a selection, only make a link from a complete URL of one of those kinds; an address typed as `www.example.com` gets `https://` in front. Anything else is turned down, and the link editor stays open with the field marked invalid. A link that is already in the Markdown is kept as it is, but the editor never opens an unsupported URL: it shows the link with `about:blank`.
+A link may point to an `http:`, `https:`, `mailto:`, `tel:` or `sms:` URL. The link editor, and a URL pasted over a selection, only make a link from a complete URL of one of those kinds, written out in full (`https://example.com`, not `https:/example.com`); an address typed as `www.example.com` gets `https://` in front. Anything else is turned down, and the link editor stays open with the field marked invalid. A link that is already in the Markdown is kept as it is, but the editor never opens an unsupported URL: the link editor shows it with `about:blank`, and Ctrl+click (Command+click) on it in the text opens nothing. A supported URL opens in a new tab with `noopener`.
 
 The link button and Ctrl+K (Command+K on Apple platforms) start a link with the placeholder `https://`, for the link editor to fill in.
 

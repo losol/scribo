@@ -224,13 +224,23 @@ function FloatingLinkEditor({
     };
   }, [editorRef, setIsLink, setIsLinkEditMode, isLink]);
 
+  // Leaving edit mode removes the field and the buttons, one of which has
+  // focus. The editor gets it instead of the document: its element straight
+  // away, before the focused control is gone, and then Lexical puts the
+  // selection back where it was, at the link.
+  const leaveEditMode = () => {
+    setIsUrlInvalid(false);
+    setIsLinkEditMode(false);
+    editor.getRootElement()?.focus({ preventScroll: true });
+    editor.focus();
+  };
+
   const monitorInputInteraction = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {
       handleLinkSubmission(event);
     } else if (event.key === 'Escape') {
       event.preventDefault();
-      setIsUrlInvalid(false);
-      setIsLinkEditMode(false);
+      leaveEditMode();
     }
   };
 
@@ -267,8 +277,7 @@ function FloatingLinkEditor({
         });
       }
       setEditedLinkUrl(LINK_PLACEHOLDER_URL);
-      setIsUrlInvalid(false);
-      setIsLinkEditMode(false);
+      leaveEditMode();
     }
   };
 
@@ -297,10 +306,7 @@ function FloatingLinkEditor({
               aria-label="Cancel"
               title="Cancel"
               onMouseDown={preventDefault}
-              onClick={() => {
-                setIsUrlInvalid(false);
-                setIsLinkEditMode(false);
-              }}
+              onClick={leaveEditMode}
             />
 
             <button
@@ -425,7 +431,12 @@ function useFloatingLinkEditorToolbar(
             const node = $getSelectedNode(selection);
             const linkNode = $findMatchingParent(node, $isLinkNode);
             if ($isLinkNode(linkNode) && (payload.metaKey || payload.ctrlKey)) {
-              window.open(linkNode.getURL(), '_blank');
+              // Only a URL the editor supports is opened, and the page
+              // it opens gets no handle on this one.
+              const url = sanitizeUrl(linkNode.getURL());
+              if (url !== 'about:blank') {
+                window.open(url, '_blank', 'noopener,noreferrer');
+              }
               return true;
             }
           }

@@ -9,3 +9,5 @@ Keyboard, accessibility and link fixes in the Markdown editor.
 - A schedule item can be reordered from the keyboard, with Arrow Up and Arrow Down on its handle.
 - Tooltips show Command shortcuts on Apple platforms and Ctrl shortcuts elsewhere. The platform was hardcoded to "not Apple".
 - URLs fail closed. Only complete `http:`, `https:`, `mailto:`, `tel:` and `sms:` URLs become links from the link editor or from a pasted URL; `javascript:` URLs and text that merely contains a URL were accepted before. `www.example.com` in the link editor is saved as `https://www.example.com`. An invalid URL leaves the link as it was and the link editor open, with the field marked invalid.
+- Ctrl+click or Command+click on a link only opens a supported URL, and opens it with `noopener`. It passed any URL to `window.open` before.
+- Leaving the link editor, by saving, cancelling or Escape, returns focus to the editor at the link.
