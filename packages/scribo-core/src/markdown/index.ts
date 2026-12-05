@@ -2,6 +2,7 @@ import { $getExtensionOutput, getExtensionDependencyFromEditor } from '@lexical/
 import {
   $convertFromMarkdownString,
   $convertToMarkdownString,
+  CHECK_LIST,
   CODE,
   HEADING,
   LINK,
@@ -22,6 +23,7 @@ import {
   safeCast,
 } from 'lexical';
 import {
+  CHECKLIST_EXTENSION_NAME,
   CODE_BLOCKS_EXTENSION_NAME,
   HEADING_EXTENSION_NAME,
   LINKS_EXTENSION_NAME,
@@ -29,6 +31,7 @@ import {
   MARKDOWN_EXTENSION_NAME,
   QUOTE_EXTENSION_NAME,
 } from '../names';
+import { registerTypedChecklistMarker } from './checklist-shortcut';
 
 export interface MarkdownConfig {
   /**
@@ -40,7 +43,7 @@ export interface MarkdownConfig {
   /**
    * Whether to add Lexical's stock transformers for the text formats and for
    * each of the core's opt-in entries that the editor loads (heading, quote,
-   * list, code, link).
+   * list, checklist, code, link).
    */
   stock: boolean;
   /** Whether typing Markdown turns into formatting. */
@@ -55,11 +58,14 @@ export interface MarkdownOutput {
 /**
  * The stock transformer(s) of each opt-in entry, in the order Lexical's own
  * `TRANSFORMERS` has them: element, multiline element, text format, text
- * match. The text formats belong to the base and are always there.
+ * match. The text formats belong to the base and are always there. The
+ * checklist is not in `TRANSFORMERS`; it has to come before the bullet list,
+ * which would otherwise read `- [ ] item` as a bullet.
  */
 const STOCK: ReadonlyArray<readonly [extensionName: string | null, Transformer[]]> = [
   [HEADING_EXTENSION_NAME, [HEADING]],
   [QUOTE_EXTENSION_NAME, [QUOTE]],
+  [CHECKLIST_EXTENSION_NAME, [CHECK_LIST]],
   [LISTS_EXTENSION_NAME, [UNORDERED_LIST, ORDERED_LIST]],
   [CODE_BLOCKS_EXTENSION_NAME, [CODE]],
   [null, TEXT_FORMAT_TRANSFORMERS],
@@ -120,7 +126,15 @@ export const MarkdownExtension = defineExtension({
     if (!config.shortcuts) {
       return () => {};
     }
-    return registerMarkdownShortcuts(editor, state.getOutput().transformers);
+    const unregister = registerMarkdownShortcuts(editor, state.getOutput().transformers);
+    if (!config.stock || !state.getPeer<AnyLexicalExtension>(CHECKLIST_EXTENSION_NAME)) {
+      return unregister;
+    }
+    const unregisterMarker = registerTypedChecklistMarker(editor);
+    return () => {
+      unregister();
+      unregisterMarker();
+    };
   },
 });
 

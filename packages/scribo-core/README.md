@@ -65,11 +65,19 @@ Contributions are merged in the order the extensions are built, which is the ord
 
 | Entry                                 | Holds                                                                                                                                        |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@eventuras/scribo-core`              | The contract, `BaseExtension` (paragraphs, bold, italic, strikethrough, inline code, undo), `ToolbarExtension`, `exportJSON` / `importJSON`. |
+| `@eventuras/scribo-core`              | The contract, `BaseExtension` (paragraphs, bold, italic, strikethrough, inline code, undo), `ToolbarExtension`, `exportJSON` / `importJSON`, `emptyDocument`, `getChecklistItems` / `toggleChecklistItem`. |
 | `@eventuras/scribo-core/markdown`     | `MarkdownExtension`, `importMarkdown` / `exportMarkdown` and their `$` forms.                                                                |
-| `@eventuras/scribo-core/extensions/*` | Opt-in entries over Lexical's own packages: `heading`, `quote`, `list`, `link`, `code`. Each adds its command and toolbar items.             |
+| `@eventuras/scribo-core/extensions/*` | Opt-in entries over Lexical's own packages: `heading`, `quote`, `list`, `checklist`, `link`, `code`. Each adds its command and toolbar items.             |
 
 An editor without a DOM, for a server or a test, is `buildEditorFromExtensions(extension)`.
+
+## JSON
+
+`exportJSON(editor)` gives the document as Lexical JSON and `importJSON(editor, json)` replaces it, from an object or a string. The two round-trip.
+
+An editor that never had content exports an empty root. `importJSON` takes that too, as one empty paragraph in that root, keeping the root's format, direction and indent. So the export of a new editor comes back as `emptyDocument()`, not as the same empty root: Lexical cannot hold an empty root once it has had content, and undo would fail on it. JSON that cannot be parsed, such as a node type the editor does not know, is refused as before and leaves the document alone.
+
+`emptyDocument()` is the JSON of a new document, one empty paragraph. Use it as the content of a new note.
 
 ## Toolbar
 
@@ -98,6 +106,27 @@ In React, `<Toolbar />` from `@eventuras/scribo-react` renders plain buttons wit
 `MarkdownExtension` uses the transformers that extensions contribute, followed by Lexical's stock transformers for the text formats and for each of the opt-in entries the editor has loaded. So an editor with only `BaseExtension` and `HeadingExtension` reads `# Title` as a heading and leaves `> quote` as text. Contributed transformers come first and can override the stock ones.
 
 Markdown shortcuts while typing are on by default (`shortcuts: false` turns them off).
+
+## Checklists
+
+`@eventuras/scribo-core/extensions/checklist` gives checklists on Lexical's own check list. `ChecklistExtension` brings the lists entry with it and adds:
+
+- a toolbar item, `check` (icon name `check-list`), which runs `TOGGLE_LIST_COMMAND` with `"check"`. Without the checklist entry that payload does nothing, also on a checklist that came in as JSON;
+- `TOGGLE_CHECKLIST_ITEM_COMMAND`, which ticks or unticks the item with a node key, or the item the selection is in when dispatched with `undefined`. It also works in a read-only editor, where Lexical ignores a click on an item;
+- with `MarkdownExtension`, `- [ ]` and `- [x]` in and out, and the same while typing: `[ ] ` at the start of a paragraph, or after the `- ` that has already made a bullet list. Only typing the closing space does it: a pasted marker, or one in inline code, stays text. Without the checklist entry that syntax stays a bullet with the brackets as text.
+
+Lexical draws no checkbox. It marks the items with the theme classes `list.checklist`, `list.listitemChecked` and `list.listitemUnchecked`, and toggles on a click in the item's leading edge, so the renderer's stylesheet has to draw the box there.
+
+A reader that shows a note without an editor ticks items on the JSON:
+
+```ts
+import { getChecklistItems, toggleChecklistItem } from "@eventuras/scribo-core";
+
+getChecklistItems(json); // [{ index: 0, checked: false, text: "milk" }, …]
+const next = toggleChecklistItem(json, 0); // or (json, 0, true) to set it
+```
+
+`index` counts the checklist items of the whole document in order, nested ones included. The input is not changed, and a document with no such item comes back as it is. `src/checklist-json.ts` imports only types, so a bundler can keep Lexical out of a reader that uses just these two.
 
 ## Code blocks and highlighters
 
@@ -132,7 +161,7 @@ dependencies: [
 
 ## Not here yet
 
-A JSON `ScriboEditor` component, the document envelope with migrations, a checklist entry and collaborative editing are planned for later steps.
+A JSON `ScriboEditor` component, the document envelope with migrations and collaborative editing are planned for later steps.
 
 ## License
 

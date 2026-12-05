@@ -13,6 +13,7 @@ export default defineVanillaLibConfig({
     'extensions/heading': 'src/extensions/heading.ts',
     'extensions/quote': 'src/extensions/quote.ts',
     'extensions/list': 'src/extensions/list.ts',
+    'extensions/checklist': 'src/extensions/checklist.ts',
     'extensions/link': 'src/extensions/link.ts',
     'extensions/code': 'src/extensions/code.ts',
   },

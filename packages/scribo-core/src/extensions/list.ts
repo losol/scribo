@@ -1,5 +1,7 @@
+import { getPeerDependencyFromEditor } from '@lexical/extension';
 import {
   $isListNode,
+  INSERT_CHECK_LIST_COMMAND,
   INSERT_ORDERED_LIST_COMMAND,
   INSERT_UNORDERED_LIST_COMMAND,
   ListExtension,
@@ -11,21 +13,24 @@ import { $getNearestNodeOfType } from '@lexical/utils';
 import {
   $getSelection,
   $isRangeSelection,
+  type AnyLexicalExtension,
   COMMAND_PRIORITY_EDITOR,
   createCommand,
   defineExtension,
   type LexicalCommand,
 } from 'lexical';
 import { BaseExtension } from '../base';
-import { LISTS_EXTENSION_NAME } from '../names';
+import { CHECKLIST_EXTENSION_NAME, LISTS_EXTENSION_NAME } from '../names';
 import { $getSelectedBlock } from '../selection';
 import { toolbarItem, toolbarItems } from '../toolbar';
 
 /**
  * Turns the selected blocks into a list of the given type, or back into
- * paragraphs when they already are one.
+ * paragraphs when they already are one. The `check` type needs the checklist
+ * entry, `@eventuras/scribo-core/extensions/checklist`, and does nothing
+ * without it.
  */
-export const TOGGLE_LIST_COMMAND: LexicalCommand<'bullet' | 'number'> = createCommand(
+export const TOGGLE_LIST_COMMAND: LexicalCommand<ListType> = createCommand(
   'SCRIBO_TOGGLE_LIST_COMMAND'
 );
 
@@ -62,6 +67,12 @@ export const NUMBERED_LIST_ITEM = toolbarItem({
   $isActive: () => $getSelectedListType() === 'number',
 });
 
+const INSERT_LIST_COMMANDS: Record<ListType, LexicalCommand<void>> = {
+  bullet: INSERT_UNORDERED_LIST_COMMAND,
+  number: INSERT_ORDERED_LIST_COMMAND,
+  check: INSERT_CHECK_LIST_COMMAND,
+};
+
 /**
  * Bullet and numbered lists: Lexical's list extension, a toggle command, the
  * toolbar items and, with the Markdown extension, the `-` and `1.` syntax.
@@ -74,13 +85,18 @@ export const ListsExtension = defineExtension({
     return editor.registerCommand(
       TOGGLE_LIST_COMMAND,
       (type) => {
+        // Without the checklist entry nothing handles the insert, and a
+        // checklist that came in as JSON must not be removed either.
+        if (
+          type === 'check' &&
+          !getPeerDependencyFromEditor<AnyLexicalExtension>(editor, CHECKLIST_EXTENSION_NAME)
+        ) {
+          return false;
+        }
         if ($getSelectedListType() === type) {
           return editor.dispatchCommand(REMOVE_LIST_COMMAND, undefined);
         }
-        return editor.dispatchCommand(
-          type === 'bullet' ? INSERT_UNORDERED_LIST_COMMAND : INSERT_ORDERED_LIST_COMMAND,
-          undefined
-        );
+        return editor.dispatchCommand(INSERT_LIST_COMMANDS[type], undefined);
       },
       COMMAND_PRIORITY_EDITOR
     );

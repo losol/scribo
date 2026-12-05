@@ -35,6 +35,10 @@
       "types": "./dist/extensions/list.d.ts",
       "default": "./dist/extensions/list.js"
     },
+    "./extensions/checklist": {
+      "types": "./dist/extensions/checklist.d.ts",
+      "default": "./dist/extensions/checklist.js"
+    },
     "./extensions/link": {
       "types": "./dist/extensions/link.d.ts",
       "default": "./dist/extensions/link.js"

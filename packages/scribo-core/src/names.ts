@@ -10,5 +10,6 @@ export const MARKDOWN_EXTENSION_NAME = '@eventuras/scribo-core/Markdown';
 export const HEADING_EXTENSION_NAME = '@eventuras/scribo-core/Heading';
 export const QUOTE_EXTENSION_NAME = '@eventuras/scribo-core/Quote';
 export const LISTS_EXTENSION_NAME = '@eventuras/scribo-core/Lists';
+export const CHECKLIST_EXTENSION_NAME = '@eventuras/scribo-core/Checklist';
 export const LINKS_EXTENSION_NAME = '@eventuras/scribo-core/Links';
 export const CODE_BLOCKS_EXTENSION_NAME = '@eventuras/scribo-core/CodeBlocks';
