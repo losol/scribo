@@ -42,6 +42,27 @@ describe('exportJSON and importJSON', () => {
   });
 });
 
+describe('importJSON with an empty root', () => {
+  it("keeps the root's own properties", () => {
+    const editor = buildEditor(BaseExtension);
+    const json = exportJSON(editor);
+    json.root.format = 'center';
+
+    importJSON(editor, json);
+    expect(exportJSON(editor)).toEqual(json);
+  });
+
+  it('does not keep the properties of the root it replaces', () => {
+    const empty = exportJSON(buildEditor(BaseExtension));
+    const editor = buildEditor(BaseExtension);
+    setText(editor, 'A note');
+    editor.update(() => $getRoot().setFormat('center'), { discrete: true });
+
+    importJSON(editor, empty);
+    expect(exportJSON(editor)).toEqual(empty);
+  });
+});
+
 describe('emptyDocument', () => {
   it('is one empty paragraph, in the exact form the editor exports', () => {
     const editor = buildEditor(BaseExtension);

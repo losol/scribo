@@ -25,10 +25,12 @@ export function importJSON(editor: LexicalEditor, json: SerializedEditorState | 
     return;
   }
   // Lexical's setEditorState refuses a state with an empty root, so empty the
-  // document in an update instead.
+  // document in an update instead, and give the root the properties of the
+  // imported one (its format, direction and indent).
+  const { root } = state.toJSON();
   editor.update(
     () => {
-      $getRoot().clear();
+      $getRoot().clear().updateFromJSON(root);
       $setSelection(null);
     },
     { discrete: true }
