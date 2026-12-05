@@ -73,7 +73,9 @@ An editor without a DOM, for a server or a test, is `buildEditorFromExtensions(e
 
 ## JSON
 
-`exportJSON(editor)` gives the document as Lexical JSON and `importJSON(editor, json)` replaces it, from an object or a string. The two round-trip, also for an editor that never had content: its export has an empty root, and importing that empties the editor and gives the root the imported format, direction and indent.
+`exportJSON(editor)` gives the document as Lexical JSON and `importJSON(editor, json)` replaces it, from an object or a string. The two round-trip.
+
+An editor that never had content exports an empty root. `importJSON` takes that too, as one empty paragraph in that root, keeping the root's format, direction and indent. So the export of a new editor comes back as `emptyDocument()`, not as the same empty root: Lexical cannot hold an empty root once it has had content, and undo would fail on it. JSON that cannot be parsed, such as a node type the editor does not know, is refused as before and leaves the document alone.
 
 `emptyDocument()` is the JSON of a new document, one empty paragraph. Use it as the content of a new note.
 
