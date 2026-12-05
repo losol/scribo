@@ -4,10 +4,21 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
 import { LexicalExtensionComposer } from '@lexical/react/LexicalExtensionComposer';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { type AnyLexicalExtensionArgument, defineExtension, type LexicalEditor } from 'lexical';
+import {
+  type AnyLexicalExtensionArgument,
+  configExtension,
+  defineExtension,
+  type LexicalEditor,
+} from 'lexical';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SongDocumentExtension, setChordsView } from '../extension';
+import {
+  ChordsExtension,
+  getSectionLabels,
+  SongDocumentExtension,
+  setChordsView,
+  setSectionLabels,
+} from '../extension';
 import { $isSongLineNode } from '../nodes';
 import { parseChordPro, type Song } from '../song';
 import { $getSongNodes, getSong, setSong } from '../songs';
@@ -290,6 +301,91 @@ describe('the pieces of a song toolbar', () => {
       undefined,
       'Verse 2',
       'Bridge',
+    ]);
+  });
+
+  it('adds a section under the word its button shows', async () => {
+    const sections = { verse: 'Vers', chorus: 'Refreng', bridge: 'Bro', tab: 'Tab' };
+    const { editor } = await mountSong(<SectionButtons labels={{ sections }} />);
+    await act(async () => {
+      editor.update(() => $getSongNodes()[0]?.selectEnd(), { discrete: true });
+    });
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '+ Vers' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '+ Refreng' })));
+
+    expect(getSong(editor)?.sections.map((section) => section.label)).toEqual([
+      'Verse 1',
+      undefined,
+      undefined,
+      'Vers 2',
+      'Refreng 3',
+    ]);
+    // The words of the buttons are the words of the editor, for its toolbar items too.
+    expect(getSectionLabels(editor)).toEqual(sections);
+  });
+
+  it('shows the words the editor was given when the labels name none', async () => {
+    const { editor } = await mount(
+      [
+        ...EDITOR,
+        configExtension(ChordsExtension, { sectionLabels: { verse: 'Vers', chorus: 'Refreng' } }),
+      ],
+      <ChordsLabelsContext value={{ newSection: 'Ny del' }}>
+        <SectionButtons />
+      </ChordsLabelsContext>
+    );
+    const buttons = () =>
+      within(screen.getByRole('group', { name: 'Ny del' }))
+        .getAllByRole('button')
+        .map((button) => button.textContent);
+    expect(buttons()).toEqual(['+ Vers', '+ Refreng', '+ Bridge']);
+    expect(getSectionLabels(editor).verse).toBe('Vers');
+
+    // Changed on the editor at run time, the buttons follow.
+    await act(async () => setSectionLabels(editor, { bridge: 'Bro' }));
+    expect(buttons()).toEqual(['+ Vers', '+ Refreng', '+ Bro']);
+  });
+
+  it('follows a change of language without a new editor', async () => {
+    const norwegian = { verse: 'Vers', chorus: 'Refreng', bridge: 'Bro', tab: 'Tab' };
+    const english = { verse: 'Verse', chorus: 'Chorus', bridge: 'Bridge', tab: 'Tab' };
+    let editor: LexicalEditor | undefined;
+    const Capture = () => {
+      editor = useLexicalComposerContext()[0];
+      return null;
+    };
+    const extension = defineExtension({ name: '[test]', dependencies: EDITOR });
+    const page = (sections: typeof english) => (
+      <ChordsLabelsContext value={{ sections }}>
+        <LexicalExtensionComposer extension={extension} contentEditable={null}>
+          <SectionButtons />
+          <ContentEditable />
+          <Capture />
+        </LexicalExtensionComposer>
+      </ChordsLabelsContext>
+    );
+    const view = render(page(english));
+    await act(async () => {});
+    const mounted = editor;
+    if (!mounted) throw new Error('The editor was not captured');
+    await act(async () => setSong(mounted, SONG));
+    await act(async () => {
+      mounted.update(() => $getSongNodes()[0]?.selectEnd(), { discrete: true });
+    });
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '+ Bridge' })));
+
+    view.rerender(page(norwegian));
+    await act(async () => {});
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: '+ Bro' })));
+
+    expect(editor).toBe(mounted);
+    expect(getSong(mounted)?.sections.map((section) => section.label)).toEqual([
+      'Verse 1',
+      undefined,
+      undefined,
+      'Bridge',
+      'Bro 2',
     ]);
   });
 

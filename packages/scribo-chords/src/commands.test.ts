@@ -29,6 +29,8 @@ import {
   $setSong,
   ChordsExtension,
   getChordsView,
+  getSectionLabels,
+  getSectionLabelsSignal,
   getSong,
   INSERT_CHORD_COMMAND,
   INSERT_SONG_COMMAND,
@@ -36,6 +38,7 @@ import {
   SongDocumentExtension,
   START_CHORD_COMMAND,
   setChordsView,
+  setSectionLabels,
 } from './index';
 import { formatChordPro, parseChordPro, SAMPLE_CHORDPRO } from './song';
 import { $selectIn, blocks, buildEditor, parts, read, run, update } from './testing/editor';
@@ -195,6 +198,68 @@ describe('inserting a section', () => {
         .filter((block) => block.includes('song-section'))
         .slice(1)
     ).toEqual(['  song-section: Vers 2', '  song-section: Refreng', '  song-section: Bridge']);
+  });
+
+  it('takes new words at run time, without a new editor', () => {
+    const editor = songEditor(
+      configExtension(ChordsExtension, { sectionLabels: { verse: 'Vers', chorus: 'Refreng' } })
+    );
+    update(editor, () => $selectIn([0, 2]));
+    expect(getSectionLabels(editor)).toEqual({
+      verse: 'Vers',
+      chorus: 'Refreng',
+      bridge: 'Bridge',
+      tab: 'Tab',
+    });
+
+    run(editor, INSERT_SONG_SECTION_COMMAND, 'chorus');
+    const before = JSON.stringify(editor.getEditorState().toJSON());
+    // Given words replace the current ones one by one.
+    setSectionLabels(editor, { chorus: 'Chorus', bridge: 'Bro' });
+    // Words are not part of the document: nothing was written.
+    expect(JSON.stringify(editor.getEditorState().toJSON())).toBe(before);
+    run(editor, INSERT_SONG_SECTION_COMMAND, 'chorus');
+    run(editor, INSERT_SONG_SECTION_COMMAND, 'bridge');
+    run(editor, INSERT_SONG_SECTION_COMMAND, 'verse');
+
+    expect(getSectionLabels(editor)).toEqual({
+      verse: 'Vers',
+      chorus: 'Chorus',
+      bridge: 'Bro',
+      tab: 'Tab',
+    });
+    expect(getSectionLabelsSignal(editor).peek()).toBe(getSectionLabels(editor));
+    expect(
+      blocks(editor)
+        .filter((block) => block.includes('song-section'))
+        .slice(1)
+    ).toEqual([
+      '  song-section: Refreng',
+      '  song-section: Chorus 2',
+      '  song-section: Bro',
+      '  song-section: Vers 2',
+    ]);
+  });
+
+  it('tells its listeners of new words, and only of new ones', () => {
+    const editor = songEditor();
+    const seen: string[] = [];
+    const stop = getSectionLabelsSignal(editor).subscribe((labels) => seen.push(labels.verse));
+    setSectionLabels(editor, { verse: 'Verse' });
+    setSectionLabels(editor, { verse: 'Vers' });
+    setSectionLabels(editor, (current) => ({ ...current, verse: 'Strofe' }));
+    setSectionLabels(editor, {});
+    stop();
+    expect(seen).toEqual(['Verse', 'Vers', 'Strofe']);
+  });
+
+  it('names the first verse of an emptied song document by the words of the moment', () => {
+    const editor = buildEditor(BaseExtension, SongDocumentExtension);
+    setSectionLabels(editor, { verse: 'Vers' });
+    update(editor, () => {
+      $getRoot().clear();
+    });
+    expect(blocks(editor)).toEqual(['song', '  song-section: Vers 1', '  song-line: ']);
   });
 
   it('does nothing outside a song', () => {

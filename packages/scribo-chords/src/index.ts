@@ -32,8 +32,11 @@ export {
   type ChordsOutput,
   getChordsView,
   getChordsViewSignal,
+  getSectionLabels,
+  getSectionLabelsSignal,
   SongDocumentExtension,
   setChordsView,
+  setSectionLabels,
 } from './extension';
 export { $createLiteralTextNode, $isLiteralText } from './literal';
 export {

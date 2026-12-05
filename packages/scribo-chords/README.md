@@ -149,7 +149,13 @@ const songEditor = defineExtension({
 - The view is changed with `setChordsView(editor, view)`, or `useChordsView()` in React. It never changes the document: the stored JSON is the same byte for byte before and after.
 - The title and the facts of the song are set with `setSongMeta(editor, patch)`: `setSongMeta(editor, { title: "Morning shift" })`, `setSongMeta(editor, { key: "Am", capo: null })`. What the patch leaves out stays as it is, `null` removes a fact, and the change is one step of the history. It sets the first song of the document and returns `false` when there is none; inside an update, `$setSongMeta(patch, node)` sets any song node. A typed key goes through `toStoredKey` first.
 
-Words are English by default. Set the headings of new sections with `configExtension(ChordsExtension, { sectionLabels: { verse: "Vers", chorus: "Refreng" } })`, and the words of the React components with their `labels` prop or `ChordsLabelsContext`.
+Words are English by default. Set the words of the React components with their `labels` prop or `ChordsLabelsContext`.
+
+The section words, «Vers» and «Refreng», are kept in one place: on the editor. The section commands, the toolbar items, the first verse of an empty song and `SectionButtons` all read them there, when a section is made, so they cannot disagree and can change while the editor lives:
+
+- `configExtension(ChordsExtension, { sectionLabels: { verse: "Vers", chorus: "Refreng" } })` sets the words the editor starts with.
+- `setSectionLabels(editor, { verse: "Vers" })` changes them at run time, as when the language of the page changes. Nothing is remounted and the document is not touched; headings already written keep their text. `getSectionLabels(editor)` reads them and `getSectionLabelsSignal(editor)` is a signal to subscribe to.
+- In React, `sections` of the labels does the same: `SectionButtons` writes the `sections` it is given, by its `labels` prop or the context, to its editor, and shows the editor's words when it is given none. A new value in `ChordsLabelsContext` therefore reaches the headings of new sections. An app that does not mount `SectionButtons` calls `setSectionLabels` itself.
 
 ## A reader and play mode
 
