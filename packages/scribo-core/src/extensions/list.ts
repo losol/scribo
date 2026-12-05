@@ -1,5 +1,6 @@
 import {
   $isListNode,
+  INSERT_CHECK_LIST_COMMAND,
   INSERT_ORDERED_LIST_COMMAND,
   INSERT_UNORDERED_LIST_COMMAND,
   ListExtension,
@@ -23,9 +24,11 @@ import { toolbarItem, toolbarItems } from '../toolbar';
 
 /**
  * Turns the selected blocks into a list of the given type, or back into
- * paragraphs when they already are one.
+ * paragraphs when they already are one. The `check` type needs the checklist
+ * entry, `@eventuras/scribo-core/extensions/checklist`, and does nothing
+ * without it.
  */
-export const TOGGLE_LIST_COMMAND: LexicalCommand<'bullet' | 'number'> = createCommand(
+export const TOGGLE_LIST_COMMAND: LexicalCommand<ListType> = createCommand(
   'SCRIBO_TOGGLE_LIST_COMMAND'
 );
 
@@ -62,6 +65,12 @@ export const NUMBERED_LIST_ITEM = toolbarItem({
   $isActive: () => $getSelectedListType() === 'number',
 });
 
+const INSERT_LIST_COMMANDS: Record<ListType, LexicalCommand<void>> = {
+  bullet: INSERT_UNORDERED_LIST_COMMAND,
+  number: INSERT_ORDERED_LIST_COMMAND,
+  check: INSERT_CHECK_LIST_COMMAND,
+};
+
 /**
  * Bullet and numbered lists: Lexical's list extension, a toggle command, the
  * toolbar items and, with the Markdown extension, the `-` and `1.` syntax.
@@ -77,10 +86,7 @@ export const ListsExtension = defineExtension({
         if ($getSelectedListType() === type) {
           return editor.dispatchCommand(REMOVE_LIST_COMMAND, undefined);
         }
-        return editor.dispatchCommand(
-          type === 'bullet' ? INSERT_UNORDERED_LIST_COMMAND : INSERT_ORDERED_LIST_COMMAND,
-          undefined
-        );
+        return editor.dispatchCommand(INSERT_LIST_COMMANDS[type], undefined);
       },
       COMMAND_PRIORITY_EDITOR
     );

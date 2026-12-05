@@ -9,10 +9,12 @@ export {
   STRIKETHROUGH_ITEM,
   UNDO_ITEM,
 } from './base';
+export { type ChecklistItem, getChecklistItems, toggleChecklistItem } from './checklist-json';
 export * from './contract';
 export { emptyDocument, exportJSON, importJSON } from './json';
 export {
   BASE_EXTENSION_NAME,
+  CHECKLIST_EXTENSION_NAME,
   CODE_BLOCKS_EXTENSION_NAME,
   HEADING_EXTENSION_NAME,
   LINKS_EXTENSION_NAME,
