@@ -47,12 +47,12 @@
     "@eventuras/scribo-code-prism": "workspace:^",
     "@eventuras/scribo-core": "workspace:^",
     "@eventuras/scribo-react": "workspace:^",
-    "@lexical/link": "0.50.0",
-    "@lexical/markdown": "0.50.0",
-    "@lexical/react": "0.50.0",
-    "@lexical/utils": "0.50.0",
-    "lexical": "0.50.0",
-    "yjs": "^13.6.32"
+    "@lexical/link": "0.53.0",
+    "@lexical/markdown": "0.53.0",
+    "@lexical/react": "0.53.0",
+    "@lexical/utils": "0.53.0",
+    "lexical": "0.53.0",
+    "yjs": "^13.6.33"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.14",
