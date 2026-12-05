@@ -391,6 +391,19 @@ describe('the song reader', () => {
     expect(container.querySelector('[contenteditable]')).toBeNull();
   });
 
+  it("shows the title it is given in place of the song's own", () => {
+    const { container, rerender } = render(<SongReader song={SONG} title="Envelope title" />);
+    expect(screen.getByRole('article', { name: 'Envelope title' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Envelope title');
+
+    // An empty title is a title too: none is shown.
+    rerender(<SongReader song={SONG} title="" />);
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+    expect(container.querySelector('.scribo-chords-reader')?.hasAttribute('aria-label')).toBe(
+      false
+    );
+  });
+
   it('keeps a chord in the middle of a word inside that word', () => {
     const { container } = render(<SongReader song={SONG} header={false} />);
     const word = [...container.querySelectorAll('.scribo-chords-reader-word')].find(
@@ -461,6 +474,12 @@ describe('play mode', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows the title it is given in place of the song's own", () => {
+    render(<PlayMode song={SONG} title="Envelope title" onClose={() => {}} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Envelope title' })).toBeTruthy();
+    expect(screen.getByRole('article', { name: 'Envelope title' })).toBeTruthy();
   });
 
   it('keeps its own view when it is not controlled', () => {

@@ -1,9 +1,10 @@
 import {
-  $getSongNodes,
   getSong,
   SongDocumentExtension,
+  type SongMetaPatch,
   setChordsView,
   setSong,
+  setSongMeta,
 } from '@eventuras/scribo-chords';
 import {
   ChordPalette,
@@ -143,13 +144,8 @@ export function App(): JSX.Element {
     typedKey === null || typedKey.trim() === '' || toStoredKey(typedKey, view.notation) !== null;
 
   /** Changes the title or the facts of the song, which are stored on its node. */
-  const editSong = (change: (title: string, meta: SongMeta) => [string, SongMeta]) => {
-    editorRef.current?.update(() => {
-      const node = $getSongNodes()[0];
-      if (!node) return;
-      const [title, next] = change(node.getTitle(), node.getMeta());
-      node.setTitle(title).setMeta(next);
-    });
+  const editSong = (patch: SongMetaPatch) => {
+    if (editorRef.current) setSongMeta(editorRef.current, patch);
   };
 
   const replaceSong = (next: Song) => {
@@ -273,7 +269,7 @@ export function App(): JSX.Element {
             className="demo-title"
             aria-label="Song title"
             value={song?.title ?? ''}
-            onChange={(event) => editSong((_title, current) => [event.target.value, current])}
+            onChange={(event) => editSong({ title: event.target.value })}
           />
           <div className="demo-facts">
             <label>
@@ -291,10 +287,7 @@ export function App(): JSX.Element {
                   // the stored key is left as it is.
                   const key = typed.trim() === '' ? '' : toStoredKey(typed, view.notation);
                   if (key === null) return;
-                  editSong((title, current) => {
-                    const { key: _key, ...rest } = current;
-                    return [title, key ? { ...rest, key } : rest];
-                  });
+                  editSong({ key: key || null });
                 }}
                 onBlur={() => setTypedKey(null)}
               />

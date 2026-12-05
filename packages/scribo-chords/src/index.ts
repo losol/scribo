@@ -78,7 +78,10 @@ export {
   $getSongs,
   $isTabLine,
   $setSong,
+  $setSongMeta,
   $songPrefersFlats,
   getSong,
+  type SongMetaPatch,
   setSong,
+  setSongMeta,
 } from './songs';
