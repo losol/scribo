@@ -2,7 +2,14 @@ import './ScheduleItem.css';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { useLexicalNodeSelection } from '@lexical/react/useLexicalNodeSelection';
 import { $createParagraphNode, $getNodeByKey, type NodeKey } from 'lexical';
-import { type DragEvent, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  type DragEvent,
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import {
   $createScheduleItemNode,
@@ -119,6 +126,39 @@ export const ScheduleItemComponent = ({ nodeKey, data }: ScheduleItemComponentPr
     });
   };
 
+  // The keyboard's way to reorder: on the handle, Arrow Up and Arrow Down move
+  // the item past the schedule item before or after it.
+  const handleDragKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    // Not for the editor: it would move the selection off the item.
+    e.stopPropagation();
+    const up = e.key === 'ArrowUp';
+    editor.update(
+      () => {
+        const node = $getNodeByKey(nodeKey);
+        if (!node) return;
+        const neighbour = up ? node.getPreviousSibling() : node.getNextSibling();
+        if (!$isScheduleItemNode(neighbour)) return;
+        if (up) {
+          neighbour.insertBefore(node);
+        } else {
+          neighbour.insertAfter(node);
+        }
+      },
+      {
+        // Moving the item moves its element, which drops focus. The handle
+        // gets it back, so the item can be moved on.
+        onUpdate: () => {
+          editor
+            .getElementByKey(nodeKey)
+            ?.querySelector<HTMLElement>('.schedule-item-drag')
+            ?.focus();
+        },
+      }
+    );
+  };
+
   return (
     <div className="schedule-item-wrapper">
       <div
@@ -134,8 +174,10 @@ export const ScheduleItemComponent = ({ nodeKey, data }: ScheduleItemComponentPr
           draggable
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
-          title="Drag to reorder"
-          aria-label="Drag to reorder"
+          onKeyDown={handleDragKeyDown}
+          title="Drag to reorder, or use the arrow up and arrow down keys"
+          aria-label="Reorder schedule item"
+          aria-keyshortcuts="ArrowUp ArrowDown"
         >
           ⠿
         </button>
