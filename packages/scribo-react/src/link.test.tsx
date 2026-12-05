@@ -522,6 +522,55 @@ describe('the link editor with automatic links', () => {
     expect(screen.getByRole('link', { name: 'Open link: https://losvik.example/a' })).toBeTruthy();
   });
 
+  it('links a selection that runs out of a removed automatic link', async () => {
+    const editor = await mount(UI, AUTO);
+    await setAutoLinked(editor);
+    await click('Remove link');
+    await update(editor, () => {
+      const texts = $getRoot().getAllTextNodes();
+      const inside = texts.find((node) => node.getParent()?.getType() === 'autolink');
+      const after = texts.at(-1);
+      if (!inside || !after || inside === after) throw new Error('Unexpected document');
+      const selection = inside.select(8, 8);
+      selection.focus.set(after.getKey(), 4, 'text');
+    });
+
+    await click('Insert link');
+    await type('https://losvik.example/a');
+    await submit();
+
+    // Nothing of what was selected is left in a switched-off automatic link.
+    expect(linkTypes(editor)).not.toContain('autolink');
+    const root = editor.getRootElement();
+    const anchors = [...(root?.querySelectorAll('a') ?? [])];
+    expect(anchors.map((anchor) => anchor.getAttribute('href'))).toEqual(
+      anchors.map(() => 'https://losvik.example/a')
+    );
+    expect(anchors.map((anchor) => anchor.textContent).join('')).toContain('example.com now');
+  });
+
+  it('does not bring back a removed automatic link next to the selection', async () => {
+    const editor = await mount(UI, AUTO);
+    await setAutoLinked(editor);
+    await click('Remove link');
+    await update(editor, () => {
+      const texts = $getRoot().getAllTextNodes();
+      const first = texts[0];
+      const inside = texts.find((node) => node.getParent()?.getType() === 'autolink');
+      if (!first || !inside) throw new Error('Unexpected document');
+      // "see", ending right where the removed link begins.
+      const selection = first.select(0, 3);
+      selection.focus.set(inside.getKey(), 0, 'text');
+    });
+
+    await click('Insert link');
+    await type('https://losvik.example/a');
+    await submit();
+
+    expect(linkTypes(editor)).toContain('autolink');
+    expect(editor.getRootElement()?.querySelectorAll('a').length).toBe(1);
+  });
+
   it('leaves an automatic link alone when its new address is refused', async () => {
     const editor = await mount(UI, [
       ...AUTO,

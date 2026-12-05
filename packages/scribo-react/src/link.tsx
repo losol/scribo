@@ -14,7 +14,9 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import {
   $getNodeByKey,
   $getSelection,
+  $isElementNode,
   $isRangeSelection,
+  $isTextNode,
   $setSelection,
   COMMAND_PRIORITY_LOW,
   FOCUS_COMMAND,
@@ -22,6 +24,7 @@ import {
   type LexicalNode,
   mergeRegister,
   type RangeSelection,
+  type TextNode,
 } from 'lexical';
 import {
   type JSX,
@@ -121,14 +124,69 @@ function $getLinkAt(selection: RangeSelection): LinkNode | null {
   return $isLink(node) ? node : null;
 }
 
-/** The automatic link at the selection that was removed, which the editor shows as no link. */
-function $getRemovedAutoLinkAt(selection: RangeSelection): AutoLinkNode | null {
-  const node = $getSelectedNode(selection);
-  const parent = node.getParent();
-  if ($isAutoLinkNode(parent)) {
-    return parent.getIsUnlinked() ? parent : null;
+/** The text before or after a node on the same line, through the inline elements around them. */
+function $getTextBeside(node: LexicalNode, before: boolean): TextNode | null {
+  let current = node;
+  let beside = before ? current.getPreviousSibling() : current.getNextSibling();
+  while (beside === null) {
+    const parent = current.getParent();
+    if (parent === null || !parent.isInline()) {
+      return null;
+    }
+    current = parent;
+    beside = before ? current.getPreviousSibling() : current.getNextSibling();
   }
-  return $isAutoLinkNode(node) && node.getIsUnlinked() ? node : null;
+  if ($isElementNode(beside) && beside.isInline()) {
+    beside = before ? beside.getLastDescendant() : beside.getFirstDescendant();
+  }
+  return $isTextNode(beside) ? beside : null;
+}
+
+/**
+ * Moves an end of the selection that only touches a text, without covering
+ * any of it, to the text beside it. Lexical would otherwise link that text's
+ * link too, or bring back a removed automatic link there.
+ */
+function $trimSelection(selection: RangeSelection): void {
+  if (selection.isCollapsed()) {
+    return;
+  }
+  const [start, end] = selection.isBackward()
+    ? [selection.focus, selection.anchor]
+    : [selection.anchor, selection.focus];
+  const first = start.getNode();
+  if ($isTextNode(first) && start.offset === first.getTextContentSize()) {
+    const next = $getTextBeside(first, false);
+    if (next && !end.getNode().is(first)) {
+      start.set(next.getKey(), 0, 'text');
+    }
+  }
+  const last = end.getNode();
+  if ($isTextNode(last) && end.offset === 0) {
+    const previous = $getTextBeside(last, true);
+    if (previous && !start.getNode().is(last)) {
+      end.set(previous.getKey(), previous.getTextContentSize(), 'text');
+    }
+  }
+}
+
+/**
+ * The removed automatic links the selection covers, which the editor shows as
+ * no link. A caret counts as covering the one it is in; a selection that only
+ * touches one at its edge does not.
+ */
+function $getRemovedAutoLinksIn(selection: RangeSelection): AutoLinkNode[] {
+  const found = new Map<string, AutoLinkNode>();
+  // Like Lexical's own link toggle, which splits the text at the edges too.
+  const nodes = selection.isCollapsed() ? selection.getNodes() : selection.extract();
+  for (const node of nodes) {
+    for (const candidate of [node, ...node.getParents()]) {
+      if ($isAutoLinkNode(candidate) && candidate.getIsUnlinked()) {
+        found.set(candidate.getKey(), candidate);
+      }
+    }
+  }
+  return [...found.values()];
 }
 
 /** Whether the `validateUrl` of Lexical's `LinkExtension`, if any, accepts an address. */
@@ -312,18 +370,20 @@ export function useLinkEditor(): LinkEditorState {
       return change((selection) => {
         // An automatic link follows its text, and a removed one stays in the
         // document switched off. Either way a new address needs a real link.
-        const link = $getLinkAt(selection) ?? $getRemovedAutoLinkAt(selection);
-        if ($isAutoLinkNode(link)) {
-          link.replace(
-            $createLinkNode(link.getURL(), {
-              rel: link.getRel(),
-              target: link.getTarget(),
-              title: link.getTitle(),
+        $trimSelection(selection);
+        const link = $getLinkAt(selection);
+        const removed = $getRemovedAutoLinksIn(selection);
+        for (const autoLink of $isAutoLinkNode(link) ? [link, ...removed] : removed) {
+          autoLink.replace(
+            $createLinkNode(autoLink.getURL(), {
+              rel: autoLink.getRel(),
+              target: autoLink.getTarget(),
+              title: autoLink.getTitle(),
             }),
             true
           );
         }
-        const insertsText = link === null && selection.isCollapsed();
+        const insertsText = link === null && removed.length === 0 && selection.isCollapsed();
         if (insertsText) {
           selection.insertText(url);
           selection.anchor.set(
