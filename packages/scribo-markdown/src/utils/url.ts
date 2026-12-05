@@ -64,7 +64,10 @@ export function validateUrl(url: string): boolean {
     return false;
   }
   if (parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:') {
-    return parsedUrl.hostname !== '';
+    // The parser repairs `https:/example.com` and `https:example.com`, but
+    // the text is saved as it was typed, and as an `href` on an https page
+    // those are relative. So the `//` has to be there.
+    return /^https?:\/\//i.test(url) && parsedUrl.hostname !== '';
   }
   return parsedUrl.pathname !== '';
 }
