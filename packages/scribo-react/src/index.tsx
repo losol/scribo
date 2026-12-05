@@ -9,52 +9,22 @@ import {
   type CodeBlocksExtension,
   SET_CODE_LANGUAGE_COMMAND,
 } from '@eventuras/scribo-core/extensions/code';
-import { effect, getPeerDependencyFromEditor } from '@lexical/extension';
-import type { HistoryExtension } from '@lexical/history';
+import { getPeerDependencyFromEditor } from '@lexical/extension';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { $canShowPlaceholderCurry } from '@lexical/text';
-import { type LexicalEditor, mergeRegister } from 'lexical';
-import { type JSX, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import type { LexicalEditor } from 'lexical';
+import { type JSX, type ReactNode, useCallback, useMemo } from 'react';
+import { useEditorValue } from './editor-value';
 
-const HISTORY_EXTENSION_NAME: (typeof HistoryExtension)['name'] = '@lexical/history/History';
-
-/**
- * Calls `onChange` whenever something a toolbar shows may have changed: the
- * document or selection, whether the editor is editable, and whether there is
- * something to undo or redo.
- */
-function subscribe(editor: LexicalEditor, onChange: () => void): () => void {
-  const history = getPeerDependencyFromEditor<typeof HistoryExtension>(
-    editor,
-    HISTORY_EXTENSION_NAME
-  );
-  return mergeRegister(
-    editor.registerUpdateListener(onChange),
-    editor.registerEditableListener(onChange),
-    history
-      ? effect(() => {
-          // Reading the signals subscribes the effect to them.
-          void history.output.canUndo.value;
-          void history.output.canRedo.value;
-          onChange();
-        })
-      : () => {}
-  );
-}
-
-/**
- * Reads a value from the editor and keeps it current. `read` must return a
- * primitive, or the same object while nothing changed, like a selector.
- */
-function useEditorValue<T>(editor: LexicalEditor, read: (editor: LexicalEditor) => T): T {
-  const [value, setValue] = useState(() => read(editor));
-  useEffect(() => {
-    const refresh = () => setValue(read(editor));
-    refresh();
-    return subscribe(editor, refresh);
-  }, [editor, read]);
-  return value;
-}
+export {
+  DEFAULT_LINK_EDITOR_LABELS,
+  LinkEditor,
+  type LinkEditorLabels,
+  type LinkEditorProps,
+  type LinkEditorState,
+  sanitizeLinkUrl,
+  useLinkEditor,
+} from './link';
 
 export interface ToolbarEntry {
   item: ToolbarItem;

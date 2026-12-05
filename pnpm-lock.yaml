@@ -295,6 +295,9 @@ importers:
       '@lexical/history':
         specifier: 0.50.0
         version: 0.50.0(typescript@7.0.2)
+      '@lexical/link':
+        specifier: 0.50.0
+        version: 0.50.0(typescript@7.0.2)
       '@lexical/text':
         specifier: 0.50.0
         version: 0.50.0(typescript@7.0.2)
