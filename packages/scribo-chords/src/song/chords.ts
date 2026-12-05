@@ -268,7 +268,8 @@ export function detectNotation(symbols: Iterable<string>): 'nordic' | 'english' 
   for (const symbol of symbols) {
     if (isAnnotation(symbol)) continue;
     if (/^H/.test(symbol) || /\/H/.test(symbol)) return 'nordic';
-    if (/^Bb/.test(symbol) || /\/Bb/.test(symbol)) sawBFlat = true;
+    // A flat is written `b` or `♭`.
+    if (/^B[b♭]/.test(symbol) || /\/B[b♭]/.test(symbol)) sawBFlat = true;
   }
   return sawBFlat ? 'english' : null;
 }
@@ -371,10 +372,14 @@ type ChordsAndKey = Pick<Song, 'sections'> & { meta?: Pick<SongMeta, 'key'> };
 
 const BARE_B = /^B(?![b#♭♯])|\/B(?![b#♭♯])/;
 
-/** The key of a song as a chord in the notation it was written in, or undefined without one. */
+/**
+ * The key of a song as a chord in the notation it was written in. Undefined
+ * without a key, and for text that is no key: `Hello` has an H and tells
+ * nothing of the notation.
+ */
 function writtenKey(song: ChordsAndKey): string | undefined {
-  const key = song.meta?.key?.trim();
-  return key ? (keyChord(key) ?? key) : undefined;
+  const key = song.meta?.key;
+  return key ? (keyChord(key) ?? undefined) : undefined;
 }
 
 /**

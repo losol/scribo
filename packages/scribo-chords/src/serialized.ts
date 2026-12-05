@@ -140,10 +140,20 @@ function isNode(value: unknown): value is Node {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/**
+ * A stored value as text: a string, a number or a boolean. Anything else,
+ * an object or an array, is no text; turning one into a string could throw.
+ */
+function scalar(value: unknown): string {
+  return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
+    ? String(value)
+    : '';
+}
+
 function plainText(node: Node): string {
-  if (node.type === 'text') return String(node.text ?? '');
+  if (node.type === 'text') return scalar(node.text);
   if (node.type === 'linebreak') return ' ';
-  if (node.type === 'chord') return `[${String(node.symbol ?? '')}]`;
+  if (node.type === 'chord') return `[${scalar(node.symbol)}]`;
   return childrenOf(node).map(plainText).join('');
 }
 
@@ -153,7 +163,7 @@ function lineOf(node: Node): SongLine {
   for (const child of childrenOf(node)) {
     if (child.type === 'chord') {
       if (current.chord !== undefined || current.text !== '') segments.push(current);
-      current = { chord: String(child.symbol ?? ''), text: '' };
+      current = { chord: scalar(child.symbol), text: '' };
     } else {
       current.text += plainText(child);
     }

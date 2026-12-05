@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   bareBPlaces,
   chordSymbols,
+  detectNotation,
   detectSongNotation,
   hasBareB,
   isEmptySong,
@@ -130,5 +131,53 @@ describe('readSong', () => {
       where: ['chords'],
     });
     expect(readSong(parseChordsOverLyrics(''))).toEqual({ empty: true });
+  });
+});
+
+describe('a key that is no key', () => {
+  it('does not tell the notation', () => {
+    expect(detectSongNotation(parseChordPro('{key: Hello}\n[B]words\n'))).toBeNull();
+    expect(bareBPlaces(parseChordPro('{key: Blue}\n[G]words\n'))).toEqual([]);
+    expect(readChordPro('{key: Hello}\n[B]words\n')).toEqual({
+      ambiguous: 'B',
+      where: ['chords'],
+    });
+  });
+
+  it('is kept as it was written', () => {
+    const result = readChordPro('{key: Hello}\n[G]words\n');
+    expect('song' in result && result.song.meta.key).toBe('Hello');
+    expect('song' in result && result.notation).toBeNull();
+  });
+});
+
+describe('flats and sharps written with their own signs', () => {
+  it('tell the notation like b and #', () => {
+    expect(detectNotation(['B♭', 'B'])).toBe('english');
+    expect(detectNotation(['G/B♭'])).toBe('english');
+    const result = readChordPro('{key: B♭}\n[B]words\n');
+    if (!('song' in result)) throw new Error('expected a song');
+    expect(result.notation).toBe('english');
+    expect(result.song.meta.key).toBe('Bb');
+    expect(chordSymbols(result.song)).toEqual(['B']);
+    expect(readChordPro('[B♭7]a [B]b\n')).toMatchObject({ notation: 'english' });
+  });
+});
+
+describe('a song of blank lines', () => {
+  it('is empty', () => {
+    expect(isEmptySong({ sections: [{ kind: 'verse', lines: [[{ text: '' }]] }] })).toBe(true);
+    expect(isEmptySong({ sections: [{ kind: 'verse', lines: [[{ text: '  \t' }]] }] })).toBe(true);
+    expect(
+      isEmptySong({ sections: [{ kind: 'verse', lines: [[{ chord: '', text: ' ' }]] }] })
+    ).toBe(true);
+    expect(
+      isEmptySong({ sections: [{ kind: 'verse', lines: [[{ chord: 'G', text: '' }]] }] })
+    ).toBe(false);
+    expect(readChordPro('{start_of_tab}\n   \n{end_of_tab}\n')).toEqual({ empty: true });
+    expect(readChordPro('{title: Low tide}\n   \n \t \n')).toEqual({ empty: true });
+    expect(
+      readSong({ title: '', meta: {}, sections: [{ kind: 'other', lines: [[{ text: '' }]] }] })
+    ).toEqual({ empty: true });
   });
 });

@@ -68,7 +68,7 @@ if ("song" in result) save(result.song); // result.notation: what it was read in
 else if ("empty" in result) say("Found no song in the text.");
 ```
 
-The result is one of `{ song, notation }`, `{ ambiguous: "B", where }` and `{ empty: true }`, the last for a text without a line of text or chords, such as a file of directives alone. `readSong(song, { notation? })` does the same for a song parsed another way, as with `parseChordsOverLyrics`. The steps are there on their own too: `isEmptySong`, `detectSongNotation` (chords and key), `bareBPlaces`, `hasBareB` (which looks at the key as well as the chords) and `importNotation`.
+The result is one of `{ song, notation }`, `{ ambiguous: "B", where }` and `{ empty: true }`, the last for a text without a line of text or chords, such as a file of directives alone or of blank lines. Text that is no key, such as `{key: Hello}`, tells nothing of the notation and is kept as written. `readSong(song, { notation? })` does the same for a song parsed another way, as with `parseChordsOverLyrics`. The steps are there on their own too: `isEmptySong`, `detectSongNotation` (chords and key), `bareBPlaces`, `hasBareB` (which looks at the key as well as the chords) and `importNotation`.
 
 ## An editor without React
 
@@ -155,7 +155,7 @@ The section words, «Vers» and «Refreng», are kept in one place: on the edito
 
 - `configExtension(ChordsExtension, { sectionLabels: { verse: "Vers", chorus: "Refreng" } })` sets the words the editor starts with.
 - `setSectionLabels(editor, { verse: "Vers" })` changes them at run time, as when the language of the page changes. Nothing is remounted and the document is not touched; headings already written keep their text. `getSectionLabels(editor)` reads them and `getSectionLabelsSignal(editor)` is a signal to subscribe to.
-- In React, `sections` of the labels does the same: `SectionButtons` writes the `sections` it is given, by its `labels` prop or the context, to its editor, and shows the editor's words when it is given none. A new value in `ChordsLabelsContext` therefore reaches the headings of new sections. An app that does not mount `SectionButtons` calls `setSectionLabels` itself.
+- In React, `sections` of the labels does the same: `SectionButtons` writes the `sections` it is given, by its `labels` prop or the context, to its editor, and its buttons always show the editor's words, so they also follow a later `setSectionLabels`. A new value in `ChordsLabelsContext` therefore reaches the headings of new sections. An app that does not mount `SectionButtons` calls `setSectionLabels` itself.
 
 ## A reader and play mode
 

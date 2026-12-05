@@ -80,6 +80,46 @@ describe('reading a stored tree that is damaged', () => {
     expect(song.meta).toEqual({ artist: 'The Gulls', tempo: 96, extra: [['x_note', 'slow']] });
   });
 
+  it('reads only plain values as text and chords', () => {
+    const hostile = { toString: null };
+    const song = songOfSerializedNode(
+      node({
+        type: 'song',
+        children: [
+          { type: 'song-section', kind: 'verse', children: [{ type: 'text', text: hostile }] },
+          {
+            type: 'song-line',
+            children: [
+              { type: 'chord', symbol: hostile },
+              { type: 'text', text: hostile },
+              { type: 'text', text: ['a'] },
+              { type: 'chord', symbol: ['G'] },
+              { type: 'text', text: 7 },
+              { type: 'text', text: true },
+              { type: 'song-line', children: [{ type: 'chord', symbol: hostile }] },
+            ],
+          },
+        ],
+      })
+    );
+    expect(song.sections).toEqual([
+      {
+        kind: 'verse',
+        lines: [
+          [
+            { chord: '', text: '' },
+            { chord: '', text: '7true[]' },
+          ],
+        ],
+      },
+    ]);
+    expect(songOf(state({ root: { children: [{ type: 'song', title: hostile }] } }))).toEqual({
+      title: '',
+      meta: {},
+      sections: [],
+    });
+  });
+
   it('gives no song for a node that is none', () => {
     expect(songOfSerializedNode(node(null))).toEqual({ title: '', meta: {}, sections: [] });
   });

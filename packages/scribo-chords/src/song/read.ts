@@ -37,9 +37,14 @@ export type ReadResult =
       empty: true;
     };
 
-/** Whether a song has no line with text or a chord in it, as a file of directives alone. */
+/**
+ * Whether a song has no line with text or a chord in it, as a file of
+ * directives alone. Blank text is no text: a line of spaces is an empty line.
+ */
 export function isEmptySong(song: Pick<Song, 'sections'>): boolean {
-  return song.sections.every((section) => section.lines.every((line) => line.length === 0));
+  return song.sections.every((section) =>
+    section.lines.every((line) => line.every((segment) => !segment.chord && !segment.text.trim()))
+  );
 }
 
 /**

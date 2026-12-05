@@ -347,6 +347,15 @@ describe('the pieces of a song toolbar', () => {
     expect(buttons()).toEqual(['+ Vers', '+ Refreng', '+ Bro']);
   });
 
+  it('follows words set on the editor, also when it was given labels', async () => {
+    const sections = { verse: 'Verse', chorus: 'Chorus', bridge: 'Bridge', tab: 'Tab' };
+    const { editor } = await mountSong(<SectionButtons labels={{ sections }} />);
+    await act(async () => setSectionLabels(editor, { verse: 'Vers' }));
+    // The button shows the word the heading gets.
+    expect(screen.getByRole('button', { name: '+ Vers' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '+ Verse' })).toBeNull();
+  });
+
   it('follows a change of language without a new editor', async () => {
     const norwegian = { verse: 'Vers', chorus: 'Refreng', bridge: 'Bro', tab: 'Tab' };
     const english = { verse: 'Verse', chorus: 'Chorus', bridge: 'Bridge', tab: 'Tab' };
