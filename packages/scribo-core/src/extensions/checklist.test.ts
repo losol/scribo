@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
-import { $isListItemNode, $isListNode, type ListItemNode } from '@lexical/list';
+import {
+  $createListItemNode,
+  $createListNode,
+  $isListItemNode,
+  $isListNode,
+  type ListItemNode,
+} from '@lexical/list';
 import {
   $createRangeSelection,
+  $createTextNode,
   $getRoot,
   $getSelection,
   $isRangeSelection,
@@ -111,6 +118,17 @@ describe('the checklist entry', () => {
 
     expect(dispatch(editor, TOGGLE_LIST_COMMAND, 'check')).toBe(false);
     expect(blockTypes(editor)).toEqual(['paragraph']);
+  });
+
+  it('leaves an imported checklist alone without the checklist entry', () => {
+    const source = buildEditor(BaseExtension, ChecklistExtension, MarkdownExtension);
+    importMarkdown(source, '- [x] milk');
+    const editor = buildEditor(BaseExtension, ListsExtension);
+    importJSON(editor, exportJSON(source));
+    editor.update(() => $getRoot().selectEnd(), { discrete: true });
+
+    expect(dispatch(editor, TOGGLE_LIST_COMMAND, 'check')).toBe(false);
+    expect(firstList(editor)).toEqual({ type: 'check', checked: [true] });
   });
 
   it('ticks the selected item, and an item by key', () => {
@@ -267,6 +285,78 @@ describe('checklists in Markdown', () => {
 
     expect(firstList(editor).type).toBe('bullet');
     expect(exportMarkdown(editor)).toBe('- see [x] here');
+  });
+
+  /** A bullet list of one item with the text, and the caret at the offset. */
+  function bulletItem(editor: Editor, text: string, offset: number, format?: 'code') {
+    editor.setRootElement(document.createElement('div'));
+    editor.update(
+      () => {
+        const item = $createListItemNode();
+        $getRoot().clear().append($createListNode('bullet').append(item));
+        if (text === '') {
+          item.select();
+          return;
+        }
+        const node = $createTextNode(text);
+        if (format) node.toggleFormat(format);
+        item.append(node);
+        // As in a real editor, the caret carries the format it sits in.
+        node.select(offset, offset).setFormat(node.getFormat());
+      },
+      { discrete: true }
+    );
+  }
+
+  it('keeps a pasted marker as text', async () => {
+    const editor = buildEditor(BaseExtension, ChecklistExtension, MarkdownExtension);
+    bulletItem(editor, '', 0);
+    editor.update(
+      () => {
+        const selection = $getSelection();
+        if ($isRangeSelection(selection)) selection.insertText('[ ] ');
+      },
+      { discrete: true }
+    );
+    await Promise.resolve();
+
+    expect(firstList(editor).type).toBe('bullet');
+    expect(exportMarkdown(editor)).toBe('- [ ] ');
+  });
+
+  it('keeps the marker when only the style of its text changes', async () => {
+    const editor = buildEditor(BaseExtension, ChecklistExtension, MarkdownExtension);
+    bulletItem(editor, '[ ] milk', 4);
+    editor.update(
+      () => {
+        const selection = $getSelection();
+        if ($isRangeSelection(selection)) selection.anchor.getNode().markDirty();
+      },
+      { discrete: true }
+    );
+    await Promise.resolve();
+
+    expect(firstList(editor).type).toBe('bullet');
+    expect(exportMarkdown(editor)).toBe('- [ ] milk');
+  });
+
+  it('keeps a marker whose space is typed further in', async () => {
+    const editor = buildEditor(BaseExtension, ChecklistExtension, MarkdownExtension);
+    bulletItem(editor, '[ ] milk', 8);
+    type(editor, ' ');
+    await Promise.resolve();
+
+    expect(firstList(editor).type).toBe('bullet');
+  });
+
+  it('leaves a marker in inline code alone', async () => {
+    const editor = buildEditor(BaseExtension, ChecklistExtension, MarkdownExtension);
+    bulletItem(editor, '[ ]', 3, 'code');
+    type(editor, ' ');
+    await Promise.resolve();
+
+    expect(firstList(editor).type).toBe('bullet');
+    expect(exportMarkdown(editor)).toBe('- `[ ] `');
   });
 
   it('can undo the typed marker', async () => {

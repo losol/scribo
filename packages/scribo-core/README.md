@@ -73,7 +73,7 @@ An editor without a DOM, for a server or a test, is `buildEditorFromExtensions(e
 
 ## JSON
 
-`exportJSON(editor)` gives the document as Lexical JSON and `importJSON(editor, json)` replaces it, from an object or a string. The two round-trip, also for an editor that never had content: its export has an empty root, and importing that empties the editor.
+`exportJSON(editor)` gives the document as Lexical JSON and `importJSON(editor, json)` replaces it, from an object or a string. The two round-trip, also for an editor that never had content: its export has an empty root, and importing that empties the editor and gives the root the imported format, direction and indent.
 
 `emptyDocument()` is the JSON of a new document, one empty paragraph. Use it as the content of a new note.
 
@@ -109,9 +109,9 @@ Markdown shortcuts while typing are on by default (`shortcuts: false` turns them
 
 `@eventuras/scribo-core/extensions/checklist` gives checklists on Lexical's own check list. `ChecklistExtension` brings the lists entry with it and adds:
 
-- a toolbar item, `check` (icon name `check-list`), which runs `TOGGLE_LIST_COMMAND` with `"check"`;
+- a toolbar item, `check` (icon name `check-list`), which runs `TOGGLE_LIST_COMMAND` with `"check"`. Without the checklist entry that payload does nothing, also on a checklist that came in as JSON;
 - `TOGGLE_CHECKLIST_ITEM_COMMAND`, which ticks or unticks the item with a node key, or the item the selection is in when dispatched with `undefined`. It also works in a read-only editor, where Lexical ignores a click on an item;
-- with `MarkdownExtension`, `- [ ]` and `- [x]` in and out, and the same while typing: `[ ] ` at the start of a paragraph, or after the `- ` that has already made a bullet list. Without the checklist entry that syntax stays a bullet with the brackets as text.
+- with `MarkdownExtension`, `- [ ]` and `- [x]` in and out, and the same while typing: `[ ] ` at the start of a paragraph, or after the `- ` that has already made a bullet list. Only typing the closing space does it: a pasted marker, or one in inline code, stays text. Without the checklist entry that syntax stays a bullet with the brackets as text.
 
 Lexical draws no checkbox. It marks the items with the theme classes `list.checklist`, `list.listitemChecked` and `list.listitemUnchecked`, and toggles on a click in the item's leading edge, so the renderer's stylesheet has to draw the box there.
 

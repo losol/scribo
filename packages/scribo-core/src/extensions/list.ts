@@ -1,3 +1,4 @@
+import { getPeerDependencyFromEditor } from '@lexical/extension';
 import {
   $isListNode,
   INSERT_CHECK_LIST_COMMAND,
@@ -12,13 +13,14 @@ import { $getNearestNodeOfType } from '@lexical/utils';
 import {
   $getSelection,
   $isRangeSelection,
+  type AnyLexicalExtension,
   COMMAND_PRIORITY_EDITOR,
   createCommand,
   defineExtension,
   type LexicalCommand,
 } from 'lexical';
 import { BaseExtension } from '../base';
-import { LISTS_EXTENSION_NAME } from '../names';
+import { CHECKLIST_EXTENSION_NAME, LISTS_EXTENSION_NAME } from '../names';
 import { $getSelectedBlock } from '../selection';
 import { toolbarItem, toolbarItems } from '../toolbar';
 
@@ -83,6 +85,14 @@ export const ListsExtension = defineExtension({
     return editor.registerCommand(
       TOGGLE_LIST_COMMAND,
       (type) => {
+        // Without the checklist entry nothing handles the insert, and a
+        // checklist that came in as JSON must not be removed either.
+        if (
+          type === 'check' &&
+          !getPeerDependencyFromEditor<AnyLexicalExtension>(editor, CHECKLIST_EXTENSION_NAME)
+        ) {
+          return false;
+        }
         if ($getSelectedListType() === type) {
           return editor.dispatchCommand(REMOVE_LIST_COMMAND, undefined);
         }
