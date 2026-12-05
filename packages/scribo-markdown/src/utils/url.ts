@@ -1,4 +1,8 @@
 /**
+ * Based on the Lexical playground's url.ts, copyright (c) Meta Platforms, Inc.
+ * and affiliates, MIT licensed:
+ * https://github.com/facebook/lexical/blob/main/packages/lexical-playground/src/utils/url.ts
+ *
  * Which URLs a link in the editor may have. Both functions fail closed: what
  * they cannot parse, or do not explicitly support, is turned down.
  */
