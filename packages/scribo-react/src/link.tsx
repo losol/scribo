@@ -5,6 +5,7 @@ import {
   $createLinkNode,
   $isAutoLinkNode,
   $isLinkNode,
+  type AutoLinkNode,
   LinkExtension,
   type LinkNode,
   TOGGLE_LINK_COMMAND,
@@ -23,7 +24,6 @@ import {
   type RangeSelection,
 } from 'lexical';
 import {
-  type FormEvent,
   type JSX,
   type KeyboardEvent,
   useCallback,
@@ -119,6 +119,16 @@ function $getLinkAt(selection: RangeSelection): LinkNode | null {
     return parent;
   }
   return $isLink(node) ? node : null;
+}
+
+/** The automatic link at the selection that was removed, which the editor shows as no link. */
+function $getRemovedAutoLinkAt(selection: RangeSelection): AutoLinkNode | null {
+  const node = $getSelectedNode(selection);
+  const parent = node.getParent();
+  if ($isAutoLinkNode(parent)) {
+    return parent.getIsUnlinked() ? parent : null;
+  }
+  return $isAutoLinkNode(node) && node.getIsUnlinked() ? node : null;
 }
 
 /** Whether the `validateUrl` of Lexical's `LinkExtension`, if any, accepts an address. */
@@ -300,9 +310,10 @@ export function useLinkEditor(): LinkEditorState {
         return false;
       }
       return change((selection) => {
-        const link = $getLinkAt(selection);
+        // An automatic link follows its text, and a removed one stays in the
+        // document switched off. Either way a new address needs a real link.
+        const link = $getLinkAt(selection) ?? $getRemovedAutoLinkAt(selection);
         if ($isAutoLinkNode(link)) {
-          // An automatic link follows its text; a changed address needs a real one.
           link.replace(
             $createLinkNode(link.getURL(), {
               rel: link.getRel(),
@@ -423,9 +434,12 @@ export function LinkEditor({
   }
 
   if (editing) {
-    const onSubmit = (event: FormEvent) => {
-      event.preventDefault();
-      setInvalid(!save(draft));
+    const submit = () => {
+      if (!save(draft)) {
+        setInvalid(true);
+        // Also when the save button was used, so the address can be corrected.
+        inputRef.current?.focus();
+      }
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -434,13 +448,14 @@ export function LinkEditor({
         cancel();
       }
     };
+    // Not a form: the editor often sits inside the app's own form, which a
+    // form here could not be nested in and whose submit it must not set off.
     return (
-      <form
+      <div
         className={className}
         data-mode="edit"
+        role="group"
         aria-label={labels.title}
-        noValidate
-        onSubmit={onSubmit}
         onKeyDown={onKeyDown}
       >
         <label className="scribo-link-editor-label" htmlFor={`${id}-url`}>
@@ -463,19 +478,26 @@ export function LinkEditor({
             setDraft(event.target.value);
             setInvalid(false);
           }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+              // Enter in a text field would submit a form around the editor.
+              event.preventDefault();
+              submit();
+            }
+          }}
         />
         {invalid && (
           <p className="scribo-link-editor-error" id={`${id}-error`} role="alert">
             {labels.invalid}
           </p>
         )}
-        <button type="submit" className="scribo-link-editor-save">
+        <button type="button" className="scribo-link-editor-save" onClick={submit}>
           {labels.save}
         </button>
         <button type="button" className="scribo-link-editor-cancel" onClick={cancel}>
           {labels.cancel}
         </button>
-      </form>
+      </div>
     );
   }
 

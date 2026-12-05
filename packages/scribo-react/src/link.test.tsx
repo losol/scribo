@@ -108,11 +108,8 @@ async function type(value: string, name?: string) {
 }
 
 async function submit(name?: string) {
-  // What the browser does for Enter in a form's text field.
   await act(async () => {
-    const form = field(name).form;
-    if (!form) throw new Error('The field is not in a form');
-    fireEvent.submit(form);
+    fireEvent.keyDown(field(name), { key: 'Enter' });
   });
 }
 
@@ -183,7 +180,6 @@ describe('the link editor', () => {
     await setText(editor, 'hello world');
 
     expect(screen.queryByRole('group', { name: 'Link' })).toBeNull();
-    expect(screen.queryByRole('form', { name: 'Link' })).toBeNull();
   });
 
   it('asks for the address when the toolbar item is used, and links on Enter', async () => {
@@ -257,6 +253,52 @@ describe('the link editor', () => {
     await type('https://losvik.example/a');
     await submit();
     expect(exportMarkdown(editor)).toBe('[hello](https://losvik.example/a) world');
+  });
+
+  it('never submits a form the editor is part of', async () => {
+    let submitted = 0;
+    const editor = await mount(
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          submitted += 1;
+        }}
+      >
+        {UI}
+      </form>
+    );
+    await setText(editor, 'hello world');
+    await click('Insert link');
+
+    // Enter in a text field would submit the form around it.
+    await type('javascript:alert(1)');
+    let allowed = true;
+    await act(async () => {
+      allowed = fireEvent.keyDown(field(), { key: 'Enter' });
+    });
+    expect(allowed).toBe(false);
+    await click('Save');
+    expect(screen.getByRole('alert')).toBeTruthy();
+
+    await type('https://example.com');
+    await click('Save');
+    expect(exportMarkdown(editor)).toBe('[hello](https://example.com) world');
+    expect(submitted).toBe(0);
+  });
+
+  it('puts the focus back in the field when the save button refuses the address', async () => {
+    const editor = await mount(UI);
+    await setText(editor, 'hello world');
+    await click('Insert link');
+    await type('javascript:alert(1)');
+
+    await act(async () => {
+      screen.getByRole('button', { name: 'Save' }).focus();
+    });
+    await click('Save');
+
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(document.activeElement).toBe(field());
   });
 
   it('cancels on Escape and with the cancel button, changing nothing', async () => {
@@ -390,7 +432,7 @@ describe('the link editor', () => {
     expect(screen.getByRole('button', { name: 'Fjern lenke' })).toBeTruthy();
 
     await click('Endre lenke');
-    expect(screen.getByRole('form', { name: 'Lenke' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Lenke' }).getAttribute('data-mode')).toBe('edit');
     expect(screen.getByRole('button', { name: 'Lagre' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
     await type('javascript:alert(1)', 'Adresse');
@@ -459,6 +501,25 @@ describe('the link editor with automatic links', () => {
     expect(editor.getRootElement()?.querySelector('a')).toBeNull();
     // What is left is no link, so there is nothing to remove a second time.
     expect(screen.queryByRole('group', { name: 'Link' })).toBeNull();
+  });
+
+  it('links the text of a removed automatic link again', async () => {
+    const editor = await mount(UI, AUTO);
+    await setAutoLinked(editor);
+    await click('Remove link');
+    expect(editor.getRootElement()?.querySelector('a')).toBeNull();
+
+    await click('Insert link');
+    expect(field().value).toBe('');
+    await type('https://losvik.example/a');
+    await submit();
+
+    expect(linkTypes(editor)).toEqual(['link']);
+    expect(editor.getRootElement()?.querySelector('a')?.getAttribute('href')).toBe(
+      'https://losvik.example/a'
+    );
+    expect(exportMarkdown(editor)).toBe('see [https://example.com](https://losvik.example/a) now');
+    expect(screen.getByRole('link', { name: 'Open link: https://losvik.example/a' })).toBeTruthy();
   });
 
   it('leaves an automatic link alone when its new address is refused', async () => {
