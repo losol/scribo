@@ -118,19 +118,50 @@ export function transposeChord(
 const FLAT_MAJOR = new Set([5, 10, 3, 8, 1, 6]); // F Bb Eb Ab Db Gb
 const FLAT_MINOR = new Set([2, 7, 0, 5, 10, 3]); // Dm Gm Cm Fm Bbm Ebm
 
-/** A key as a chord symbol: `G-dur`, as a major key may be written in Norwegian, is `G`. */
-const keyChord = (key: string): string => key.trim().replace(/-dur$/i, '');
+// A root, then `m` or nothing, then `-dur` or `-moll` or nothing.
+const KEY = /^([A-H][#b♯♭]?)(m?)(?:-(dur|moll))?$/;
 
-function keyInfo(key: string): { pitch: number; minor: boolean } | null {
-  const chord = parseChord(keyChord(key), 'english');
-  if (!chord) return null;
-  return {
-    pitch: chord.root,
-    minor: /^m(?!aj)/.test(chord.quality) || /^min/.test(chord.quality),
-  };
+/**
+ * A key as the chord it names, in the notation it was written in: `G` is
+ * `G`, `G-dur`, as a major key may be written in Norwegian, is `G` too, and
+ * `A-moll` is `Am`. Null when the text is no key.
+ *
+ * A key is a root and whether it is major or minor, and nothing more: `Bm7`
+ * and `G/B` are chords and no keys.
+ */
+export function keyChord(key: string): string | null {
+  const match = KEY.exec(key.trim().replace(/-(dur|moll)$/i, (suffix) => suffix.toLowerCase()));
+  if (!match) return null;
+  const [, root = '', minor = '', mode] = match;
+  // `Am-dur` names no key.
+  if (minor && mode === 'dur') return null;
+  return root + (minor || mode === 'moll' ? 'm' : '');
 }
 
-/** Whether the text names a key, such as `G`, `Am` or `Bb`. */
+/**
+ * A key typed in `notation`, as it is stored: in English names, like the
+ * chords, and without `-dur` or `-moll`. A typed `H` is stored as `B`, and a
+ * `B` typed in Nordic notation as `Bb`. Null when the text is no key.
+ *
+ * {@link shownKey} is the other way: a stored key as it is shown.
+ */
+export function toStoredKey(typed: string, notation: Notation): string | null {
+  const chord = keyChord(typed);
+  return chord === null ? null : toStoredChord(chord, notation);
+}
+
+function keyInfo(key: string): { chord: string; pitch: number; minor: boolean } | null {
+  const symbol = keyChord(key);
+  const chord = symbol === null ? null : parseChord(symbol, 'english');
+  if (!symbol || !chord) return null;
+  return { chord: symbol, pitch: chord.root, minor: chord.quality === 'm' };
+}
+
+/**
+ * Whether the text names a key: a root, major or minor, such as `G`, `Am`,
+ * `Bb` or `G-dur`. A chord that is more than that, such as `Bm7` or `G/B`,
+ * is no key.
+ */
 export const isKey = (key: string): boolean => keyInfo(key) !== null;
 
 /** All chord symbols of a song, in order, annotations included. */
@@ -244,8 +275,9 @@ export function detectNotation(symbols: Iterable<string>): 'nordic' | 'english' 
 
 /** Moves a key by `semitones`, spelled for the key it becomes. */
 export function transposeKey(key: string, semitones: number): string {
-  if (!keyInfo(key)) return key;
-  return transposeChord(keyChord(key), semitones, {
+  const info = keyInfo(key);
+  if (!info) return key;
+  return transposeChord(info.chord, semitones, {
     preferFlats: preferFlatsFor(key, semitones),
   });
 }
@@ -296,10 +328,11 @@ export function viewSong(song: Song, view: ViewSettings): Song {
 
 /** A stored key as it is shown under view settings. Text that is no key comes back unchanged. */
 export function shownKey(key: string, view: ViewSettings): string {
-  if (!keyInfo(key)) return key;
+  const info = keyInfo(key);
+  if (!info) return key;
   const shift = view.transpose - view.capo;
   const preferFlats = preferFlatsFor(key, shift);
-  return shownChord(keyChord(key), { ...view, preferFlats });
+  return shownChord(info.chord, { ...view, preferFlats });
 }
 
 export interface DiatonicChord {
@@ -349,6 +382,7 @@ export function importNotation(song: Song, notation: Notation): Song {
     isAnnotation(chord) ? chord : (toStoredChord(chord, notation) ?? chord)
   );
   // `B-dur` is the key of B: read as the chord it names, like the chords.
-  const key = fixed.meta.key ? toStoredChord(keyChord(fixed.meta.key), notation) : null;
+  // Text that is no key is kept as it is.
+  const key = fixed.meta.key ? toStoredKey(fixed.meta.key, notation) : null;
   return key ? { ...fixed, meta: { ...fixed.meta, key } } : fixed;
 }

@@ -6,6 +6,7 @@ import {
   hasBareB,
   importNotation,
   isKey,
+  keyChord,
   parseChord,
   parseChordPro,
   preferFlatsFor,
@@ -13,6 +14,7 @@ import {
   shownKey,
   storedChordFromShown,
   toStoredChord,
+  toStoredKey,
   transposeChord,
   transposeKey,
   transposeSong,
@@ -277,5 +279,111 @@ describe('importing a key written with -dur', () => {
     expect(stored.sections[0]?.lines[0]?.map((segment) => segment.chord)).toEqual(['Bb', 'B7']);
     expect(importNotation(parseChordPro('{key: H-dur}\n'), 'mixed').meta.key).toBe('B');
     expect(importNotation(parseChordPro('{key: G-dur}\n'), 'english').meta.key).toBe('G');
+  });
+});
+
+describe('what a key is', () => {
+  it('is a root, major or minor', () => {
+    for (const key of ['G', 'Am', 'Bb', 'F#m', 'H', 'Hm', 'Ebm', 'C♯', 'B♭m']) {
+      expect(isKey(key), key).toBe(true);
+    }
+    for (const key of ['G-dur', 'A-moll', 'Am-moll', 'Eb-Dur', 'F#-moll', ' G ']) {
+      expect(isKey(key), key).toBe(true);
+    }
+  });
+
+  it('is not any chord', () => {
+    for (const text of [
+      'Bm7',
+      'G/B',
+      'G7',
+      'Gmaj7',
+      'Gsus4',
+      'Gdim',
+      'Am-dur',
+      'G-',
+      'G-durr',
+      'Gm m',
+      'g',
+      '*Slowly',
+      '',
+      'Key',
+    ]) {
+      expect(isKey(text), text).toBe(false);
+    }
+  });
+
+  it('leaves text that is no key alone', () => {
+    const view = { transpose: 2, capo: 0, notation: 'mixed' as const };
+    expect(transposeKey('Bm7', 2)).toBe('Bm7');
+    expect(shownKey('G/B', view)).toBe('G/B');
+    expect(diatonicChords('G7')).toEqual([]);
+    // Without a key the chords decide the spelling.
+    expect(preferFlatsFor('Dm7')).toBe(false);
+  });
+});
+
+describe('keyChord', () => {
+  it('is the key as the chord it names', () => {
+    expect(keyChord('G')).toBe('G');
+    expect(keyChord('G-dur')).toBe('G');
+    expect(keyChord(' B-dur ')).toBe('B');
+    expect(keyChord('A-moll')).toBe('Am');
+    expect(keyChord('Am-moll')).toBe('Am');
+    expect(keyChord('H-moll')).toBe('Hm');
+    expect(keyChord('F#m')).toBe('F#m');
+  });
+
+  it('is null for text that is no key', () => {
+    expect(keyChord('Bm7')).toBeNull();
+    expect(keyChord('Am-dur')).toBeNull();
+    expect(keyChord('')).toBeNull();
+  });
+});
+
+describe('toStoredKey', () => {
+  it('stores a typed key in English names, like a chord', () => {
+    expect(toStoredKey('H', 'nordic')).toBe('B');
+    expect(toStoredKey('Hm', 'mixed')).toBe('Bm');
+    expect(toStoredKey('B', 'nordic')).toBe('Bb');
+    expect(toStoredKey('B', 'mixed')).toBe('Bb');
+    expect(toStoredKey('B', 'english')).toBe('B');
+    expect(toStoredKey('B-dur', 'nordic')).toBe('Bb');
+    expect(toStoredKey('H-moll', 'nordic')).toBe('Bm');
+    expect(toStoredKey('A-moll', 'english')).toBe('Am');
+    expect(toStoredKey(' F#m ', 'mixed')).toBe('F#m');
+  });
+
+  it('is null for text that is no key', () => {
+    expect(toStoredKey('Bm7', 'nordic')).toBeNull();
+    expect(toStoredKey('G/H', 'nordic')).toBeNull();
+    expect(toStoredKey('', 'english')).toBeNull();
+  });
+
+  it('is undone by shownKey', () => {
+    const view = { transpose: 0, capo: 0, notation: 'nordic' as const };
+    for (const typed of ['H', 'Hm', 'B', 'Bm', 'G', 'F#m']) {
+      expect(shownKey(toStoredKey(typed, 'nordic') ?? '', view)).toBe(typed);
+    }
+  });
+
+  it('keeps a song keyed H and its B chord apart through an export and an import', () => {
+    const key = toStoredKey('H', 'nordic') ?? '';
+    const song = { ...parseChordPro('[B]one [E]two\n'), meta: { key } };
+    expect(key).toBe('B');
+    // Stored and exported in English names: nothing in it reads as Nordic.
+    expect(detectNotation([...chordSymbols(song), key])).toBeNull();
+    expect(importNotation(song, 'english')).toEqual(song);
+  });
+});
+
+describe('importing a key', () => {
+  it('reads a minor key written with -moll', () => {
+    expect(importNotation(parseChordPro('{key: H-moll}\n'), 'nordic').meta.key).toBe('Bm');
+    expect(importNotation(parseChordPro('{key: B-moll}\n'), 'nordic').meta.key).toBe('Bbm');
+  });
+
+  it('keeps text that is no key as it is', () => {
+    expect(importNotation(parseChordPro('{key: Hm7}\n'), 'nordic').meta.key).toBe('Hm7');
   });
 });

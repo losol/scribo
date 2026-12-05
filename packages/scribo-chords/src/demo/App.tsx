@@ -27,6 +27,7 @@ import {
   type Song,
   type SongMeta,
   shownKey,
+  toStoredKey,
   type ViewSettings,
 } from '@eventuras/scribo-chords/song';
 import { BaseExtension, ToolbarExtension } from '@eventuras/scribo-core';
@@ -133,6 +134,16 @@ export function App(): JSX.Element {
   const song = stored.song;
   const meta: SongMeta = song?.meta ?? {};
   const shown = useMemo(() => (meta.key ? shownKey(meta.key, view) : '—'), [meta.key, view]);
+
+  // The key is stored in English names, like the chords, and is typed and
+  // shown in the notation of the view: with H and B, a typed `H` is stored
+  // as `B`. `typedKey` is what is being typed, until the field is left.
+  const [typedKey, setTypedKey] = useState<string | null>(null);
+  const storedKeyShown = meta.key
+    ? shownKey(meta.key, { transpose: 0, capo: 0, notation: view.notation })
+    : '';
+  const keyIsValid =
+    typedKey === null || typedKey.trim() === '' || toStoredKey(typedKey, view.notation) !== null;
 
   /** Changes the title or the facts of the song, which are stored on its node. */
   const editSong = (change: (title: string, meta: SongMeta) => [string, SongMeta]) => {
@@ -272,16 +283,23 @@ export function App(): JSX.Element {
               <span>Key</span>
               <input
                 aria-label="Key"
-                value={meta.key ?? ''}
+                aria-invalid={!keyIsValid}
+                value={typedKey ?? storedKeyShown}
                 placeholder="G"
                 size={5}
-                onChange={(event) =>
+                onChange={(event) => {
+                  const typed = event.target.value;
+                  setTypedKey(typed);
+                  // While the text is no key, as halfway through typing one,
+                  // the stored key is left as it is.
+                  const key = typed.trim() === '' ? '' : toStoredKey(typed, view.notation);
+                  if (key === null) return;
                   editSong((title, current) => {
                     const { key: _key, ...rest } = current;
-                    const key = event.target.value.trim();
                     return [title, key ? { ...rest, key } : rest];
-                  })
-                }
+                  });
+                }}
+                onBlur={() => setTypedKey(null)}
               />
             </label>
             <ViewControls view={view} onChange={setView} />
