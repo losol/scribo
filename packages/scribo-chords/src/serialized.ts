@@ -5,7 +5,7 @@ import type {
   SerializedTextNode,
 } from 'lexical';
 import type { SerializedChordNode, SerializedSongNode, SerializedSongSectionNode } from './nodes';
-import type { Segment, Song, SongLine, SongSection } from './song';
+import type { SectionKind, Segment, Song, SongLine, SongMeta, SongSection } from './song';
 
 /**
  * A song and the form the song nodes are stored in, the JSON of Lexical's
@@ -126,17 +126,31 @@ export function stateOfSong(song: Song): SerializedEditorState {
   };
 }
 
+/**
+ * The blocks of a stored node that can be read. A stored document is JSON
+ * from outside: it may be damaged or edited by hand, so nothing about its
+ * shape is taken on trust. What is no node is passed over.
+ */
+function childrenOf(node: unknown): Node[] {
+  const children = isNode(node) ? node.children : undefined;
+  return Array.isArray(children) ? children.filter(isNode) : [];
+}
+
+function isNode(value: unknown): value is Node {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function plainText(node: Node): string {
   if (node.type === 'text') return String(node.text ?? '');
   if (node.type === 'linebreak') return ' ';
   if (node.type === 'chord') return `[${String(node.symbol ?? '')}]`;
-  return (node.children ?? []).map(plainText).join('');
+  return childrenOf(node).map(plainText).join('');
 }
 
 function lineOf(node: Node): SongLine {
   const segments: Segment[] = [];
   let current: Segment = { text: '' };
-  for (const child of node.children ?? []) {
+  for (const child of childrenOf(node)) {
     if (child.type === 'chord') {
       if (current.chord !== undefined || current.text !== '') segments.push(current);
       current = { chord: String(child.symbol ?? ''), text: '' };
@@ -148,19 +162,57 @@ function lineOf(node: Node): SongLine {
   return segments;
 }
 
+const KINDS: ReadonlySet<unknown> = new Set<SectionKind>([
+  'verse',
+  'chorus',
+  'bridge',
+  'tab',
+  'other',
+]);
+
+/** The facts of a stored song that have the type they should; the rest is dropped. */
+function metaOf(value: unknown): SongMeta {
+  const meta: SongMeta = {};
+  if (!isNode(value)) return meta;
+  for (const name of ['artist', 'subtitle', 'key', 'time'] as const) {
+    const fact = value[name];
+    if (typeof fact === 'string') meta[name] = fact;
+  }
+  for (const name of ['capo', 'tempo'] as const) {
+    const fact = value[name];
+    if (typeof fact === 'number' && Number.isFinite(fact)) meta[name] = fact;
+  }
+  if (Array.isArray(value.extra)) {
+    meta.extra = value.extra
+      .filter(
+        (pair): pair is [string, string] =>
+          Array.isArray(pair) &&
+          pair.length === 2 &&
+          typeof pair[0] === 'string' &&
+          typeof pair[1] === 'string'
+      )
+      .map(([name, text]): [string, string] => [name, text]);
+  }
+  return meta;
+}
+
 /**
  * The song of a serialized song node. The flat section and line blocks are
  * grouped into sections; text formats are dropped and blocks of other types
  * are ignored.
+ *
+ * It never throws: of a damaged node it reads what it can. A block that is
+ * no node is passed over, a fact of the wrong type is dropped and a section
+ * of an unknown kind is `other`.
  */
 export function songOfSerializedNode(node: SerializedLexicalNode): Song {
-  const song = node as Node;
+  const song: Node | null = isNode(node) ? node : null;
   const sections: SongSection[] = [];
   let current: SongSection | null = null;
-  for (const child of song.children ?? []) {
+  for (const child of childrenOf(song)) {
     if (child.type === 'song-section') {
       const label = plainText(child).trim();
-      const kind = (child.kind as SongSection['kind'] | undefined) ?? 'other';
+      const kind = KINDS.has(child.kind) ? (child.kind as SectionKind) : 'other';
       current = { kind, lines: [], ...(label ? { label } : {}) };
       sections.push(current);
     } else if (child.type === 'song-line') {
@@ -172,24 +224,32 @@ export function songOfSerializedNode(node: SerializedLexicalNode): Song {
     }
   }
   return {
-    title: typeof song.title === 'string' ? song.title : '',
-    meta: { ...((song.meta as Song['meta'] | undefined) ?? {}) },
+    title: typeof song?.title === 'string' ? song.title : '',
+    meta: metaOf(song?.meta),
     sections,
   };
 }
 
 function songNodes(node: Node, found: Node[]): Node[] {
   if (node.type === 'song') found.push(node);
-  else for (const child of node.children ?? []) songNodes(child, found);
+  else for (const child of childrenOf(node)) songNodes(child, found);
   return found;
 }
 
-/** Every song in a serialized editor state, in document order. */
+/**
+ * Every song in a serialized editor state, in document order. Empty for a
+ * state that cannot be read: one that is no object, or has no root.
+ */
 export function songsOf(state: SerializedEditorState): Song[] {
-  return songNodes(state.root as Node, []).map(songOfSerializedNode);
+  const root: unknown = isNode(state) ? state.root : null;
+  return isNode(root) ? songNodes(root, []).map(songOfSerializedNode) : [];
 }
 
-/** The first song in a serialized editor state, or null when it has none. */
+/**
+ * The first song in a serialized editor state, or null when it has none. It
+ * never throws: a state that is damaged, or is no editor state at all, has
+ * no song.
+ */
 export function songOf(state: SerializedEditorState): Song | null {
   return songsOf(state)[0] ?? null;
 }
