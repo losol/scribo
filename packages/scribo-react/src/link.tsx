@@ -79,8 +79,8 @@ export function sanitizeLinkUrl(input: string): string | null {
   }
   const scheme = SCHEME.exec(value);
   if (scheme) {
-    const name = scheme[1].toLowerCase();
-    const rest = scheme[2];
+    const name = (scheme[1] ?? '').toLowerCase();
+    const rest = scheme[2] ?? '';
     if (WEB_SCHEMES.has(name)) {
       return rest.startsWith('//') ? webUrl(value) : null;
     }
@@ -305,8 +305,8 @@ export function useLinkEditor(): LinkEditorState {
         const saved = editor.dispatchCommand(TOGGLE_LINK_COMMAND, url);
         if (insertsText) {
           const inserted = $getSelection();
-          if (!saved) {
-            inserted?.removeText();
+          if ($isRangeSelection(inserted) && !saved) {
+            inserted.removeText();
           } else if ($isRangeSelection(inserted)) {
             // Leave the caret after the new link, ready to write on.
             inserted.anchor.set(inserted.focus.key, inserted.focus.offset, inserted.focus.type);
