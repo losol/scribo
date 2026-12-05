@@ -1,9 +1,11 @@
 import { $getSelectedNode } from '@eventuras/scribo-core';
 import { TOGGLE_SELECTION_LINK_COMMAND } from '@eventuras/scribo-core/extensions/link';
+import { getPeerDependencyFromEditor } from '@lexical/extension';
 import {
   $createLinkNode,
   $isAutoLinkNode,
   $isLinkNode,
+  LinkExtension,
   type LinkNode,
   TOGGLE_LINK_COMMAND,
 } from '@lexical/link';
@@ -16,6 +18,7 @@ import {
   COMMAND_PRIORITY_LOW,
   FOCUS_COMMAND,
   type LexicalEditor,
+  type LexicalNode,
   mergeRegister,
   type RangeSelection,
 } from 'lexical';
@@ -40,7 +43,8 @@ const EMAIL = /^[^\s@/:?#]+@[^\s@/:?#]+\.[^\s@/:?#]+$/;
 function hasWhitespaceOrControl(value: string): boolean {
   for (const character of value) {
     const code = character.codePointAt(0) ?? 0;
-    if (code <= 0x20 || code === 0x7f || /\s/.test(character)) {
+    // C0 controls and the space, DEL and the C1 controls, then other whitespace.
+    if (code <= 0x20 || (code >= 0x7f && code <= 0x9f) || /\s/.test(character)) {
       return true;
     }
   }
@@ -103,13 +107,27 @@ export function sanitizeLinkUrl(input: string): string | null {
   return hostname && (hostname.includes('.') || hostname === 'localhost') ? url : null;
 }
 
+/** An automatic link that was removed stays in the document, switched off: that is no link. */
+function $isLink(node: LexicalNode | null): node is LinkNode {
+  return $isLinkNode(node) && !($isAutoLinkNode(node) && node.getIsUnlinked());
+}
+
 function $getLinkAt(selection: RangeSelection): LinkNode | null {
   const node = $getSelectedNode(selection);
   const parent = node.getParent();
-  if ($isLinkNode(parent)) {
+  if ($isLink(parent)) {
     return parent;
   }
-  return $isLinkNode(node) ? node : null;
+  return $isLink(node) ? node : null;
+}
+
+/** Whether the `validateUrl` of Lexical's `LinkExtension`, if any, accepts an address. */
+function isAccepted(editor: LexicalEditor, url: string): boolean {
+  const validateUrl = getPeerDependencyFromEditor<typeof LinkExtension>(
+    editor,
+    LinkExtension.name
+  )?.output.validateUrl.peek();
+  return validateUrl === undefined || validateUrl(url);
 }
 
 function $readLinkUrl(): string | null {
@@ -277,7 +295,8 @@ export function useLinkEditor(): LinkEditorState {
   const save = useCallback(
     (input: string): boolean => {
       const url = sanitizeLinkUrl(input);
-      if (url === null) {
+      // Asked before the document is touched, so a refusal leaves nothing behind.
+      if (url === null || !isAccepted(editor, url)) {
         return false;
       }
       return change((selection) => {

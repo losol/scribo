@@ -3,7 +3,7 @@
 import { BaseExtension, ToolbarExtension } from '@eventuras/scribo-core';
 import { LinksExtension } from '@eventuras/scribo-core/extensions/link';
 import { exportMarkdown, importMarkdown, MarkdownExtension } from '@eventuras/scribo-core/markdown';
-import { LinkExtension } from '@lexical/link';
+import { AutoLinkExtension, autoLinkUrlMatcher, LinkExtension } from '@lexical/link';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
 import { LexicalExtensionComposer } from '@lexical/react/LexicalExtensionComposer';
@@ -168,6 +168,9 @@ describe('sanitizeLinkUrl', () => {
     '?query',
     '\\\\example.com',
     'https://exa mple.com',
+    'https://example.com/\u0085',
+    'https://example.com/\u0080x',
+    'https://example.com/\u009f',
     'word',
   ])('rejects %j', (input) => {
     expect(sanitizeLinkUrl(input)).toBeNull();
@@ -419,5 +422,64 @@ describe('the link editor', () => {
     await click('good');
     expect(exportMarkdown(editor)).toBe('[hello](tel:+4712345678) world');
     expect(document.querySelector('output')?.textContent).toContain('tel:+4712345678');
+  });
+});
+
+describe('the link editor with automatic links', () => {
+  const AUTO = [...LINKS, configExtension(AutoLinkExtension, { matchers: [autoLinkUrlMatcher] })];
+
+  /** One paragraph where typing made the address a link, with the caret inside it. */
+  async function setAutoLinked(editor: LexicalEditor) {
+    await setText(editor, 'see https://example.com now');
+    await update(editor, () => {
+      const text = $getRoot()
+        .getAllTextNodes()
+        .find((node) => node.getParent()?.getType() === 'autolink');
+      if (!text) throw new Error('The document has no automatic link');
+      text.select(3, 3);
+    });
+  }
+
+  function linkTypes(editor: LexicalEditor): string[] {
+    return editor.getEditorState().read(() =>
+      $getRoot()
+        .getAllTextNodes()
+        .map((node) => node.getParentOrThrow().getType())
+        .filter((type) => type !== 'paragraph')
+    );
+  }
+
+  it('shows an automatic link, and is gone once it is removed', async () => {
+    const editor = await mount(UI, AUTO);
+    await setAutoLinked(editor);
+    expect(screen.getByRole('link', { name: 'Open link: https://example.com' })).toBeTruthy();
+
+    await click('Remove link');
+
+    expect(editor.getRootElement()?.querySelector('a')).toBeNull();
+    // What is left is no link, so there is nothing to remove a second time.
+    expect(screen.queryByRole('group', { name: 'Link' })).toBeNull();
+  });
+
+  it('leaves an automatic link alone when its new address is refused', async () => {
+    const editor = await mount(UI, [
+      ...AUTO,
+      configExtension(LinkExtension, {
+        validateUrl: (url: string) => url.startsWith('https://example.com'),
+      }),
+    ]);
+    await setAutoLinked(editor);
+    await click('Edit link');
+
+    await type('https://elsewhere.example');
+    await submit();
+
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(linkTypes(editor)).toEqual(['autolink']);
+
+    await type('https://example.com/page');
+    await submit();
+    expect(linkTypes(editor)).toEqual(['link']);
+    expect(exportMarkdown(editor)).toBe('see [https://example.com](https://example.com/page) now');
   });
 });
