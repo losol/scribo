@@ -65,11 +65,17 @@ Contributions are merged in the order the extensions are built, which is the ord
 
 | Entry                                 | Holds                                                                                                                                        |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@eventuras/scribo-core`              | The contract, `BaseExtension` (paragraphs, bold, italic, strikethrough, inline code, undo), `ToolbarExtension`, `exportJSON` / `importJSON`. |
+| `@eventuras/scribo-core`              | The contract, `BaseExtension` (paragraphs, bold, italic, strikethrough, inline code, undo), `ToolbarExtension`, `exportJSON` / `importJSON`, `emptyDocument`. |
 | `@eventuras/scribo-core/markdown`     | `MarkdownExtension`, `importMarkdown` / `exportMarkdown` and their `$` forms.                                                                |
 | `@eventuras/scribo-core/extensions/*` | Opt-in entries over Lexical's own packages: `heading`, `quote`, `list`, `link`, `code`. Each adds its command and toolbar items.             |
 
 An editor without a DOM, for a server or a test, is `buildEditorFromExtensions(extension)`.
+
+## JSON
+
+`exportJSON(editor)` gives the document as Lexical JSON and `importJSON(editor, json)` replaces it, from an object or a string. The two round-trip, also for an editor that never had content: its export has an empty root, and importing that empties the editor.
+
+`emptyDocument()` is the JSON of a new document, one empty paragraph. Use it as the content of a new note.
 
 ## Toolbar
 

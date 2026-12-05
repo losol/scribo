@@ -10,7 +10,7 @@ export {
   UNDO_ITEM,
 } from './base';
 export * from './contract';
-export { exportJSON, importJSON } from './json';
+export { emptyDocument, exportJSON, importJSON } from './json';
 export {
   BASE_EXTENSION_NAME,
   CODE_BLOCKS_EXTENSION_NAME,
