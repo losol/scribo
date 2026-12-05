@@ -371,6 +371,61 @@ describe('the link editor', () => {
     expect(exportMarkdown(editor)).toBe('see [the site](https://example.com) now');
   });
 
+  /** Selects the text before the first link, ending where the link's text begins. */
+  async function selectUpToLink(editor: LexicalEditor) {
+    await update(editor, () => {
+      const texts = $getRoot().getAllTextNodes();
+      const first = texts[0];
+      const linked = texts.find((node) => node.getParent()?.getType() === 'link');
+      if (!first || !linked || first === linked) throw new Error('Unexpected document');
+      const selection = first.select(0, 0);
+      selection.focus.set(linked.getKey(), 0, 'text');
+    });
+  }
+
+  function hrefs(editor: LexicalEditor): Array<[string | null, string | null]> {
+    return [...(editor.getRootElement()?.querySelectorAll('a') ?? [])].map((anchor) => [
+      anchor.textContent,
+      anchor.getAttribute('href'),
+    ]);
+  }
+
+  it('does not take the address of a link the selection only touches', async () => {
+    const editor = await mount(UI);
+    await setLinked(editor, 'see [the site](https://example.com) now');
+    await selectUpToLink(editor);
+
+    expect(screen.queryByRole('group', { name: 'Link' })).toBeNull();
+
+    await click('Insert link');
+    expect(field().value).toBe('');
+    await type('https://losvik.example/a');
+    await submit();
+
+    expect(hrefs(editor)).toEqual([
+      ['see ', 'https://losvik.example/a'],
+      ['the site', 'https://example.com'],
+    ]);
+  });
+
+  it('does not remove a link the selection only touches', async () => {
+    const Custom = () => {
+      const link = useLinkEditor();
+      return (
+        <button type="button" onClick={link.remove}>
+          remove
+        </button>
+      );
+    };
+    const editor = await mount(<Custom />);
+    await setLinked(editor, 'see [the site](https://example.com) now');
+    await selectUpToLink(editor);
+
+    await click('remove');
+
+    expect(hrefs(editor)).toEqual([['the site', 'https://example.com']]);
+  });
+
   it('never makes a stored unsafe address clickable', async () => {
     const editor = await mount(UI);
     await setLinked(editor, 'see [the site](javascript:alert(1)) now');

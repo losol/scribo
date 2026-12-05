@@ -115,8 +115,15 @@ function $isLink(node: LexicalNode | null): node is LinkNode {
   return $isLinkNode(node) && !($isAutoLinkNode(node) && node.getIsUnlinked());
 }
 
+/**
+ * The link the selection is in. It looks at a trimmed copy, see
+ * {@link $trimSelection}, so what is shown agrees with what saving and
+ * removing act on, and the editor's own selection is left as it is.
+ */
 function $getLinkAt(selection: RangeSelection): LinkNode | null {
-  const node = $getSelectedNode(selection);
+  const trimmed = selection.clone();
+  $trimSelection(trimmed);
+  const node = $getSelectedNode(trimmed);
   const parent = node.getParent();
   if ($isLink(parent)) {
     return parent;
@@ -409,7 +416,10 @@ export function useLinkEditor(): LinkEditorState {
   );
 
   const remove = useCallback(() => {
-    change(() => editor.dispatchCommand(TOGGLE_LINK_COMMAND, null));
+    change((selection) => {
+      $trimSelection(selection);
+      return editor.dispatchCommand(TOGGLE_LINK_COMMAND, null);
+    });
   }, [editor, change]);
 
   return {
