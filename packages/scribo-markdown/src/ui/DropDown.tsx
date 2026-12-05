@@ -9,16 +9,31 @@
 import { isDOMNode } from 'lexical';
 import type { JSX } from 'react';
 import * as React from 'react';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-type DropDownContextType = {
-  registerItem: (ref: React.RefObject<HTMLButtonElement>) => void;
-};
+/**
+ * A menu button: a button that opens a menu of items, after the WAI-ARIA
+ * pattern of that name.
+ *
+ * - The button opens the menu on click, Enter, Space, Arrow Down (focus on
+ *   the first item) and Arrow Up (focus on the last).
+ * - In the menu, Arrow Down and Arrow Up move between the items and wrap
+ *   around, and Home and End go to the first and the last.
+ * - Escape and Tab close the menu and give the button focus back. So does
+ *   choosing an item, unless the item moved focus somewhere itself, as the
+ *   toolbar's items do when they hand it to the editor.
+ */
 
-const DropDownContext = React.createContext<DropDownContextType | null>(null);
+const DropDownContext = React.createContext<boolean>(false);
 
 const dropDownPadding = 4;
+
+const ITEM_SELECTOR = '[role="menuitem"]';
+
+function menuItems(menu: HTMLElement | null): HTMLElement[] {
+  return menu ? [...menu.querySelectorAll<HTMLElement>(ITEM_SELECTOR)] : [];
+}
 
 export function DropDownItem({
   children,
@@ -33,30 +48,21 @@ export function DropDownItem({
   title?: string;
   disabled?: boolean;
 }>) {
-  const ref = useRef<HTMLButtonElement>(null);
-
-  const dropDownContext = React.useContext(DropDownContext);
-
-  if (dropDownContext === null) {
+  if (!React.useContext(DropDownContext)) {
     throw new Error('DropDownItem must be used within a DropDown');
   }
-
-  const { registerItem } = dropDownContext;
-
-  useEffect(() => {
-    if (ref?.current) {
-      registerItem(ref as React.RefObject<HTMLButtonElement>);
-    }
-  }, [ref, registerItem]);
 
   return (
     // A disabled item stays focusable, so the menu's keyboard handling keeps
     // working when the first item is the disabled one; it just does nothing.
+    // The items are out of the tab order: the arrow keys move between them,
+    // and Tab leaves the menu.
     <button
       className={className}
       aria-disabled={disabled || undefined}
       onClick={disabled ? undefined : onClick}
-      ref={ref}
+      role="menuitem"
+      tabIndex={-1}
       title={title}
       type="button"
     >
@@ -68,73 +74,70 @@ export function DropDownItem({
 function DropDownItems({
   children,
   dropDownRef,
+  id,
+  labelledBy,
+  focusLast,
   onClose,
 }: Readonly<{
   children: React.ReactNode;
-  dropDownRef: React.Ref<HTMLDivElement>;
+  dropDownRef: React.RefObject<HTMLDivElement | null>;
+  id: string;
+  labelledBy: string;
+  focusLast: boolean;
   onClose: () => void;
 }>) {
-  const [items, setItems] = useState<React.RefObject<HTMLButtonElement>[]>();
-  const [highlightedItem, setHighlightedItem] = useState<React.RefObject<HTMLButtonElement>>();
-
-  const registerItem = useCallback(
-    (itemRef: React.RefObject<HTMLButtonElement>) => {
-      setItems((prev) => (prev ? [...prev, itemRef] : [itemRef]));
-    },
-    [setItems]
-  );
-
+  // The items are read from the DOM when they are needed, so the order is
+  // always the order on screen, also when the items change while the menu is
+  // open, and focus that moved some other way is where the arrow keys go on.
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!items) {
+    const { key } = event;
+    if (!['Escape', 'Tab', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(key)) {
       return;
     }
-
-    const key = event.key;
-
-    if (['Escape', 'ArrowUp', 'ArrowDown', 'Tab'].includes(key)) {
-      event.preventDefault();
-    }
+    event.preventDefault();
+    // Escape is for the menu alone, not for anything it sits in.
+    event.stopPropagation();
 
     if (key === 'Escape' || key === 'Tab') {
       onClose();
-    } else if (key === 'ArrowUp') {
-      setHighlightedItem((prev) => {
-        if (!prev) {
-          return items[0];
-        }
-        const index = items.indexOf(prev) - 1;
-        return items[index === -1 ? items.length - 1 : index];
-      });
-    } else if (key === 'ArrowDown') {
-      setHighlightedItem((prev) => {
-        if (!prev) {
-          return items[0];
-        }
-        return items[items.indexOf(prev) + 1];
-      });
+      return;
     }
+
+    const items = menuItems(event.currentTarget);
+    if (items.length === 0) {
+      return;
+    }
+    const current = items.indexOf(document.activeElement as HTMLElement);
+    let next: number;
+    if (key === 'Home') {
+      next = 0;
+    } else if (key === 'End') {
+      next = items.length - 1;
+    } else if (key === 'ArrowDown') {
+      next = current === -1 ? 0 : (current + 1) % items.length;
+    } else {
+      next = current <= 0 ? items.length - 1 : current - 1;
+    }
+    items[next]?.focus();
   };
 
-  const contextValue = useMemo(
-    () => ({
-      registerItem,
-    }),
-    [registerItem]
-  );
-
+  // Only when the menu opens: `focusLast` and the ref are the same for as
+  // long as it is open.
   useEffect(() => {
-    if (items && !highlightedItem) {
-      setHighlightedItem(items[0]);
-    }
-
-    if (highlightedItem?.current) {
-      highlightedItem.current.focus();
-    }
-  }, [items, highlightedItem]);
+    const items = menuItems(dropDownRef.current);
+    items[focusLast ? items.length - 1 : 0]?.focus();
+  }, [dropDownRef, focusLast]);
 
   return (
-    <DropDownContext.Provider value={contextValue}>
-      <div className="dropdown" ref={dropDownRef} onKeyDown={handleKeyDown}>
+    <DropDownContext.Provider value={true}>
+      <div
+        className="dropdown"
+        id={id}
+        role="menu"
+        aria-labelledby={labelledBy}
+        ref={dropDownRef}
+        onKeyDown={handleKeyDown}
+      >
         {children}
       </div>
     </DropDownContext.Provider>
@@ -161,11 +164,25 @@ export default function DropDown({
   const dropDownRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [showDropDown, setShowDropDown] = useState(false);
+  const [focusLast, setFocusLast] = useState(false);
+  const id = useId();
+  const menuId = `${id}-menu`;
+  const buttonId = `${id}-button`;
+
+  const open = (last = false) => {
+    setFocusLast(last);
+    setShowDropDown(true);
+  };
 
   const handleClose = () => {
     setShowDropDown(false);
-    if (buttonRef?.current) {
-      buttonRef.current.focus();
+    buttonRef.current?.focus();
+  };
+
+  const handleButtonKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      open(event.key === 'ArrowUp');
     }
   };
 
@@ -178,7 +195,7 @@ export default function DropDown({
       dropDown.style.top = `${top + button.offsetHeight + dropDownPadding}px`;
       dropDown.style.left = `${Math.min(left, window.innerWidth - dropDown.offsetWidth - 20)}px`;
     }
-  }, [dropDownRef, buttonRef, showDropDown]);
+  }, [showDropDown]);
 
   useEffect(() => {
     const button = buttonRef.current;
@@ -189,13 +206,22 @@ export default function DropDown({
         if (!isDOMNode(target)) {
           return;
         }
-        if (stopCloseOnClickSelf) {
-          if (dropDownRef.current?.contains(target)) {
-            return;
-          }
+        const dropDown = dropDownRef.current;
+        const inMenu = dropDown?.contains(target) ?? false;
+        if (stopCloseOnClickSelf && inMenu) {
+          return;
         }
-        if (!button.contains(target)) {
-          setShowDropDown(false);
+        if (button.contains(target)) {
+          return;
+        }
+        // An item was chosen and the menu goes away, taking the item that
+        // had focus with it. Its own click handler has already run. If that
+        // moved focus somewhere, it stays there; otherwise the button gets it
+        // instead of the document losing it.
+        const focusLeftInMenu = inMenu && (dropDown?.contains(document.activeElement) ?? false);
+        setShowDropDown(false);
+        if (focusLeftInMenu) {
+          button.focus();
         }
       };
       document.addEventListener('click', handle);
@@ -204,7 +230,7 @@ export default function DropDown({
         document.removeEventListener('click', handle);
       };
     }
-  }, [dropDownRef, buttonRef, showDropDown, stopCloseOnClickSelf]);
+  }, [showDropDown, stopCloseOnClickSelf]);
 
   useEffect(() => {
     const handleButtonPositionUpdate = () => {
@@ -226,16 +252,21 @@ export default function DropDown({
     return () => {
       document.removeEventListener('scroll', handleButtonPositionUpdate);
     };
-  }, [buttonRef, dropDownRef, showDropDown]);
+  }, [showDropDown]);
 
   return (
     <>
       <button
         type="button"
+        id={buttonId}
         disabled={disabled}
         aria-label={buttonAriaLabel || buttonLabel}
+        aria-haspopup="menu"
+        aria-expanded={showDropDown}
+        aria-controls={showDropDown ? menuId : undefined}
         className={buttonClassName}
-        onClick={() => setShowDropDown(!showDropDown)}
+        onClick={() => (showDropDown ? setShowDropDown(false) : open())}
+        onKeyDown={handleButtonKeyDown}
         ref={buttonRef}
       >
         {buttonIconClassName && <span className={buttonIconClassName} />}
@@ -245,7 +276,13 @@ export default function DropDown({
 
       {showDropDown &&
         createPortal(
-          <DropDownItems dropDownRef={dropDownRef} onClose={handleClose}>
+          <DropDownItems
+            dropDownRef={dropDownRef}
+            id={menuId}
+            labelledBy={buttonId}
+            focusLast={focusLast}
+            onClose={handleClose}
+          >
             {children}
           </DropDownItems>,
           document.body
