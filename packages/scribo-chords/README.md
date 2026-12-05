@@ -51,6 +51,25 @@ A `Song` is a title, some facts (`key`, `tempo`, …) and sections of lines; a l
 - **A key is a root, major or minor**, and is stored in English names like the chords: `G`, `Am`, `Bb`. `isKey` says whether a text is one; `G-dur` and `A-moll` are keys too, and a chord that is more than a key, such as `Bm7` or `G/B`, is not. `toStoredKey(typed, notation)` gives a typed key as it is stored (`H` becomes `B`, `B-dur` in Nordic notation becomes `Bb`) and is what a key field should store; `shownKey` is the other way. `keyChord` is the step between them: a key as the chord it names, `G-dur` as `G`.
 - **ChordPro**: `parseChordPro` and `formatChordPro` cover titles and facts, verse, chorus, bridge and tab environments, comments, `{chorus}` and inline `[chords]`. Directives they do not know are kept and written back. Lines outside an environment form one unlabelled section, and the blank lines between them are kept as empty lines. A tab is kept as written: brackets in it are text, in the editor too. A literal bracket in lyrics is written with a backslash before it (`\[sic\]`); ChordPro has no agreed escape, so this is the package's own. `parseChordsOverLyrics` reads the other common form, chords on their own lines above the lyrics.
 
+### Reading a ChordPro file
+
+`parseChordPro` keeps chords and key as they were written. A file to be kept is read with `readChordPro`, which also tells the notation from the chords and the key and gives the song in stored English names:
+
+```ts
+import { readChordPro } from "@eventuras/scribo-chords/song";
+
+let result = readChordPro(text);
+if ("ambiguous" in result) {
+  // A bare B and neither an H nor a Bb; `result.where` is ["chords"], ["key"] or both.
+  const notation = (await askIfBIsBFlat()) ? "nordic" : "english";
+  result = readChordPro(text, { notation });
+}
+if ("song" in result) save(result.song); // result.notation: what it was read in, or null
+else if ("empty" in result) say("Found no song in the text.");
+```
+
+The result is one of `{ song, notation }`, `{ ambiguous: "B", where }` and `{ empty: true }`, the last for a text without a line of text or chords, such as a file of directives alone. `readSong(song, { notation? })` does the same for a song parsed another way, as with `parseChordsOverLyrics`. The steps are there on their own too: `isEmptySong`, `detectSongNotation` (chords and key), `bareBPlaces`, `hasBareB` (which looks at the key as well as the chords) and `importNotation`.
+
 ## An editor without React
 
 ```ts
@@ -179,7 +198,7 @@ These are choices the package had to make and may change before 1.0. Each is als
 
 - **A chord typed while the song is transposed is read as it is shown.** With the view two semitones up, typing `[A]` stores `G`, and `H` is read by the view's notation. It keeps what is seen and what is typed the same, but a writer who thinks in the stored key may expect the opposite. The palette and a click on a chord follow the same rule.
 - **`{capo}` in ChordPro.** In ChordPro, `{capo: 2}` usually means that the chords written are the shapes to play with a capo on the second fret, so they sound two semitones higher. Here stored chords are sounding pitch and the capo is a view setting. On import `{capo}` is kept as a fact of the song (`meta.capo`) and written back on export; the chords are not moved. A song written the ChordPro way therefore comes in a capo's worth too low until that is decided.
-- **A bare `B`.** A song with a `B` chord and neither `H` nor `Bb` does not tell whether B is B natural (English) or B flat (Nordic). `detectNotation` returns `null` for it and `hasBareB` says so; the app has to ask or decide, and then call `importNotation`. In the default `mixed` notation a typed `B` is read as B flat.
+- **A bare `B`.** A song with a `B` chord and neither `H` nor `Bb` does not tell whether B is B natural (English) or B flat (Nordic). The B may stand among the chords or in the key alone, as in a Nordic file with `{key: B}` and only Gm and F chords. `readChordPro` answers `{ ambiguous: 'B', where }` for it; the app has to ask or decide, and then read again with the `notation`. In the default `mixed` notation a typed `B` is read as B flat.
 - **The title and the facts are stored on the song node.** That is what lets a song round-trip through Markdown and lets a document hold several songs. An app that also keeps a title of its own beside the document has two places for it and has to choose which one wins.
 - **Chords cannot be reached with the arrow keys as objects** (`isKeyboardSelectable()` is false): the caret passes a chord in one key press, and Backspace or Delete removes it. Measured in a browser, this is what makes typing around chords behave; the cost is that a chord is edited with a click and not from the keyboard alone.
 - **Collaboration** is not part of this package. The nodes keep their stored properties as own properties, as the Yjs binding needs, but nothing here has been tried with it.

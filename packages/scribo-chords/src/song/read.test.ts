@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+import {
+  bareBPlaces,
+  chordSymbols,
+  detectSongNotation,
+  hasBareB,
+  isEmptySong,
+  parseChordPro,
+  parseChordsOverLyrics,
+  readChordPro,
+  readSong,
+} from './index';
+
+describe('a bare B in the key', () => {
+  it('is seen, with no B among the chords', () => {
+    const song = parseChordPro('{key: B}\n[Gm]Low tide [F]tonight\n');
+    expect(hasBareB(song)).toBe(true);
+    expect(bareBPlaces(song)).toEqual(['key']);
+  });
+
+  it('is seen in a minor key and one written with -dur', () => {
+    expect(bareBPlaces(parseChordPro('{key: Bm}\n[G]a\n'))).toEqual(['key']);
+    expect(bareBPlaces(parseChordPro('{key: B-dur}\n[G]a\n'))).toEqual(['key']);
+    expect(bareBPlaces(parseChordPro('{key: Bb}\n[G]a\n'))).toEqual([]);
+    expect(bareBPlaces(parseChordPro('{key: H}\n[G]a\n'))).toEqual([]);
+  });
+
+  it('says where the B is', () => {
+    expect(bareBPlaces(parseChordPro('{key: G}\n[G]a [B7]b\n'))).toEqual(['chords']);
+    expect(bareBPlaces(parseChordPro('{key: Bm}\n[Bm]a [G/B]b\n'))).toEqual(['chords', 'key']);
+    expect(bareBPlaces(parseChordPro('[G]a [D]b\n'))).toEqual([]);
+  });
+
+  it('still reads a song given without its facts', () => {
+    expect(hasBareB({ sections: parseChordPro('[B]a\n').sections })).toBe(true);
+    expect(hasBareB({ sections: [] })).toBe(false);
+  });
+});
+
+describe('detectSongNotation', () => {
+  it('takes the key into account', () => {
+    expect(detectSongNotation(parseChordPro('{key: H}\n[G]a [B]b\n'))).toBe('nordic');
+    expect(detectSongNotation(parseChordPro('{key: H-moll}\n[G]a\n'))).toBe('nordic');
+    expect(detectSongNotation(parseChordPro('{key: Bb}\n[G]a [B]b\n'))).toBe('english');
+    expect(detectSongNotation(parseChordPro('{key: B}\n[G]a\n'))).toBeNull();
+  });
+});
+
+describe('isEmptySong', () => {
+  it('is true for a song without a line of text or chords', () => {
+    expect(isEmptySong(parseChordPro(''))).toBe(true);
+    expect(isEmptySong(parseChordPro('{title: Low tide}\n{key: G}\n\n'))).toBe(true);
+    expect(isEmptySong(parseChordPro('{start_of_verse}\n\n{end_of_verse}\n{chorus}\n'))).toBe(true);
+    expect(isEmptySong(parseChordPro('words\n'))).toBe(false);
+    expect(isEmptySong(parseChordPro('[G]\n'))).toBe(false);
+    expect(isEmptySong(parseChordPro('{comment: Slowly}\n'))).toBe(false);
+  });
+});
+
+describe('readChordPro', () => {
+  it('gives the song in stored names when the file tells its notation', () => {
+    const result = readChordPro('{title: Low tide}\n{key: Hm}\n[Hm]Nets [B7]dry [E/H]slow\n');
+    if (!('song' in result)) throw new Error('expected a song');
+    expect(result.notation).toBe('nordic');
+    expect(result.song.title).toBe('Low tide');
+    expect(result.song.meta.key).toBe('Bm');
+    expect(chordSymbols(result.song)).toEqual(['Bm', 'Bb7', 'E/B']);
+  });
+
+  it('reads a file with a Bb as English', () => {
+    const result = readChordPro('{key: B}\n[B]Nets [Bb]dry\n');
+    if (!('song' in result)) throw new Error('expected a song');
+    expect(result.notation).toBe('english');
+    expect(result.song.meta.key).toBe('B');
+    expect(chordSymbols(result.song)).toEqual(['B', 'Bb']);
+  });
+
+  it('gives a song without a B as it is, and says the notation was not told', () => {
+    const result = readChordPro('{key: G}\n[G]Nets [D]dry\n');
+    expect(result).toEqual({ song: parseChordPro('{key: G}\n[G]Nets [D]dry\n'), notation: null });
+  });
+
+  it('asks when a bare B stands in the key alone', () => {
+    // Nordic, with the key of B flat: nothing but the key has a B.
+    const text = '{key: B}\n[Gm]Low tide [F]tonight\n';
+    expect(readChordPro(text)).toEqual({ ambiguous: 'B', where: ['key'] });
+  });
+
+  it('asks when a bare B stands among the chords', () => {
+    expect(readChordPro('[G]a [B7]b\n')).toEqual({ ambiguous: 'B', where: ['chords'] });
+    expect(readChordPro('{key: Bm}\n[Bm]a\n')).toEqual({
+      ambiguous: 'B',
+      where: ['chords', 'key'],
+    });
+  });
+
+  it('reads the song in the notation the app answers with', () => {
+    const text = '{key: B}\n[Gm]Low tide [F]tonight [B]now\n';
+    const nordic = readChordPro(text, { notation: 'nordic' });
+    const english = readChordPro(text, { notation: 'english' });
+    if (!('song' in nordic) || !('song' in english)) throw new Error('expected songs');
+    expect(nordic.notation).toBe('nordic');
+    expect(nordic.song.meta.key).toBe('Bb');
+    expect(chordSymbols(nordic.song)).toEqual(['Gm', 'F', 'Bb']);
+    expect(english.song.meta.key).toBe('B');
+    expect(chordSymbols(english.song)).toEqual(['Gm', 'F', 'B']);
+  });
+
+  it('says so when the file holds no song', () => {
+    expect(readChordPro('')).toEqual({ empty: true });
+    expect(readChordPro('{title: Low tide}\n{key: B}\n')).toEqual({ empty: true });
+    expect(readChordPro('{title: Low tide}\n', { notation: 'nordic' })).toEqual({ empty: true });
+  });
+
+  it('takes a title for a file that names none', () => {
+    const result = readChordPro('[G]a\n', { titleFallback: 'Untitled' });
+    expect('song' in result && result.song.title).toBe('Untitled');
+  });
+});
+
+describe('readSong', () => {
+  it('does the same for a song parsed another way', () => {
+    const parsed = parseChordsOverLyrics('Hm     E\nNets dry slow\n');
+    const result = readSong(parsed);
+    if (!('song' in result)) throw new Error('expected a song');
+    expect(result.notation).toBe('nordic');
+    expect(chordSymbols(result.song)).toEqual(['Bm', 'E']);
+    expect(readSong(parseChordsOverLyrics('B   E\nNets dry\n'))).toEqual({
+      ambiguous: 'B',
+      where: ['chords'],
+    });
+    expect(readSong(parseChordsOverLyrics(''))).toEqual({ empty: true });
+  });
+});

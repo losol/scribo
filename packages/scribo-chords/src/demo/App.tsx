@@ -14,15 +14,12 @@ import {
   ViewControls,
 } from '@eventuras/scribo-chords/react';
 import {
-  chordSymbols,
   DEFAULT_VIEW,
-  detectNotation,
   formatChordPro,
-  hasBareB,
-  importNotation,
   type Notation,
   parseChordPro,
   parseChordsOverLyrics,
+  readSong,
   SAMPLE_CHORDPRO,
   type Song,
   type SongMeta,
@@ -164,20 +161,20 @@ export function App(): JSX.Element {
     // Directives or chords in brackets make it ChordPro; else chords stand above the lyrics.
     const chordPro = /^\s*\{[^}]+\}\s*$/m.test(text) || /\[[^\]\s]+\]/.test(text);
     const parsed = chordPro ? parseChordPro(text) : parseChordsOverLyrics(text);
-    if (parsed.sections.length === 0) {
+    let result = readSong(parsed);
+    if ('ambiguous' in result) {
+      // A bare B is B natural in English notation and B flat in Nordic: only the writer knows.
+      const place = result.where.includes('chords') ? 'B chord' : 'key of B';
+      const english = window.confirm(
+        `The song has a ${place}, but no H and no Bb.\nOK: B is B natural (English).\nCancel: B is B flat (Nordic).`
+      );
+      result = readSong(parsed, { notation: english ? 'english' : 'nordic' });
+    }
+    if (!('song' in result)) {
       setNote('Found no song in the text.');
       return;
     }
-    const symbols = [...chordSymbols(parsed), ...(parsed.meta.key ? [parsed.meta.key] : [])];
-    let notation: Notation | null = detectNotation(symbols);
-    if (!notation && hasBareB(parsed)) {
-      // A bare B is B natural in English notation and B flat in Nordic: only the writer knows.
-      const english = window.confirm(
-        'The song has a B chord, but no H and no Bb.\nOK: B is B natural (English).\nCancel: B is B flat (Nordic).'
-      );
-      notation = english ? 'english' : 'nordic';
-    }
-    const imported = importNotation(parsed, notation ?? 'english');
+    const { song: imported, notation } = result;
     replaceSong({ ...imported, title: imported.title || 'Untitled' });
     if (notation === 'nordic') setView((current) => ({ ...current, notation: 'nordic' }));
     const read = notation ? `, read as ${notation === 'nordic' ? 'H and B' : 'B and Bb'}` : '';

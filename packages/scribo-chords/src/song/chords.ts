@@ -363,14 +363,50 @@ export function diatonicChords(key: string): DiatonicChord[] {
   }));
 }
 
+/** Where a bare `B` stands in a song: among its chords, or in its key. */
+export type BareBPlace = 'chords' | 'key';
+
+/** A song, or as much of one as holds chords and perhaps a key. */
+type ChordsAndKey = Pick<Song, 'sections'> & { meta?: Pick<SongMeta, 'key'> };
+
+const BARE_B = /^B(?![b#♭♯])|\/B(?![b#♭♯])/;
+
+/** The key of a song as a chord in the notation it was written in, or undefined without one. */
+function writtenKey(song: ChordsAndKey): string | undefined {
+  const key = song.meta?.key?.trim();
+  return key ? (keyChord(key) ?? key) : undefined;
+}
+
 /**
- * Whether a song has a bare `B` chord. Without an H or a Bb beside it, the
- * notation it was written in cannot be told from the chords alone.
+ * Where a song has a bare `B`: a B with no flat or sharp, as a chord, as the
+ * bass of one or as the key. Empty when it has none.
  */
-export function hasBareB(song: Pick<Song, 'sections'>): boolean {
-  return chordSymbols(song).some(
-    (chord) => /^B(?![b#♭♯])/.test(chord) || /\/B(?![b#♭♯])/.test(chord)
-  );
+export function bareBPlaces(song: ChordsAndKey): BareBPlace[] {
+  const places: BareBPlace[] = [];
+  if (chordSymbols(song).some((chord) => !isAnnotation(chord) && BARE_B.test(chord))) {
+    places.push('chords');
+  }
+  const key = writtenKey(song);
+  if (key && BARE_B.test(key)) places.push('key');
+  return places;
+}
+
+/**
+ * Whether a song has a bare `B`, among its chords or as its key. Without an H
+ * or a Bb beside it, the notation it was written in cannot be told from the
+ * song alone.
+ */
+export function hasBareB(song: ChordsAndKey): boolean {
+  return bareBPlaces(song).length > 0;
+}
+
+/**
+ * Guesses the notation a song was written in from its chords and its key;
+ * see {@link detectNotation}.
+ */
+export function detectSongNotation(song: ChordsAndKey): 'nordic' | 'english' | null {
+  const key = writtenKey(song);
+  return detectNotation(key ? [...chordSymbols(song), key] : chordSymbols(song));
 }
 
 /**
