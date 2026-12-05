@@ -84,6 +84,19 @@ There is nothing to import or install for this. Earlier versions of this README 
 
 The language list comes from `@eventuras/scribo-code-prism`. Highlighting is an option of that package for editors built on the core (see below); `MarkdownEditor` does not switch it on.
 
+### Links
+
+A link may point to an `http:`, `https:`, `mailto:`, `tel:` or `sms:` URL. The link editor, and a URL pasted over a selection, only make a link from a complete URL of one of those kinds; an address typed as `www.example.com` gets `https://` in front. Anything else is turned down, and the link editor stays open with the field marked invalid. A link that is already in the Markdown is kept as it is, but the editor never opens an unsupported URL: it shows the link with `about:blank`.
+
+The link button and Ctrl+K (Command+K on Apple platforms) start a link with the placeholder `https://`, for the link editor to fill in.
+
+### Keyboard and accessibility
+
+- The toolbar's menus (block type, code language) are menu buttons: Enter, Space, Arrow Down or Arrow Up opens one, the arrow keys move between the items and wrap around, Home and End go to the first and last item, and Escape or Tab closes the menu and returns focus to its button.
+- Every control without text is a `<button>` with an accessible name, the link editor's edit, remove, save and cancel included.
+- A schedule item's handle reorders by dragging, or with Arrow Up and Arrow Down when it has focus.
+- Tooltips show the shortcuts of the platform: Command on Apple platforms, Ctrl elsewhere. The shortcuts themselves work with either key.
+
 ## Packages
 
 Scribo is a small monorepo. `@eventuras/scribo-markdown` is the Markdown editor above, and a preset over a core that can also be used on its own:
