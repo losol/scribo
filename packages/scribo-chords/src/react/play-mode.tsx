@@ -1,5 +1,10 @@
+import {
+  DEFAULT_VIEW,
+  type Song,
+  type ViewSettings,
+  viewSong,
+} from '@eventuras/scribo-music-core/song';
 import { type CSSProperties, type JSX, useEffect, useMemo, useRef, useState } from 'react';
-import { DEFAULT_VIEW, type Song, type ViewSettings, viewSong } from '../song';
 import { Icon } from './icons';
 import { type ChordsLabels, useLabels } from './labels';
 import { SongReader } from './reader';

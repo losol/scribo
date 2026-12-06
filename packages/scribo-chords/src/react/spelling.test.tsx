@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { BaseExtension } from '@eventuras/scribo-core';
+import { hasMoreFlats, parseChordPro } from '@eventuras/scribo-music-core/song';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
 import { LexicalExtensionComposer } from '@lexical/react/LexicalExtensionComposer';
@@ -8,14 +9,13 @@ import { $createTextNode, defineExtension, type LexicalEditor } from 'lexical';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SongDocumentExtension, setChordsView } from '../extension';
 import { $isSongLineNode } from '../nodes';
-import { hasMoreFlats, parseChordPro } from '../song';
 import { $getSongNodes, setSong } from '../songs';
 import { ChordsReactExtension } from './index';
 
 // The real song model, with a count of how often a song's chords are scanned
 // to choose between flats and sharps.
-vi.mock('../song', async (original) => {
-  const actual = await original<typeof import('../song')>();
+vi.mock('@eventuras/scribo-music-core/song', async (original) => {
+  const actual = await original<typeof import('@eventuras/scribo-music-core/song')>();
   return { ...actual, hasMoreFlats: vi.fn(actual.hasMoreFlats) };
 });
 

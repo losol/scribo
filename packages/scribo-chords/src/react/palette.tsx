@@ -1,3 +1,11 @@
+import {
+  type DiatonicChord,
+  diatonicChords,
+  preferFlatsFor,
+  shownChord,
+  transposeKey,
+  type ViewSettings,
+} from '@eventuras/scribo-music-core/song';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { type JSX, useContext, useLayoutEffect } from 'react';
 import {
@@ -6,14 +14,6 @@ import {
   type NamedSectionKind,
 } from '../commands';
 import { getSectionLabelsSignal, setSectionLabels } from '../extension';
-import {
-  type DiatonicChord,
-  diatonicChords,
-  preferFlatsFor,
-  shownChord,
-  transposeKey,
-  type ViewSettings,
-} from '../song';
 import { useChordsView, useEditorValue, useSignalValue, useSongKey } from './hooks';
 import { type ChordsLabels, ChordsLabelsContext, useLabels } from './labels';
 

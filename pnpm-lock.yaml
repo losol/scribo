@@ -42,6 +42,9 @@ importers:
       '@eventuras/scribo-core':
         specifier: workspace:^
         version: link:../scribo-core
+      '@eventuras/scribo-music-core':
+        specifier: workspace:^
+        version: link:../scribo-music-core
       '@lexical/extension':
         specifier: 0.50.0
         version: 0.50.0(typescript@7.0.2)
@@ -284,6 +287,100 @@ importers:
         specifier: ^5.0.1
         version: 5.0.1(jsdom@31.0.1)(vite@8.3.0(jiti@2.7.0)(yaml@2.9.1))
 
+  packages/scribo-music-core:
+    devDependencies:
+      '@biomejs/biome':
+        specifier: ^2.5.14
+        version: 2.5.14
+      '@eventuras/typescript-config':
+        specifier: ^1.0.0
+        version: 1.0.0
+      '@eventuras/vite-config':
+        specifier: ^0.3.1
+        version: 0.3.1(@swc/helpers@0.5.24)(rolldown@1.2.8)(typescript@7.0.2)(vite@8.3.0(jiti@2.7.0)(yaml@2.9.1))
+      '@typescript/typescript6':
+        specifier: ^6.0.2
+        version: 6.0.2
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vite:
+        specifier: ^8.3.0
+        version: 8.3.0(jiti@2.7.0)(yaml@2.9.1)
+      vitest:
+        specifier: ^5.0.1
+        version: 5.0.1(jsdom@31.0.1)(vite@8.3.0(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/scribo-notation:
+    dependencies:
+      '@eventuras/scribo-core':
+        specifier: workspace:^
+        version: link:../scribo-core
+      '@eventuras/scribo-music-core':
+        specifier: workspace:^
+        version: link:../scribo-music-core
+      '@lexical/extension':
+        specifier: 0.50.0
+        version: 0.50.0(typescript@7.0.2)
+      '@lexical/utils':
+        specifier: 0.50.0
+        version: 0.50.0(typescript@7.0.2)
+      lexical:
+        specifier: 0.50.0
+        version: 0.50.0(typescript@7.0.2)
+    devDependencies:
+      '@biomejs/biome':
+        specifier: ^2.5.14
+        version: 2.5.14
+      '@eventuras/scribo-react':
+        specifier: workspace:^
+        version: link:../scribo-react
+      '@eventuras/typescript-config':
+        specifier: ^1.0.0
+        version: 1.0.0
+      '@eventuras/vite-config':
+        specifier: ^0.3.1
+        version: 0.3.1(@swc/helpers@0.5.24)(rolldown@1.2.8)(typescript@7.0.2)(vite@8.3.0(jiti@2.7.0)(yaml@2.9.1))
+      '@lexical/markdown':
+        specifier: 0.50.0
+        version: 0.50.0(typescript@7.0.2)
+      '@lexical/react':
+        specifier: 0.50.0
+        version: 0.50.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@7.0.2)(yjs@13.6.32)
+      '@testing-library/react':
+        specifier: ^16.3.2
+        version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      '@typescript/typescript6':
+        specifier: ^6.0.2
+        version: 6.0.2
+      '@vitejs/plugin-react':
+        specifier: ^6.0.5
+        version: 6.1.1(vite@8.3.0(jiti@2.7.0)(yaml@2.9.1))
+      jsdom:
+        specifier: ^31.0.1
+        version: 31.0.1
+      react:
+        specifier: ^19.0.0
+        version: 19.2.8
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.2.8(react@19.2.8)
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vite:
+        specifier: ^8.3.0
+        version: 8.3.0(jiti@2.7.0)(yaml@2.9.1)
+      vitest:
+        specifier: ^5.0.1
+        version: 5.0.1(jsdom@31.0.1)(vite@8.3.0(jiti@2.7.0)(yaml@2.9.1))
+
   packages/scribo-react:
     dependencies:
       '@eventuras/scribo-core':
@@ -363,10 +460,6 @@ packages:
     resolution: {integrity: sha512-IdlVpcDeoDATtN2cfmnVk0A4XJKhu7SlpGuSaiOFdko09YC1MD07WokWUSEdw5R2o4o8VObX2LzViQW6VXnzkA==}
     engines: {node: '>=6.9.0'}
 
-  '@babel/code-frame@7.29.7':
-    resolution: {integrity: sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw==}
-    engines: {node: '>=6.9.0'}
-
   '@babel/compat-data@7.29.17':
     resolution: {integrity: sha512-pC/HCNB1loXYCLB9S7FDieWKJiXH8LJTUGFvVAm+7hWUKBjL07EcvVITNH9KlXdS/TTSbChZHZCYx/yag6LbRw==}
     engines: {node: '>=6.9.0'}
@@ -435,10 +528,6 @@ packages:
 
   '@babel/helper-validator-identifier@7.29.17':
     resolution: {integrity: sha512-AG+olLB+teKhkQ2WYJeaZqJwNLjtWTz1waQIP/tEYITzVzpdHLP7IXx2c/bH2JTsNCgvWlkqdCv91xcb8lul8Q==}
-    engines: {node: '>=6.9.0'}
-
-  '@babel/helper-validator-identifier@7.29.7':
-    resolution: {integrity: sha512-qehxGkRj55h/ff8EMaJ+cYhyaKlHIxqYDn682wQD7RNp9UujOQsHog2uS0r2vzr4pW+sXf90NeeayjcNaX3fFg==}
     engines: {node: '>=6.9.0'}
 
   '@babel/helper-validator-option@7.29.17':
@@ -2799,12 +2888,6 @@ snapshots:
       js-tokens: 4.0.0
       picocolors: 1.1.1
 
-  '@babel/code-frame@7.29.7':
-    dependencies:
-      '@babel/helper-validator-identifier': 7.29.7
-      js-tokens: 4.0.0
-      picocolors: 1.1.1
-
   '@babel/compat-data@7.29.17': {}
 
   '@babel/core@7.29.17':
@@ -2911,8 +2994,6 @@ snapshots:
   '@babel/helper-string-parser@7.29.17': {}
 
   '@babel/helper-validator-identifier@7.29.17': {}
-
-  '@babel/helper-validator-identifier@7.29.7': {}
 
   '@babel/helper-validator-option@7.29.17': {}
 
@@ -3797,7 +3878,7 @@ snapshots:
 
   '@testing-library/dom@10.4.1':
     dependencies:
-      '@babel/code-frame': 7.29.7
+      '@babel/code-frame': 7.29.17
       '@babel/runtime': 7.29.7
       '@types/aria-query': 5.0.4
       aria-query: 5.3.0

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { BaseExtension, exportJSON, importJSON } from '@eventuras/scribo-core';
 import { exportMarkdown, importMarkdown, MarkdownExtension } from '@eventuras/scribo-core/markdown';
+import { formatChordPro, parseChordPro } from '@eventuras/scribo-music-core/song';
 import { $getSelection, $isRangeSelection, $isTextNode, type TextNode } from 'lexical';
 import { describe, expect, it } from 'vitest';
 import {
@@ -13,7 +14,6 @@ import {
   songOf,
   stateOfSong,
 } from './index';
-import { formatChordPro, parseChordPro } from './song';
 import { buildEditor, parts, read, update } from './testing/editor';
 
 type Editor = ReturnType<typeof buildEditor>;

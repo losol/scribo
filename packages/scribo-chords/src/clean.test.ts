@@ -3,10 +3,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * The package has three layers, and each stays out of the ones above it:
+ * The package has two layers, on the song model of
+ * `@eventuras/scribo-music-core`, and the lower stays out of the upper:
  *
- * - `src/song` is pure TypeScript: no Lexical, no React, no DOM, no other package.
- * - the rest of `src` outside `src/react` is Lexical without React.
+ * - `src` outside `src/react` is Lexical without React.
  * - `src/react` is the only place React is imported.
  *
  * These tests read the source and the manifest, so a stray import fails here
@@ -47,16 +47,14 @@ const named = (files: string[]) => files.map((file) => [file.slice(root.length +
 const shipped = sourceFiles(src).filter(
   (file) => !file.includes('/testing/') && !file.includes('/demo/')
 );
-const song = shipped.filter((file) => file.startsWith(join(src, 'song/')));
 const react = shipped.filter((file) => file.startsWith(join(src, 'react/')));
-const lexical = shipped.filter((file) => !song.includes(file) && !react.includes(file));
+const lexical = shipped.filter((file) => !react.includes(file));
 
 const isReact = (specifier: string) =>
   /^react(-dom)?(\/|$)/.test(specifier) || specifier.startsWith('@lexical/react');
 
 describe('the layers of the package', () => {
   it('has source files in every layer', () => {
-    expect(song.length).toBeGreaterThan(4);
     expect(lexical.length).toBeGreaterThan(6);
     expect(react.length).toBeGreaterThan(6);
   });
@@ -83,15 +81,6 @@ describe('the layers of the package', () => {
     ]);
   });
 
-  it.each(named(song))('%s imports only files of the song model', (_name, file) => {
-    for (const { specifier } of importsOf(readFileSync(file, 'utf8'))) {
-      expect(specifier, `${specifier} is not a file beside it`).toMatch(/^\.\/[\w-]+$/);
-    }
-    // The model runs anywhere: nothing of a browser or of Node is used.
-    const code = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(code).not.toMatch(/\b(document|window|navigator|process|require)\b\s*[.(]/);
-  });
-
   it.each(named(lexical))('%s imports no React', (_name, file) => {
     for (const { specifier, typeOnly } of importsOf(readFileSync(file, 'utf8'))) {
       expect(isReact(specifier), `${specifier} is React`).toBe(false);
@@ -101,8 +90,9 @@ describe('the layers of the package', () => {
         specifier === 'lexical' ||
         specifier.startsWith('@lexical/') ||
         specifier === '@eventuras/scribo-core' ||
-        specifier.startsWith('@eventuras/scribo-core/');
-      expect(allowed, `${specifier} is not Lexical, the core or a relative import`).toBe(true);
+        specifier.startsWith('@eventuras/scribo-core/') ||
+        specifier === '@eventuras/scribo-music-core/song';
+      expect(allowed, `${specifier} is not Lexical, the cores or a relative import`).toBe(true);
       // `@lexical/markdown` is an optional peer: its types are used, and the
       // core's Markdown extension loads the package when an app has it.
       if (specifier === '@lexical/markdown' || specifier === '@eventuras/scribo-core/markdown') {
@@ -130,7 +120,8 @@ describe('the layers of the package', () => {
         specifier === 'react' ||
         specifier === 'lexical' ||
         specifier.startsWith('@lexical/') ||
-        specifier === '@eventuras/scribo-core';
+        specifier === '@eventuras/scribo-core' ||
+        specifier === '@eventuras/scribo-music-core/song';
       expect(allowed, `${specifier} is not allowed in the React entry`).toBe(true);
     }
   });
@@ -158,14 +149,16 @@ describe('the manifest', () => {
     for (const [name, range] of pinned) expect(range, name).toBe(LEXICAL);
   });
 
-  it('depends on the core and on Lexical, and on nothing of React', () => {
+  it('depends on the cores and on Lexical, and on nothing of React', () => {
     expect(Object.keys(manifest.dependencies).sort()).toEqual([
       '@eventuras/scribo-core',
+      '@eventuras/scribo-music-core',
       '@lexical/extension',
       '@lexical/utils',
       'lexical',
     ]);
     expect(manifest.dependencies['@eventuras/scribo-core']).toBe('workspace:^');
+    expect(manifest.dependencies['@eventuras/scribo-music-core']).toBe('workspace:^');
   });
 
   it('asks for React and Markdown as optional peers', () => {
@@ -196,19 +189,12 @@ describe('the manifest', () => {
     }
   });
 
-  it('exports the four entries and the stylesheet, and ships only what is built', () => {
-    expect(Object.keys(manifest.exports)).toEqual([
-      '.',
-      './song',
-      './markdown',
-      './react',
-      './style.css',
-    ]);
+  it('exports the three entries and the stylesheet, and ships only what is built', () => {
+    expect(Object.keys(manifest.exports)).toEqual(['.', './markdown', './react', './style.css']);
     expect(manifest.exports['.']).toEqual({
       types: './dist/index.d.ts',
       default: './dist/index.js',
     });
-    expect(manifest.exports['./song'].default).toBe('./dist/song/index.js');
     expect(manifest.exports['./markdown'].default).toBe('./dist/markdown.js');
     expect(manifest.exports['./react'].default).toBe('./dist/react/index.js');
     expect(manifest.exports['./style.css']).toBe('./dist/style.css');

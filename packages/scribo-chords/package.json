@@ -1,7 +1,7 @@
 {
   "name": "@eventuras/scribo-chords",
   "version": "0.2.0",
-  "description": "Chords and songs for Scribo: a pure song model with ChordPro and transposition, Lexical nodes for an editor, and a React reader and play mode",
+  "description": "Chords and songs for Scribo: Lexical nodes for an editor, ChordPro in Markdown, and a React reader and play mode, on the song model of @eventuras/scribo-music-core",
   "license": "MIT",
   "homepage": "https://scribo.losol.no/",
   "repository": {
@@ -20,10 +20,6 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    },
-    "./song": {
-      "types": "./dist/song/index.d.ts",
-      "default": "./dist/song/index.js"
     },
     "./markdown": {
       "types": "./dist/markdown.d.ts",
@@ -54,6 +50,7 @@
   },
   "dependencies": {
     "@eventuras/scribo-core": "workspace:^",
+    "@eventuras/scribo-music-core": "workspace:^",
     "@lexical/extension": "0.50.0",
     "@lexical/utils": "0.50.0",
     "lexical": "0.50.0"

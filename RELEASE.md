@@ -10,7 +10,9 @@ and the one-time setup that lives outside this repository.
 | `@eventuras/scribo-core`       | `packages/scribo-core`       |
 | `@eventuras/scribo-react`      | `packages/scribo-react`      |
 | `@eventuras/scribo-code-prism` | `packages/scribo-code-prism` |
+| `@eventuras/scribo-music-core` | `packages/scribo-music-core` |
 | `@eventuras/scribo-chords`     | `packages/scribo-chords`     |
+| `@eventuras/scribo-notation`   | `packages/scribo-notation`   |
 | `@eventuras/scribo`            | `packages/scribo`            |
 
 `@eventuras/scribo` is the editor's old name, deprecated since 0.11.0. It only
@@ -144,7 +146,9 @@ npm login --scope @eventuras --auth-type web
 pnpm --dir packages/scribo-core publish --access public
 pnpm --dir packages/scribo-react publish --access public
 pnpm --dir packages/scribo-code-prism publish --access public
+pnpm --dir packages/scribo-music-core publish --access public
 pnpm --dir packages/scribo-chords publish --access public
+pnpm --dir packages/scribo-notation publish --access public
 pnpm --dir packages/scribo-markdown publish --access public
 pnpm --dir packages/scribo publish --access public
 ```
@@ -216,8 +220,8 @@ pnpm docs:screenshots   # retake the pictures in docs/images
 ```
 
 `pnpm docs:build` runs `scripts/build-docs.mjs`: `lectio build`, then the images
-the pages show, then the two demos built under `/demo/markdown/` and
-`/demo/chords/`, and last a `404.html`. To look at the result, serve `dist` with
+the pages show, then the demos built under `/demo/markdown/`, `/demo/chords/`
+and `/demo/notation/`, and last a `404.html`. To look at the result, serve `dist` with
 any static file server, such as `npx serve dist`.
 
 `pnpm docs:dev` shows the pages without their images and demos: lectio collects

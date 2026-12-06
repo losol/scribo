@@ -1,8 +1,10 @@
+import { LETTER_SEMITONES } from '../note-letters';
 import type { Notation, Segment, Song, SongMeta, ViewSettings } from './types';
 
 const SHARP_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const FLAT_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-const NATURAL: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11, H: 11 };
+// H is the Nordic name of B natural.
+const NATURAL: Record<string, number> = { ...LETTER_SEMITONES, H: 11 };
 
 type Accidental = '' | '#' | 'b';
 

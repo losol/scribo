@@ -14,6 +14,7 @@ import {
   SongReader,
   ViewControls,
 } from '@eventuras/scribo-chords/react';
+import { BaseExtension, ToolbarExtension } from '@eventuras/scribo-core';
 import {
   DEFAULT_VIEW,
   formatChordPro,
@@ -27,8 +28,7 @@ import {
   shownKey,
   toStoredKey,
   type ViewSettings,
-} from '@eventuras/scribo-chords/song';
-import { BaseExtension, ToolbarExtension } from '@eventuras/scribo-core';
+} from '@eventuras/scribo-music-core/song';
 import { Toolbar } from '@eventuras/scribo-react';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';

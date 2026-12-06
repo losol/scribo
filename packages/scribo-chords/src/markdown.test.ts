@@ -8,11 +8,16 @@ import {
   importMarkdown,
   MarkdownExtension,
 } from '@eventuras/scribo-core/markdown';
+import {
+  chordProBlocks,
+  formatSongMarkdown,
+  parseChordPro,
+  SAMPLE_CHORDPRO,
+} from '@eventuras/scribo-music-core/song';
 import { $createTextNode, $getRoot, $isTextNode, type ElementNode } from 'lexical';
 import { describe, expect, it } from 'vitest';
 import { ChordsExtension, getSong, songsOf } from './index';
 import { CHORDPRO_TRANSFORMER } from './markdown';
-import { chordProBlocks, formatSongMarkdown, parseChordPro, SAMPLE_CHORDPRO } from './song';
 import { blocks, buildEditor, parts, update } from './testing/editor';
 
 const SAMPLE = parseChordPro(SAMPLE_CHORDPRO);

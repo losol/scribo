@@ -1,4 +1,10 @@
 import { toolbarItem } from '@eventuras/scribo-core';
+import {
+  type SectionKind,
+  type Song,
+  storedChordFromShown,
+  type ViewSettings,
+} from '@eventuras/scribo-music-core/song';
 import { $findMatchingParent } from '@lexical/utils';
 import {
   $createParagraphNode,
@@ -27,7 +33,6 @@ import {
   type SongLineNode,
   type SongNode,
 } from './nodes';
-import { type SectionKind, type Song, storedChordFromShown, type ViewSettings } from './song';
 import {
   $createSongNodeFromSong,
   $getSelectedSongNode,

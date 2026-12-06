@@ -1,4 +1,3 @@
-import { type JSX, useMemo } from 'react';
 import {
   annotationText,
   DEFAULT_VIEW,
@@ -8,7 +7,8 @@ import {
   type SongMeta,
   type ViewSettings,
   viewSong,
-} from '../song';
+} from '@eventuras/scribo-music-core/song';
+import { type JSX, useMemo } from 'react';
 import { type ChordsLabels, useLabels } from './labels';
 
 /** A chord, if any, and the piece of a word that follows it. */

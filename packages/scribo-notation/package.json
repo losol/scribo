@@ -1,0 +1,95 @@
+{
+  "name": "@eventuras/scribo-notation",
+  "version": "0.0.0",
+  "description": "Written music for Scribo: a notation block for the editor and an SVG renderer for React, on the score engine of @eventuras/scribo-music-core",
+  "license": "MIT",
+  "homepage": "https://scribo.losol.no/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/losol/scribo.git",
+    "directory": "packages/scribo-notation"
+  },
+  "bugs": {
+    "url": "https://github.com/losol/scribo/issues"
+  },
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./markdown": {
+      "types": "./dist/markdown.d.ts",
+      "default": "./dist/markdown.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    },
+    "./style.css": "./dist/style.css"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "build:site": "vite build --config vite.config.site.ts",
+    "dev": "vite --config vite.config.site.ts",
+    "preview": "vite preview --config vite.config.site.ts",
+    "e2e": "node scripts/e2e.cjs",
+    "lint": "biome check .",
+    "test": "vitest run",
+    "format": "biome format --write .",
+    "format:check": "biome format ."
+  },
+  "dependencies": {
+    "@eventuras/scribo-core": "workspace:^",
+    "@eventuras/scribo-music-core": "workspace:^",
+    "@lexical/extension": "0.50.0",
+    "@lexical/utils": "0.50.0",
+    "lexical": "0.50.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.14",
+    "@eventuras/scribo-react": "workspace:^",
+    "@eventuras/typescript-config": "^1.0.0",
+    "@eventuras/vite-config": "^0.3.1",
+    "@lexical/markdown": "0.50.0",
+    "@lexical/react": "0.50.0",
+    "@testing-library/react": "^16.3.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@typescript/typescript6": "^6.0.2",
+    "@vitejs/plugin-react": "^6.0.5",
+    "jsdom": "^31.0.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.0",
+    "vitest": "^5.0.1"
+  },
+  "peerDependencies": {
+    "@lexical/markdown": "0.50.0",
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@lexical/markdown": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=24.0.0 <25.0.0"
+  }
+}

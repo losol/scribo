@@ -1,8 +1,8 @@
+import { annotationText, isAnnotation, shownChord } from '@eventuras/scribo-music-core/song';
 import { $getNodeByKey, type EditorState, type LexicalEditor, type NodeKey } from 'lexical';
 import { type JSX, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { $retypeChord } from '../commands';
 import { getChordsView, getChordsViewSignal } from '../extension';
-import { annotationText, isAnnotation, shownChord } from '../song';
 import { $getSongNodeOf, $songPrefersFlats } from '../songs';
 import { useEditorValue, useSignalValue } from './hooks';
 import { type ChordsLabels, useLabels } from './labels';

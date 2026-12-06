@@ -8,7 +8,8 @@
  * is not a dependency of this repository: it is taken from wherever Node
  * finds it (set NODE_PATH if need be), as in packages/scribo-chords/scripts/e2e.cjs.
  * The demos show only content from this repository: the README in the
- * Markdown editor, and the made-up sample song in the chords demo.
+ * Markdown editor, the made-up sample song in the chords demo, and the
+ * made-up music in the notation demo.
  */
 import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -94,6 +95,13 @@ try {
   await page.getByRole('button', { name: 'Transpose up', exact: true }).click();
   await page.getByRole('button', { name: 'Transpose up', exact: true }).click();
   await shoot(page, '.demo-sheet', 'chords-reader.png', 640);
+
+  // Notation blocks in an editor: the rhythm line and the melody on the staff,
+  // which reach further down than a desktop's window.
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto(`${served.base}/demo/notation/`);
+  await page.waitForSelector('.demo-editor .scribo-notation svg[role="img"]');
+  await shoot(page, '.demo-sheet', 'notation-editor.png', 790);
 
   // Play mode, at the width of a phone. The phone is put in the middle of a
   // picture as wide as the others, so a page shows it at the size of a phone
