@@ -17,9 +17,9 @@
     "format:check": "biome format ."
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.14",
-    "@changesets/changelog-github": "^1.0.1",
-    "@changesets/cli": "^3.0.3",
+    "@biomejs/biome": "^2.6.10",
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/cli": "^3.1.0",
     "lectio-docs": "0.3.0",
     "typescript": "^7.0.2"
   }
