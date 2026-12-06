@@ -1,6 +1,6 @@
 {
   "name": "@eventuras/scribo-core",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "The clean core of Scribo: Lexical extensions for rich text, a toolbar built from data, Markdown and code blocks",
   "license": "MIT",
   "homepage": "https://scribo.losol.no/",
