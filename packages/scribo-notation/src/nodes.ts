@@ -1,3 +1,4 @@
+import type { ViewKind } from '@eventuras/scribo-music-core/score';
 import { getPeerDependencyFromEditor } from '@lexical/extension';
 import {
   $applyNodeReplacement,
@@ -11,7 +12,6 @@ import {
 } from 'lexical';
 import type { NotationExtension } from './extension';
 import { NOTATION_EXTENSION_NAME } from './names';
-import type { ViewKind } from './score';
 import { isNotationView } from './source';
 
 export type SerializedNotationNode = Spread<
@@ -25,7 +25,7 @@ export type SerializedNotationNode = Spread<
 >;
 
 /**
- * A block of written music: its source in the text format of `./score`, kept
+ * A block of written music: its source in the text format of `@eventuras/scribo-music-core/score`, kept
  * exactly as written, and the view it asks for, if any. The source is stored
  * whether or not it parses, so a block with a mistake in it is never lost; a
  * renderer shows the mistake.

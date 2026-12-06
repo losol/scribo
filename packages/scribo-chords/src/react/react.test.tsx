@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { BaseExtension } from '@eventuras/scribo-core';
+import { parseChordPro, type Song } from '@eventuras/scribo-music-core/song';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
 import { LexicalExtensionComposer } from '@lexical/react/LexicalExtensionComposer';
@@ -20,7 +21,6 @@ import {
   setSectionLabels,
 } from '../extension';
 import { $isSongLineNode } from '../nodes';
-import { parseChordPro, type Song } from '../song';
 import { $getSongNodes, getSong, setSong } from '../songs';
 import {
   ChordPalette,

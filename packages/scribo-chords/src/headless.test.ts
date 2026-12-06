@@ -1,6 +1,13 @@
 // @vitest-environment node
 import { BaseExtension, buildEditorFromExtensions, defineExtension } from '@eventuras/scribo-core';
 import { exportMarkdown, importMarkdown, MarkdownExtension } from '@eventuras/scribo-core/markdown';
+import {
+  formatChordPro,
+  formatSongText,
+  parseChordPro,
+  SAMPLE_CHORDPRO,
+  viewSong,
+} from '@eventuras/scribo-music-core/song';
 import { $isElementNode } from 'lexical';
 import { describe, expect, it } from 'vitest';
 import {
@@ -17,7 +24,6 @@ import {
   songOf,
   stateOfSong,
 } from './index';
-import { formatChordPro, formatSongText, parseChordPro, SAMPLE_CHORDPRO, viewSong } from './song';
 
 /**
  * The Lexical entry on a server: Node, no DOM, no React. An import of React

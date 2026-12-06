@@ -1,0 +1,59 @@
+{
+  "name": "@eventuras/scribo-music-core",
+  "version": "0.0.0",
+  "description": "Music for Scribo in plain TypeScript, with no dependencies: a score engine with a short text format and a layout, and a song model with chords, transposing and ChordPro",
+  "license": "MIT",
+  "homepage": "https://scribo.losol.no/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/losol/scribo.git",
+    "directory": "packages/scribo-music-core"
+  },
+  "bugs": {
+    "url": "https://github.com/losol/scribo/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./score": {
+      "types": "./dist/score/index.d.ts",
+      "default": "./dist/score/index.js"
+    },
+    "./song": {
+      "types": "./dist/song/index.d.ts",
+      "default": "./dist/song/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "lint": "biome check .",
+    "test": "vitest run",
+    "format": "biome format --write .",
+    "format:check": "biome format ."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.14",
+    "@eventuras/typescript-config": "^1.0.0",
+    "@eventuras/vite-config": "^0.3.1",
+    "@typescript/typescript6": "^6.0.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.0",
+    "vitest": "^5.0.1"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=24.0.0 <25.0.0"
+  }
+}

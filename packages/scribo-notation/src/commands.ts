@@ -1,4 +1,5 @@
 import { toolbarItem } from '@eventuras/scribo-core';
+import type { ViewKind } from '@eventuras/scribo-music-core/score';
 import { $findMatchingParent } from '@lexical/utils';
 import {
   $createNodeSelection,
@@ -14,7 +15,6 @@ import {
   type NodeKey,
 } from 'lexical';
 import { $createNotationNode, $isNotationNode, type NotationNode } from './nodes';
-import type { ViewKind } from './score';
 
 /** What a new block starts with when no source is given: one bar of four quarters. */
 export const DEFAULT_NOTATION_SOURCE = '4/4 | q q q q';

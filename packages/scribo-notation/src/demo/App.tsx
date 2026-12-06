@@ -1,8 +1,8 @@
 import { BaseExtension, ToolbarExtension } from '@eventuras/scribo-core';
 import { HeadingExtension } from '@eventuras/scribo-core/extensions/heading';
 import { exportMarkdown, importMarkdown, MarkdownExtension } from '@eventuras/scribo-core/markdown';
+import { fractions, parsePart, partLength } from '@eventuras/scribo-music-core/score';
 import { NotationReactExtension, type NoteMark, ScoreView } from '@eventuras/scribo-notation/react';
-import { fractions, parsePart, partLength } from '@eventuras/scribo-notation/score';
 import { Toolbar } from '@eventuras/scribo-react';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';

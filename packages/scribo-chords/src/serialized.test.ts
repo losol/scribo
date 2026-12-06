@@ -1,8 +1,9 @@
 // @vitest-environment node
+
+import { parseChordPro } from '@eventuras/scribo-music-core/song';
 import type { SerializedEditorState, SerializedLexicalNode } from 'lexical';
 import { describe, expect, it } from 'vitest';
 import { songOf, songOfSerializedNode, songsOf, stateOfSong } from './serialized';
-import { parseChordPro } from './song';
 
 /** A stored body as an app reads it back: any JSON at all. */
 const state = (value: unknown) => value as SerializedEditorState;

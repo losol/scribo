@@ -3,7 +3,7 @@ import { notationTransformer } from './notation-transformer';
 
 /**
  * A notation block in Markdown: a fenced code block with the language
- * `notation`, holding the score in the text format of `./score`, and a view
+ * `notation`, holding the score in the text format of `@eventuras/scribo-music-core/score`, and a view
  * after the language if the block asks for one.
  *
  * ````markdown

@@ -1,3 +1,4 @@
+import { formatSongMarkdown, parseChordPro } from '@eventuras/scribo-music-core/song';
 import type { ElementNode, Klass, LexicalNode } from 'lexical';
 import {
   $createSongLineNode,
@@ -8,7 +9,6 @@ import {
   SongNode,
   SongSectionNode,
 } from './nodes';
-import { formatSongMarkdown, parseChordPro } from './song';
 import { $createSongNodeFromSong, $getSongFromNode } from './songs';
 
 const FENCE_START = /^[ \t]*(`{3,})chordpro(?![\w-])[ \t]?/i;

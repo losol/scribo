@@ -47,8 +47,22 @@ function externalsOf(entry: string, suffixes: string[]): string[] {
 const SOURCE = ['.ts', '.tsx', '/index.ts'];
 const DECLARATIONS = ['.d.ts', '/index.d.ts'];
 
+describe('the song model', () => {
+  it('is not in this package: it is in scribo-music-core, with no copy or re-export here', () => {
+    const { exports, dependencies } = JSON.parse(
+      readFileSync(resolve(PACKAGE, 'package.json'), 'utf8')
+    );
+    expect(Object.keys(exports)).not.toContain('./song');
+    expect(dependencies['@eventuras/scribo-music-core']).toBe('workspace:^');
+    expect(existsSync(resolve(PACKAGE, 'src/song'))).toBe(false);
+    for (const name of ['parseChordPro', 'viewSong', 'SAMPLE_CHORDPRO', 'transposeChord']) {
+      expect(Object.keys(root)).not.toContain(name);
+    }
+  });
+});
+
 describe('the entries and the optional Markdown peer', () => {
-  it.each(['src/index.ts', 'src/react/index.ts', 'src/song/index.ts'])(
+  it.each(['src/index.ts', 'src/react/index.ts'])(
     '%s reaches no Markdown module, not even for a type',
     (entry) => {
       const externals = externalsOf(entry, SOURCE);
@@ -76,7 +90,7 @@ describe('the entries and the optional Markdown peer', () => {
   // The declarations a consumer gets. Build first, then set the variable.
   it
     .runIf(process.env.SCRIBO_TEST_BUILT_PACKAGES)
-    .each(['dist/index.d.ts', 'dist/react/index.d.ts', 'dist/song/index.d.ts'])(
+    .each(['dist/index.d.ts', 'dist/react/index.d.ts'])(
     '%s reaches no Markdown module',
     (entry) => {
       const externals = externalsOf(entry, DECLARATIONS);

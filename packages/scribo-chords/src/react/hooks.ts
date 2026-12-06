@@ -1,9 +1,9 @@
+import type { Song, ViewSettings } from '@eventuras/scribo-music-core/song';
 import type { ReadonlySignal } from '@lexical/extension';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { type LexicalEditor, mergeRegister } from 'lexical';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { getChordsViewSignal, setChordsView } from '../extension';
-import type { Song, ViewSettings } from '../song';
 import { $getSelectedSongNode, $getSongNodes, getSong } from '../songs';
 
 /** The value of a signal, kept current. */

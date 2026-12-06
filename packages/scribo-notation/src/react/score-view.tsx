@@ -1,4 +1,3 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BEAM,
   type Glyph,
@@ -10,7 +9,8 @@ import {
   playheadAt,
   type ViewKind,
   WHOLE_HEAD,
-} from '../score';
+} from '@eventuras/scribo-music-core/score';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { BASS_CLEF, CLEF_STROKE, TREBLE_CLEF } from './clef-paths';
 import {
@@ -24,7 +24,7 @@ import {
   wholeHeadPath,
 } from './glyph-paths';
 
-// A score drawn: ../score lays it out (a score, a view and a width in, glyphs
+// A score drawn: scribo-music-core's score engine lays it out (a score, a view and a width in, glyphs
 // out), and this draws each glyph as SVG with the hand-drawn paths of
 // ./glyph-paths.ts and ./clef-paths.ts. Nothing is decided here about where
 // things go; a native app can draw the same layout with react-native-svg.

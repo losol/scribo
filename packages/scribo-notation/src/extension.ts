@@ -1,4 +1,5 @@
 import { BaseExtension, MARKDOWN_EXTENSION_NAME, toolbarItems } from '@eventuras/scribo-core';
+import type { ViewKind } from '@eventuras/scribo-music-core/score';
 import { type Signal, signal } from '@lexical/extension';
 import {
   $getNodeByKey,
@@ -25,7 +26,6 @@ import { closeNotationSource, openNotationSource } from './editing';
 import { NOTATION_EXTENSION_NAME } from './names';
 import { $isNotationNode, NotationNode } from './nodes';
 import { notationTransformer } from './notation-transformer';
-import type { ViewKind } from './score';
 
 /** What a notation decorator is given to draw one block. */
 export interface NotationDecoration {

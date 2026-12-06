@@ -1,7 +1,7 @@
 {
   "name": "@eventuras/scribo-notation",
   "version": "0.0.0",
-  "description": "Written music for Scribo: a pure score engine with a short text format and a layout, an SVG renderer for React, and a notation block for the editor",
+  "description": "Written music for Scribo: a notation block for the editor and an SVG renderer for React, on the score engine of @eventuras/scribo-music-core",
   "license": "MIT",
   "homepage": "https://scribo.losol.no/",
   "repository": {
@@ -20,10 +20,6 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    },
-    "./score": {
-      "types": "./dist/score/index.d.ts",
-      "default": "./dist/score/index.js"
     },
     "./markdown": {
       "types": "./dist/markdown.d.ts",
@@ -54,6 +50,7 @@
   },
   "dependencies": {
     "@eventuras/scribo-core": "workspace:^",
+    "@eventuras/scribo-music-core": "workspace:^",
     "@lexical/extension": "0.50.0",
     "@lexical/utils": "0.50.0",
     "lexical": "0.50.0"

@@ -1,3 +1,13 @@
+import {
+  hasMoreFlats,
+  isKey,
+  preferFlatsFor,
+  type Segment,
+  type Song,
+  type SongLine,
+  type SongMeta,
+  type SongSection,
+} from '@eventuras/scribo-music-core/song';
 import { $findMatchingParent } from '@lexical/utils';
 import {
   $createTextNode,
@@ -22,16 +32,6 @@ import {
   type SongNode,
 } from './nodes';
 import { literalParts, needsHeading } from './serialized';
-import {
-  hasMoreFlats,
-  isKey,
-  preferFlatsFor,
-  type Segment,
-  type Song,
-  type SongLine,
-  type SongMeta,
-  type SongSection,
-} from './song';
 
 /**
  * Fills a song line node with the chords and text of a line. Brackets in the

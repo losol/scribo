@@ -1,5 +1,5 @@
+import type { Notation, ViewSettings } from '@eventuras/scribo-music-core/song';
 import type { JSX } from 'react';
-import type { Notation, ViewSettings } from '../song';
 import { useChordsView } from './hooks';
 import { Icon } from './icons';
 import { type ChordsLabels, useLabels } from './labels';

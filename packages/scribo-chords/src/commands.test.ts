@@ -7,6 +7,7 @@ import {
   runToolbarItem,
   ToolbarExtension,
 } from '@eventuras/scribo-core';
+import { formatChordPro, parseChordPro, SAMPLE_CHORDPRO } from '@eventuras/scribo-music-core/song';
 import {
   $createParagraphNode,
   $createTextNode,
@@ -40,7 +41,6 @@ import {
   setChordsView,
   setSectionLabels,
 } from './index';
-import { formatChordPro, parseChordPro, SAMPLE_CHORDPRO } from './song';
 import { $selectIn, blocks, buildEditor, parts, read, run, update } from './testing/editor';
 
 const SONG = parseChordPro(

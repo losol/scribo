@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { BaseExtension, exportJSON, importJSON } from '@eventuras/scribo-core';
+import { formatChordPro, parseChordPro, SAMPLE_CHORDPRO } from '@eventuras/scribo-music-core/song';
 import {
   $createParagraphNode,
   $createTextNode,
@@ -28,7 +29,6 @@ import {
   songsOf,
   stateOfSong,
 } from './index';
-import { formatChordPro, parseChordPro, SAMPLE_CHORDPRO } from './song';
 import { blocks, buildEditor, parts, read, update } from './testing/editor';
 
 const SAMPLE = parseChordPro(SAMPLE_CHORDPRO);

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { BaseExtension, buildEditorFromExtensions, defineExtension } from '@eventuras/scribo-core';
 import { exportMarkdown, importMarkdown, MarkdownExtension } from '@eventuras/scribo-core/markdown';
+import { layoutPart, parsePart } from '@eventuras/scribo-music-core/score';
 import { $getRoot } from 'lexical';
 import { describe, expect, it } from 'vitest';
 import {
@@ -10,7 +11,6 @@ import {
   notationFacts,
   readNotation,
 } from './index';
-import { layoutPart, parsePart } from './score';
 
 // Made up for these tests.
 const MELODY = '3/4 K:1 | G4:q B4:q D5:q | C5:h B4:q | A4:q. G4:e F#4:q | G4:h.';

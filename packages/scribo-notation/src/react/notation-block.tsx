@@ -1,3 +1,4 @@
+import type { ViewKind } from '@eventuras/scribo-music-core/score';
 import { $getNodeByKey, type LexicalEditor, type NodeKey, stopLexicalPropagation } from 'lexical';
 import {
   type JSX,
@@ -12,7 +13,6 @@ import {
 import { $selectNode } from '../commands';
 import { closeNotationSource, getNotationEditingSignal, openNotationSource } from '../editing';
 import { setNotationSource } from '../extension';
-import type { ViewKind } from '../score';
 import { type NotationReading, notationFacts, readNotation } from '../source';
 import { useEditable, useNodeSelected, useSignalValue } from './hooks';
 import { type NotationLabels, useNotationLabels } from './labels';

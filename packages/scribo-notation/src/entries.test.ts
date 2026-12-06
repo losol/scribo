@@ -48,7 +48,7 @@ const SOURCE = ['.ts', '.tsx', '/index.ts'];
 const DECLARATIONS = ['.d.ts', '/index.d.ts'];
 
 describe('the entries and the optional Markdown peer', () => {
-  it.each(['src/index.ts', 'src/react/index.ts', 'src/score/index.ts'])(
+  it.each(['src/index.ts', 'src/react/index.ts'])(
     '%s reaches no Markdown module, not even for a type',
     (entry) => {
       const externals = externalsOf(entry, SOURCE);
@@ -76,7 +76,7 @@ describe('the entries and the optional Markdown peer', () => {
   // The declarations a consumer gets. Build first, then set the variable.
   it
     .runIf(process.env.SCRIBO_TEST_BUILT_PACKAGES)
-    .each(['dist/index.d.ts', 'dist/react/index.d.ts', 'dist/score/index.d.ts'])(
+    .each(['dist/index.d.ts', 'dist/react/index.d.ts'])(
     '%s reaches no Markdown module',
     (entry) => {
       const externals = externalsOf(entry, DECLARATIONS);
@@ -88,10 +88,19 @@ describe('the entries and the optional Markdown peer', () => {
 });
 
 describe('what each entry needs', () => {
-  it('has a score engine that needs nothing: no Lexical, no React, no other package', () => {
-    expect(externalsOf('src/score/index.ts', SOURCE)).toEqual([]);
-    const code = readFileSync(resolve(PACKAGE, 'src/score/layout.ts'), 'utf8');
-    expect(code).not.toMatch(/\b(document|window)\./);
+  it('has no score engine of its own: it takes the one of scribo-music-core', () => {
+    const { exports, dependencies } = JSON.parse(
+      readFileSync(resolve(PACKAGE, 'package.json'), 'utf8')
+    );
+    expect(Object.keys(exports)).toEqual(['.', './markdown', './react', './style.css']);
+    expect(dependencies['@eventuras/scribo-music-core']).toBe('workspace:^');
+    expect(existsSync(resolve(PACKAGE, 'src/score'))).toBe(false);
+    // Nothing of the engine is passed on: an app imports it from the core.
+    expect(Object.keys(root)).not.toContain('parsePart');
+    for (const entry of ['src/index.ts', 'src/react/index.ts']) {
+      const reached = externalsOf(entry, SOURCE).filter((name) => name.includes('music-core'));
+      expect(reached).toEqual(['@eventuras/scribo-music-core/score']);
+    }
   });
 
   it('keeps React out of the Lexical entry, and @lexical/react out of everything', () => {
@@ -106,8 +115,12 @@ describe('what each entry needs', () => {
       readFileSync(resolve(PACKAGE, 'package.json'), 'utf8')
     );
     const installed = new Set([...Object.keys(dependencies), ...Object.keys(peerDependencies)]);
-    for (const name of externalsOf('src/react/index.ts', SOURCE)) {
-      expect(installed.has(name.startsWith('react/') ? 'react' : name), name).toBe(true);
+    for (const specifier of externalsOf('src/react/index.ts', SOURCE)) {
+      // A package's name, without the subpath: `react/jsx-runtime` is react.
+      const name = specifier.startsWith('@')
+        ? specifier.split('/').slice(0, 2).join('/')
+        : specifier.split('/')[0];
+      expect(installed.has(name ?? ''), specifier).toBe(true);
     }
   });
 

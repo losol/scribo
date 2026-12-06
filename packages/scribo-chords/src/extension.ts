@@ -5,6 +5,7 @@ import {
   type ToolbarExtension,
   toolbarItems,
 } from '@eventuras/scribo-core';
+import { DEFAULT_VIEW, type ViewSettings } from '@eventuras/scribo-music-core/song';
 import {
   getExtensionDependencyFromEditor,
   type ReadonlySignal,
@@ -67,7 +68,6 @@ import {
   SongNode,
   SongSectionNode,
 } from './nodes';
-import { DEFAULT_VIEW, type ViewSettings } from './song';
 import { $getSongNodeOf, $isTabLine } from './songs';
 
 /** What a chord decorator is given to draw one chord. */

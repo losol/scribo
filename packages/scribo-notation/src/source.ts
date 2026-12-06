@@ -1,4 +1,9 @@
-import { NotationTextError, type Part, parsePart, type ViewKind } from './score';
+import {
+  NotationTextError,
+  type Part,
+  parsePart,
+  type ViewKind,
+} from '@eventuras/scribo-music-core/score';
 
 /** The views a notation block can ask for by name. */
 export const NOTATION_VIEWS: readonly ViewKind[] = ['rhythm', 'staff'];
@@ -36,7 +41,7 @@ export function suggestedView(part: Part): ViewKind {
 }
 
 /**
- * Reads a block's source in the text format of `./score`. It never throws: a
+ * Reads a block's source in the text format of `@eventuras/scribo-music-core/score`. It never throws: a
  * source that does not parse gives `ok: false` with the parser's message, so
  * the block can show its text and say what is wrong. Nothing is lost either
  * way; the source is kept as written.

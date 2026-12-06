@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { BaseExtension } from '@eventuras/scribo-core';
+import { parseChordPro } from '@eventuras/scribo-music-core/song';
 import { $createParagraphNode, $getRoot } from 'lexical';
 import { describe, expect, it } from 'vitest';
 import {
@@ -11,7 +12,6 @@ import {
   getSong,
   setSongMeta,
 } from './index';
-import { parseChordPro } from './song';
 import { buildEditor, read, update } from './testing/editor';
 
 const SONG = parseChordPro(

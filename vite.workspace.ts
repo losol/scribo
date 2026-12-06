@@ -4,6 +4,7 @@ import type { Alias } from 'vite';
 const core = resolve(import.meta.dirname, 'packages/scribo-core/src');
 const codePrism = resolve(import.meta.dirname, 'packages/scribo-code-prism/src');
 const react = resolve(import.meta.dirname, 'packages/scribo-react/src');
+const musicCore = resolve(import.meta.dirname, 'packages/scribo-music-core/src');
 const chords = resolve(import.meta.dirname, 'packages/scribo-chords/src');
 const notation = resolve(import.meta.dirname, 'packages/scribo-notation/src');
 
@@ -29,15 +30,17 @@ export const workspaceSourceAliases: Alias[] = process.env.SCRIBO_TEST_BUILT_PAC
       },
       { find: /^@eventuras\/scribo-code-prism$/, replacement: `${codePrism}/index.ts` },
       { find: /^@eventuras\/scribo-react$/, replacement: `${react}/index.tsx` },
+      { find: /^@eventuras\/scribo-music-core$/, replacement: `${musicCore}/index.ts` },
+      {
+        find: /^@eventuras\/scribo-music-core\/(score|song)$/,
+        replacement: `${musicCore}/$1/index.ts`,
+      },
       { find: /^@eventuras\/scribo-chords$/, replacement: `${chords}/index.ts` },
-      { find: /^@eventuras\/scribo-chords\/(song|react)$/, replacement: `${chords}/$1/index.ts` },
+      { find: /^@eventuras\/scribo-chords\/react$/, replacement: `${chords}/react/index.ts` },
       { find: /^@eventuras\/scribo-chords\/markdown$/, replacement: `${chords}/markdown.ts` },
       { find: /^@eventuras\/scribo-chords\/style\.css$/, replacement: `${chords}/style.css` },
       { find: /^@eventuras\/scribo-notation$/, replacement: `${notation}/index.ts` },
-      {
-        find: /^@eventuras\/scribo-notation\/(score|react)$/,
-        replacement: `${notation}/$1/index.ts`,
-      },
+      { find: /^@eventuras\/scribo-notation\/react$/, replacement: `${notation}/react/index.ts` },
       { find: /^@eventuras\/scribo-notation\/markdown$/, replacement: `${notation}/markdown.ts` },
       { find: /^@eventuras\/scribo-notation\/style\.css$/, replacement: `${notation}/style.css` },
     ];

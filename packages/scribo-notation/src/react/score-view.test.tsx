@@ -1,6 +1,6 @@
+import { layoutPart, parsePart } from '@eventuras/scribo-music-core/score';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { layoutPart, parsePart } from '../score';
 
 import { TREBLE_CLEF } from './clef-paths';
 import { RESTS } from './glyph-paths';

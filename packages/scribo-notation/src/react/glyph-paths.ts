@@ -2,7 +2,7 @@
 // Civitas (Losvik) as SVG paths (as the clefs are, ./clef-paths.ts): not from
 // a music font or another project. In staff units, the lines 10 apart, each
 // drawn round (0, 0): a head round its middle, a rest round the y the layout
-// gives it (`restY` of a view in ../score/views.ts), a flag from the end of
+// gives it (`restY` of a view in scribo-music-core's score/views.ts), a flag from the end of
 // its stem, an accidental round the line or space of its note.
 
 /** A note head's ellipse, tilted a little up to the right, as written heads are. */

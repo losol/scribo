@@ -1,8 +1,8 @@
+import type { ViewKind } from '@eventuras/scribo-music-core/score';
 import { $getEditor, type ElementNode, type Klass, type LexicalNode } from 'lexical';
 import { $replaceWithNotation, DEFAULT_NOTATION_SOURCE } from './commands';
 import { getDefaultNotationSource, openNotationSource } from './editing';
 import { $createNotationNode, $isNotationNode, NotationNode } from './nodes';
-import type { ViewKind } from './score';
 
 /**
  * The opening fence: three or more backticks, the word `notation`, and a view

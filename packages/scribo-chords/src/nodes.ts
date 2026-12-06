@@ -1,3 +1,4 @@
+import type { SectionKind, SongMeta } from '@eventuras/scribo-music-core/song';
 import { getPeerDependencyFromEditor } from '@lexical/extension';
 import {
   $applyNodeReplacement,
@@ -14,7 +15,6 @@ import {
 } from 'lexical';
 import type { ChordsExtension } from './extension';
 import { CHORDS_EXTENSION_NAME } from './names';
-import type { SectionKind, SongMeta } from './song';
 
 /* ------------------------------------------------------------------ chord */
 

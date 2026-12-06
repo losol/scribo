@@ -3,6 +3,8 @@
 // own, small, so it needs no other package; its keys are written "C4", "F#4",
 // "Bb3".
 
+import { LETTER_SEMITONES } from '../note-letters';
+
 export const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
 export type Letter = (typeof LETTERS)[number];
 
@@ -13,7 +15,7 @@ export interface Pitch {
   octave: number;
 }
 
-const SEMITONES: Readonly<Record<Letter, number>> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const SEMITONES: Readonly<Record<Letter, number>> = LETTER_SEMITONES;
 
 /** A pitch from its key: "C4", "F#4", "Bb3", "C##4", "Ebb3". Null for text that is none. */
 export function parsePitch(text: string): Pitch | null {

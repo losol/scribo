@@ -1,11 +1,18 @@
 import type {
+  SectionKind,
+  Segment,
+  Song,
+  SongLine,
+  SongMeta,
+  SongSection,
+} from '@eventuras/scribo-music-core/song';
+import type {
   SerializedEditorState,
   SerializedElementNode,
   SerializedLexicalNode,
   SerializedTextNode,
 } from 'lexical';
 import type { SerializedChordNode, SerializedSongNode, SerializedSongSectionNode } from './nodes';
-import type { SectionKind, Segment, Song, SongLine, SongMeta, SongSection } from './song';
 
 /**
  * A song and the form the song nodes are stored in, the JSON of Lexical's
