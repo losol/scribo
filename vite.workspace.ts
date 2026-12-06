@@ -5,6 +5,7 @@ const core = resolve(import.meta.dirname, 'packages/scribo-core/src');
 const codePrism = resolve(import.meta.dirname, 'packages/scribo-code-prism/src');
 const react = resolve(import.meta.dirname, 'packages/scribo-react/src');
 const chords = resolve(import.meta.dirname, 'packages/scribo-chords/src');
+const notation = resolve(import.meta.dirname, 'packages/scribo-notation/src');
 
 /**
  * Resolves the workspace's own packages to their source, for tests and the
@@ -32,4 +33,11 @@ export const workspaceSourceAliases: Alias[] = process.env.SCRIBO_TEST_BUILT_PAC
       { find: /^@eventuras\/scribo-chords\/(song|react)$/, replacement: `${chords}/$1/index.ts` },
       { find: /^@eventuras\/scribo-chords\/markdown$/, replacement: `${chords}/markdown.ts` },
       { find: /^@eventuras\/scribo-chords\/style\.css$/, replacement: `${chords}/style.css` },
+      { find: /^@eventuras\/scribo-notation$/, replacement: `${notation}/index.ts` },
+      {
+        find: /^@eventuras\/scribo-notation\/(score|react)$/,
+        replacement: `${notation}/$1/index.ts`,
+      },
+      { find: /^@eventuras\/scribo-notation\/markdown$/, replacement: `${notation}/markdown.ts` },
+      { find: /^@eventuras\/scribo-notation\/style\.css$/, replacement: `${notation}/style.css` },
     ];
