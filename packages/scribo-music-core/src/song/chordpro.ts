@@ -1,5 +1,5 @@
-import { parseChord } from './chords';
-import type { SectionKind, Segment, Song, SongLine, SongMeta, SongSection } from './types';
+import { parseChord } from './chords.js';
+import type { SectionKind, Segment, Song, SongLine, SongMeta, SongSection } from './types.js';
 
 // Maps, not objects: a directive is named by the text of a file, and
 // `{constructor}` must not find a member of Object.prototype.

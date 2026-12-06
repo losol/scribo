@@ -3,8 +3,8 @@
  * SVG with no editor, the glyphs it draws with, and the block an editor draws
  * its notation blocks with. Nothing here needs `@lexical/react`.
  */
-export { BASS_CLEF, CLEF_STROKE, TREBLE_CLEF } from './clef-paths';
-export { decorateNotationWithBlock, NotationReactExtension } from './extension';
+export { BASS_CLEF, CLEF_STROKE, TREBLE_CLEF } from './clef-paths.js';
+export { decorateNotationWithBlock, NotationReactExtension } from './extension.js';
 export {
   ACCIDENTALS,
   FLAG_GAP,
@@ -14,14 +14,14 @@ export {
   halfHeadPath,
   RESTS,
   wholeHeadPath,
-} from './glyph-paths';
-export { useEditable, useSignalValue } from './hooks';
+} from './glyph-paths.js';
+export { useEditable, useSignalValue } from './hooks.js';
 export {
   DEFAULT_NOTATION_LABELS,
   type NotationLabels,
   NotationLabelsContext,
   type NotationMarkFacts,
   useNotationLabels,
-} from './labels';
-export { NotationBlock, type NotationBlockProps } from './notation-block';
-export { GlyphShape, type NoteMark, ScoreView, type ScoreViewProps } from './score-view';
+} from './labels.js';
+export { NotationBlock, type NotationBlockProps } from './notation-block.js';
+export { GlyphShape, type NoteMark, ScoreView, type ScoreViewProps } from './score-view.js';

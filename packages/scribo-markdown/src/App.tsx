@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import MarkdownEditor from './MarkdownEditor';
-import { calloutPlugin } from './nodes/callout';
-import { schedulePlugin } from './nodes/schedule';
+import MarkdownEditor from './MarkdownEditor.js';
+import { calloutPlugin } from './nodes/callout/index.js';
+import { schedulePlugin } from './nodes/schedule/index.js';
 
 interface Props {
   /** Initial markdown string */

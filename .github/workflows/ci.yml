@@ -32,6 +32,12 @@ jobs:
 
       - run: pnpm build
 
+      # Bundlers find a declaration's own files without an extension;
+      # TypeScript on moduleResolution NodeNext does not, and loses every type
+      # re-exported through one. This checks the built declarations as such a
+      # consumer reads them.
+      - run: pnpm check:dist-types
+
       # The docs site is not deployed from here. This keeps it building.
       - run: pnpm docs:build
 

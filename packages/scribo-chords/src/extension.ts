@@ -32,8 +32,8 @@ import {
   safeCast,
   TextNode,
 } from 'lexical';
-import { $transformChordText } from './chord-text';
-import { chordProTransformer } from './chordpro-transformer';
+import { $transformChordText } from './chord-text.js';
+import { chordProTransformer } from './chordpro-transformer.js';
 import {
   $createEmptySongNode,
   $escapeSong,
@@ -53,8 +53,8 @@ import {
   SONG_ITEM,
   START_CHORD_COMMAND,
   VERSE_ITEM,
-} from './commands';
-import { CHORDS_EXTENSION_NAME, SONG_DOCUMENT_EXTENSION_NAME } from './names';
+} from './commands.js';
+import { CHORDS_EXTENSION_NAME, SONG_DOCUMENT_EXTENSION_NAME } from './names.js';
 import {
   $createSongLineNode,
   $createSongNode,
@@ -67,8 +67,8 @@ import {
   SongLineNode,
   SongNode,
   SongSectionNode,
-} from './nodes';
-import { $getSongNodeOf, $isTabLine } from './songs';
+} from './nodes.js';
+import { $getSongNodeOf, $isTabLine } from './songs.js';
 
 /** What a chord decorator is given to draw one chord. */
 export interface ChordDecoration {

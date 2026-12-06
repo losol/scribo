@@ -1,6 +1,6 @@
 import type { Notation } from '@eventuras/scribo-music-core/song';
 import { createContext, useContext, useMemo } from 'react';
-import type { NamedSectionKind } from '../commands';
+import type { NamedSectionKind } from '../commands.js';
 
 /**
  * Every word the components show or read aloud. The defaults are English;

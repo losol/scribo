@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo } from 'react';
-import type { NotationFacts } from '../source';
+import type { NotationFacts } from '../source.js';
 
 /** A mark on a note, as a screen reader is told it: where it is, and the page's words for it. */
 export interface NotationMarkFacts {

@@ -1,4 +1,4 @@
-export { $transformChordText } from './chord-text';
+export { $transformChordText } from './chord-text.js';
 export {
   $createEmptySongNode,
   $escapeSong,
@@ -23,7 +23,7 @@ export {
   SONG_ITEM,
   START_CHORD_COMMAND,
   VERSE_ITEM,
-} from './commands';
+} from './commands.js';
 export {
   type ChordDecoration,
   type ChordDecorator,
@@ -37,13 +37,13 @@ export {
   SongDocumentExtension,
   setChordsView,
   setSectionLabels,
-} from './extension';
-export { $createLiteralTextNode, $isLiteralText } from './literal';
+} from './extension.js';
+export { $createLiteralTextNode, $isLiteralText } from './literal.js';
 export {
   CHORDS_EXTENSION_NAME,
   CHORDS_REACT_EXTENSION_NAME,
   SONG_DOCUMENT_EXTENSION_NAME,
-} from './names';
+} from './names.js';
 export {
   $createChordNode,
   $createSongLineNode,
@@ -61,14 +61,14 @@ export {
   SongLineNode,
   SongNode,
   SongSectionNode,
-} from './nodes';
+} from './nodes.js';
 export {
   serializedSongNode,
   songOf,
   songOfSerializedNode,
   songsOf,
   stateOfSong,
-} from './serialized';
+} from './serialized.js';
 export {
   $appendSongLine,
   $createSongNodeFromSong,
@@ -87,4 +87,4 @@ export {
   type SongMetaPatch,
   setSong,
   setSongMeta,
-} from './songs';
+} from './songs.js';

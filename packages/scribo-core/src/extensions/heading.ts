@@ -8,10 +8,10 @@ import {
   defineExtension,
   type LexicalCommand,
 } from 'lexical';
-import { BaseExtension } from '../base';
-import { HEADING_EXTENSION_NAME } from '../names';
-import { $getSelectedBlock } from '../selection';
-import { type ToolbarItem, toolbarItem, toolbarItems } from '../toolbar';
+import { BaseExtension } from '../base.js';
+import { HEADING_EXTENSION_NAME } from '../names.js';
+import { $getSelectedBlock } from '../selection.js';
+import { type ToolbarItem, toolbarItem, toolbarItems } from '../toolbar.js';
 
 /** Turns the selected blocks into headings of the given level. */
 export const FORMAT_HEADING_COMMAND: LexicalCommand<HeadingTagType> = createCommand(

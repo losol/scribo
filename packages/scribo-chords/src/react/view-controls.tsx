@@ -1,8 +1,8 @@
 import type { Notation, ViewSettings } from '@eventuras/scribo-music-core/song';
 import type { JSX } from 'react';
-import { useChordsView } from './hooks';
-import { Icon } from './icons';
-import { type ChordsLabels, useLabels } from './labels';
+import { useChordsView } from './hooks.js';
+import { Icon } from './icons.js';
+import { type ChordsLabels, useLabels } from './labels.js';
 
 /** What each notation is called on its button: how it writes B natural and B flat. */
 export const NOTATION_NAMES: Record<Notation, string> = {

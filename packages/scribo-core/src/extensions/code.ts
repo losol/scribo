@@ -13,10 +13,10 @@ import {
   mergeRegister,
   safeCast,
 } from 'lexical';
-import { BaseExtension } from '../base';
-import { CODE_BLOCKS_EXTENSION_NAME } from '../names';
-import { $getSelectedBlock } from '../selection';
-import { toolbarItem, toolbarItems } from '../toolbar';
+import { BaseExtension } from '../base.js';
+import { CODE_BLOCKS_EXTENSION_NAME } from '../names.js';
+import { $getSelectedBlock } from '../selection.js';
+import { toolbarItem, toolbarItems } from '../toolbar.js';
 
 /**
  * What a syntax highlighter gives the editor. Code blocks work without one:

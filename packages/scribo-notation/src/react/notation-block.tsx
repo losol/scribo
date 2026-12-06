@@ -10,13 +10,13 @@ import {
   useRef,
   useState,
 } from 'react';
-import { $selectNode } from '../commands';
-import { closeNotationSource, getNotationEditingSignal, openNotationSource } from '../editing';
-import { setNotationSource } from '../extension';
-import { type NotationReading, notationFacts, readNotation } from '../source';
-import { useEditable, useNodeSelected, useSignalValue } from './hooks';
-import { type NotationLabels, useNotationLabels } from './labels';
-import { ScoreView, type ScoreViewProps } from './score-view';
+import { $selectNode } from '../commands.js';
+import { closeNotationSource, getNotationEditingSignal, openNotationSource } from '../editing.js';
+import { setNotationSource } from '../extension.js';
+import { type NotationReading, notationFacts, readNotation } from '../source.js';
+import { useEditable, useNodeSelected, useSignalValue } from './hooks.js';
+import { type NotationLabels, useNotationLabels } from './labels.js';
+import { ScoreView, type ScoreViewProps } from './score-view.js';
 
 /**
  * The events Lexical listens for on its root element. A block's own controls

@@ -2,9 +2,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import * as root from './index';
-import * as score from './score';
-import * as song from './song';
+import * as root from './index.js';
+import * as score from './score/index.js';
+import * as song from './song/index.js';
 
 const PACKAGE = resolve(import.meta.dirname, '..');
 const SRC = join(PACKAGE, 'src');
@@ -20,8 +20,12 @@ const codeOf = (file: string) =>
 const specifiersOf = (file: string) =>
   [...codeOf(file).matchAll(SPECIFIER)].map((match) => match[2] ?? '');
 
+/**
+ * The file a relative specifier names. A specifier ends in `.js`, which is
+ * `.ts` or `.tsx` in the source and `.d.ts` in `dist`.
+ */
 function fileOf(from: string, specifier: string, suffixes: string[]): string {
-  const base = resolve(dirname(from), specifier);
+  const base = resolve(dirname(from), specifier.replace(/\.js$/, ''));
   const found = suffixes.map((suffix) => base + suffix).find((path) => existsSync(path));
   if (!found) throw new Error(`${specifier}, imported by ${from}, was not found`);
   return found;
@@ -55,8 +59,8 @@ function shipped(directory = SRC): string[] {
   });
 }
 
-const SOURCE = ['.ts', '/index.ts'];
-const DECLARATIONS = ['.d.ts', '/index.d.ts'];
+const SOURCE = ['.ts'];
+const DECLARATIONS = ['.d.ts'];
 const named = (files: string[]) => files.map((file) => [file.slice(PACKAGE.length + 1), file]);
 
 describe('a package that needs nothing', () => {
@@ -69,7 +73,7 @@ describe('a package that needs nothing', () => {
   it.each(named(shipped()))('%s imports only files of the package', (_name, file) => {
     for (const specifier of specifiersOf(file)) {
       expect(specifier, `${specifier} is not a file of the package`).toMatch(
-        /^\.\.?\/[\w-]+(\/[\w-]+)?$/
+        /^\.\.?\/[\w-]+(\/[\w-]+)?\.js$/
       );
       // And never out of `src`.
       expect(resolve(dirname(file), specifier).startsWith(SRC)).toBe(true);
@@ -145,6 +149,6 @@ describe('the entries', () => {
       expect(rootNames.has(wanted), name).toBe(true);
     }
     expect(rootNames.has('ParseOptions as PartParseOptions')).toBe(true);
-    expect(codeOf(join(SRC, 'score/index.ts'))).toContain("export * from './text'");
+    expect(codeOf(join(SRC, 'score/index.ts'))).toContain("export * from './text.js'");
   });
 });

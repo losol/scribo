@@ -15,7 +15,7 @@ import {
   $createScheduleItemNode,
   $isScheduleItemNode,
   type ScheduleItemData,
-} from './ScheduleItemNode';
+} from './ScheduleItemNode.js';
 
 interface ScheduleItemComponentProps {
   nodeKey: NodeKey;

@@ -11,8 +11,8 @@ import {
   ChordsExtension,
   getSong,
   setSongMeta,
-} from './index';
-import { buildEditor, read, update } from './testing/editor';
+} from './index.js';
+import { buildEditor, read, update } from './testing/editor.js';
 
 const SONG = parseChordPro(
   '{title: Low tide}\n{artist: The Gulls}\n{key: G}\n{tempo: 96}\n{x_note: slow}\n[G]Nets are [D]dry\n'

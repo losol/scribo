@@ -9,13 +9,13 @@ import {
   $setSelection,
 } from 'lexical';
 import { describe, expect, it } from 'vitest';
-import { CodeBlocksExtension } from '../extensions/code';
-import { HeadingExtension } from '../extensions/heading';
-import { LinksExtension } from '../extensions/link';
-import { ListsExtension } from '../extensions/list';
-import { QuoteExtension } from '../extensions/quote';
-import { BaseExtension, configExtension } from '../index';
-import { blockTypes, buildEditor } from '../testing/editor';
+import { CodeBlocksExtension } from '../extensions/code.js';
+import { HeadingExtension } from '../extensions/heading.js';
+import { LinksExtension } from '../extensions/link.js';
+import { ListsExtension } from '../extensions/list.js';
+import { QuoteExtension } from '../extensions/quote.js';
+import { BaseExtension, configExtension } from '../index.js';
+import { blockTypes, buildEditor } from '../testing/editor.js';
 import {
   $exportMarkdown,
   $importMarkdown,
@@ -23,7 +23,7 @@ import {
   getMarkdownTransformers,
   importMarkdown,
   MarkdownExtension,
-} from './index';
+} from './index.js';
 
 const ENTRIES = [
   HeadingExtension,

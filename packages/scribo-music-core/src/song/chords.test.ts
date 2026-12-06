@@ -19,7 +19,7 @@ import {
   transposeKey,
   transposeSong,
   viewSong,
-} from './index';
+} from './index.js';
 
 const sharp = { preferFlats: false };
 const flat = { preferFlats: true };

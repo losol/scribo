@@ -12,12 +12,12 @@ import { OnChangePlugin } from '@lexical/react/LexicalOnChangePlugin';
 import { $getRoot, type EditorState, type LexicalEditor } from 'lexical';
 import type React from 'react';
 import { useState } from 'react';
-import { createMarkdownEditorExtension } from './extensions/markdownEditorExtension';
-import AutoLinkPlugin from './plugins/AutoLinkPlugin';
-import FloatingLinkEditorPlugin from './plugins/FloatingLinkEditorPlugin';
-import ToolbarPlugin from './plugins/ToolbarPlugin';
-import type { ScriboPlugin } from './types';
-import ContentEditable from './ui/ContentEditable';
+import { createMarkdownEditorExtension } from './extensions/markdownEditorExtension.js';
+import AutoLinkPlugin from './plugins/AutoLinkPlugin.js';
+import FloatingLinkEditorPlugin from './plugins/FloatingLinkEditorPlugin.js';
+import ToolbarPlugin from './plugins/ToolbarPlugin.js';
+import type { ScriboPlugin } from './types.js';
+import ContentEditable from './ui/ContentEditable.js';
 
 export type onChangeMisc = {
   plainText: string;

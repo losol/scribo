@@ -30,8 +30,8 @@ import {
   LISTS_EXTENSION_NAME,
   MARKDOWN_EXTENSION_NAME,
   QUOTE_EXTENSION_NAME,
-} from '../names';
-import { registerTypedChecklistMarker } from './checklist-shortcut';
+} from '../names.js';
+import { registerTypedChecklistMarker } from './checklist-shortcut.js';
 
 export interface MarkdownConfig {
   /**

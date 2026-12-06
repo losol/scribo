@@ -8,14 +8,14 @@ export {
   INSERT_NOTATION_COMMAND,
   NOTATION_ITEM,
   type NotationInsert,
-} from './commands';
+} from './commands.js';
 export {
   closeNotationSource,
   getDefaultNotationSource,
   getEditingNotation,
   getNotationEditingSignal,
   openNotationSource,
-} from './editing';
+} from './editing.js';
 export {
   type NotationConfig,
   type NotationDecoration,
@@ -23,15 +23,15 @@ export {
   NotationExtension,
   type NotationOutput,
   setNotationSource,
-} from './extension';
-export { NOTATION_EXTENSION_NAME, NOTATION_REACT_EXTENSION_NAME } from './names';
+} from './extension.js';
+export { NOTATION_EXTENSION_NAME, NOTATION_REACT_EXTENSION_NAME } from './names.js';
 export {
   $createNotationNode,
   $isNotationNode,
   NotationNode,
   type SerializedNotationNode,
-} from './nodes';
-export { formatNotationMarkdown } from './notation-transformer';
+} from './nodes.js';
+export { formatNotationMarkdown } from './notation-transformer.js';
 export {
   isNotationView,
   NOTATION_VIEWS,
@@ -40,4 +40,4 @@ export {
   notationFacts,
   readNotation,
   suggestedView,
-} from './source';
+} from './source.js';

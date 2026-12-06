@@ -5,8 +5,8 @@
 // more kind) with a duration as an exact fraction of a whole note; a note may
 // have a pitch, and a line of rhythm alone has none.
 
-import { add, equals, type Fraction, format, frac, mul, sum, ZERO } from './fraction';
-import type { Pitch } from './pitch';
+import { add, equals, type Fraction, format, frac, mul, sum, ZERO } from './fraction.js';
+import type { Pitch } from './pitch.js';
 
 /** A note value by its denominator: 1 whole, 2 half, 4 quarter, 8 eighth, 16 sixteenth. */
 export type NoteBase = 1 | 2 | 4 | 8 | 16;

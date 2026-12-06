@@ -40,8 +40,8 @@ import {
   START_CHORD_COMMAND,
   setChordsView,
   setSectionLabels,
-} from './index';
-import { $selectIn, blocks, buildEditor, parts, read, run, update } from './testing/editor';
+} from './index.js';
+import { $selectIn, blocks, buildEditor, parts, read, run, update } from './testing/editor.js';
 
 const SONG = parseChordPro(
   '{key: G}\n{start_of_verse: Vers 1}\n[G]Kaffen er klar\nlinje to\n{end_of_verse}\n'

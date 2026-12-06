@@ -10,9 +10,14 @@ import {
 } from '@eventuras/scribo-core/markdown';
 import { $getRoot } from 'lexical';
 import { describe, expect, it } from 'vitest';
-import { $isNotationNode, formatNotationMarkdown, NotationExtension, readNotation } from './index';
-import { NOTATION_TRANSFORMER } from './markdown';
-import { blocks, buildEditor, read } from './testing/editor';
+import {
+  $isNotationNode,
+  formatNotationMarkdown,
+  NotationExtension,
+  readNotation,
+} from './index.js';
+import { NOTATION_TRANSFORMER } from './markdown.js';
+import { blocks, buildEditor, read } from './testing/editor.js';
 
 // The music in these tests is made up for them.
 const MELODY = '3/4 K:1 | G4:q B4:q D5:q | C5:h B4:q | A4:q. G4:e F#4:q | G4:h.';

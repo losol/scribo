@@ -31,8 +31,8 @@ import {
   NotationExtension,
   openNotationSource,
   setNotationSource,
-} from './index';
-import { blocks, buildEditor, read, run, update } from './testing/editor';
+} from './index.js';
+import { blocks, buildEditor, read, run, update } from './testing/editor.js';
 
 function editor(...more: Parameters<typeof buildEditor>) {
   return buildEditor(BaseExtension, NotationExtension, ToolbarExtension, ...more);

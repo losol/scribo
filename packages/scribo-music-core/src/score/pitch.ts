@@ -3,7 +3,7 @@
 // own, small, so it needs no other package; its keys are written "C4", "F#4",
 // "Bb3".
 
-import { LETTER_SEMITONES } from '../note-letters';
+import { LETTER_SEMITONES } from '../note-letters.js';
 
 export const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const;
 export type Letter = (typeof LETTERS)[number];

@@ -73,6 +73,12 @@ out.
 stylesheet; the other packages ship built files from `dist` only. CI checks each
 tarball.
 
+The declarations in `dist` import the package's own files with `.js`, as the
+source does, so a TypeScript project on `moduleResolution: "NodeNext"` sees
+every type. After the build, CI runs `pnpm check:dist-types`: it fails on a
+relative import without an extension in any shipped `.d.ts`, and type-checks a
+NodeNext consumer, `scripts/nodenext-consumer`, against every entry point.
+
 npm serves `packages/scribo-markdown/README.md` on the package page and reads
 the license from `packages/scribo-markdown/LICENSE.md`. Both files also exist in the repository root,
 which is where GitHub reads them instead. **Neither tool looks at the other's

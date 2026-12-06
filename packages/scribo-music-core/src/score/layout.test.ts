@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { type Glyph, HEAD, type Layout, layoutPart } from './layout';
-import { parsePart } from './text';
-import { RHYTHM_VIEW, STAFF_VIEW, type ViewSpec } from './views';
+import { type Glyph, HEAD, type Layout, layoutPart } from './layout.js';
+import { parsePart } from './text.js';
+import { RHYTHM_VIEW, STAFF_VIEW, type ViewSpec } from './views.js';
 
 // Made up for these tests: four bars, repeated, with beams, dots, a tie, rests and accidentals.
 const BARS = [

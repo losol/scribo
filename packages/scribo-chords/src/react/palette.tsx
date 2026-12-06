@@ -12,10 +12,10 @@ import {
   INSERT_CHORD_COMMAND,
   INSERT_SONG_SECTION_COMMAND,
   type NamedSectionKind,
-} from '../commands';
-import { getSectionLabelsSignal, setSectionLabels } from '../extension';
-import { useChordsView, useEditorValue, useSignalValue, useSongKey } from './hooks';
-import { type ChordsLabels, ChordsLabelsContext, useLabels } from './labels';
+} from '../commands.js';
+import { getSectionLabelsSignal, setSectionLabels } from '../extension.js';
+import { useChordsView, useEditorValue, useSignalValue, useSongKey } from './hooks.js';
+import { type ChordsLabels, ChordsLabelsContext, useLabels } from './labels.js';
 
 /**
  * The seven chords of a stored key as they are shown under view settings: the

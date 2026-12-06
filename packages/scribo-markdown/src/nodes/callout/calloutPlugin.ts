@@ -1,8 +1,8 @@
-import type { ScriboPlugin } from '../../types';
-import { CalloutPlugin } from './CalloutComponent';
-import { CalloutExtension, INSERT_CALLOUT_COMMAND } from './CalloutExtension';
-import { CalloutNode } from './CalloutNode';
-import { CALLOUT_TRANSFORMER } from './CalloutTransformer';
+import type { ScriboPlugin } from '../../types.js';
+import { CalloutPlugin } from './CalloutComponent.js';
+import { CalloutExtension, INSERT_CALLOUT_COMMAND } from './CalloutExtension.js';
+import { CalloutNode } from './CalloutNode.js';
+import { CALLOUT_TRANSFORMER } from './CalloutTransformer.js';
 
 /**
  * The callout as a `ScriboPlugin`, for the `plugins` prop. The plugin is

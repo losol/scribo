@@ -9,7 +9,7 @@ import {
   type LexicalCommand,
   mergeRegister,
 } from 'lexical';
-import type { ScriboPlugin } from '../types';
+import type { ScriboPlugin } from '../types.js';
 
 /**
  * Turns a `ScriboPlugin` object into a Lexical extension, so plugins written

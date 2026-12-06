@@ -5,10 +5,10 @@ import {
   viewSong,
 } from '@eventuras/scribo-music-core/song';
 import { type CSSProperties, type JSX, useEffect, useMemo, useRef, useState } from 'react';
-import { Icon } from './icons';
-import { type ChordsLabels, useLabels } from './labels';
-import { SongReader } from './reader';
-import { formatShift } from './view-controls';
+import { Icon } from './icons.js';
+import { type ChordsLabels, useLabels } from './labels.js';
+import { SongReader } from './reader.js';
+import { formatShift } from './view-controls.js';
 
 /** Pixels a second the lyrics scroll at a speed level from 1 to 10. */
 export const scrollSpeed = (level: number): number => level * 9;

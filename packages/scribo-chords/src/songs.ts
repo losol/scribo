@@ -18,7 +18,7 @@ import {
   type LexicalEditor,
   type LexicalNode,
 } from 'lexical';
-import { $createLiteralTextNode } from './literal';
+import { $createLiteralTextNode } from './literal.js';
 import {
   $createChordNode,
   $createSongLineNode,
@@ -30,8 +30,8 @@ import {
   $isSongSectionNode,
   type SongLineNode,
   type SongNode,
-} from './nodes';
-import { literalParts, needsHeading } from './serialized';
+} from './nodes.js';
+import { literalParts, needsHeading } from './serialized.js';
 
 /**
  * Fills a song line node with the chords and text of a line. Brackets in the

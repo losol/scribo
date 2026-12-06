@@ -7,8 +7,8 @@
 // Units: a staff's lines are 10 apart (a «space»), its top line at y = 0 and
 // its bottom line at y = 40.
 
-import { diatonicStep, type Pitch } from './pitch';
-import type { Clef, NoteBase } from './score';
+import { diatonicStep, type Pitch } from './pitch.js';
+import type { Clef, NoteBase } from './score.js';
 
 export type ViewKind = 'rhythm' | 'staff';
 

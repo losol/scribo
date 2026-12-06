@@ -23,7 +23,7 @@ import {
   setSong,
   songOf,
   stateOfSong,
-} from './index';
+} from './index.js';
 
 /**
  * The Lexical entry on a server: Node, no DOM, no React. An import of React

@@ -7,8 +7,8 @@ import {
   UNDO_COMMAND,
 } from 'lexical';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BaseExtension, emptyDocument, exportJSON, importJSON } from './index';
-import { blockTypes, buildEditor, setText } from './testing/editor';
+import { BaseExtension, emptyDocument, exportJSON, importJSON } from './index.js';
+import { blockTypes, buildEditor, setText } from './testing/editor.js';
 
 describe('exportJSON and importJSON', () => {
   it('round-trips a document', () => {

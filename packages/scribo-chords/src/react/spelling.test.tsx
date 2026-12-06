@@ -7,10 +7,10 @@ import { LexicalExtensionComposer } from '@lexical/react/LexicalExtensionCompose
 import { act, cleanup, render } from '@testing-library/react';
 import { $createTextNode, defineExtension, type LexicalEditor } from 'lexical';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SongDocumentExtension, setChordsView } from '../extension';
-import { $isSongLineNode } from '../nodes';
-import { $getSongNodes, setSong } from '../songs';
-import { ChordsReactExtension } from './index';
+import { SongDocumentExtension, setChordsView } from '../extension.js';
+import { $isSongLineNode } from '../nodes.js';
+import { $getSongNodes, setSong } from '../songs.js';
+import { ChordsReactExtension } from './index.js';
 
 // The real song model, with a count of how often a song's chords are scanned
 // to choose between flats and sharps.

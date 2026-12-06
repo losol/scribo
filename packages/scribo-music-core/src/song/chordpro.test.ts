@@ -6,7 +6,7 @@ import {
   parseChordsOverLyrics,
   parseLyricLine,
   SAMPLE_CHORDPRO,
-} from './index';
+} from './index.js';
 
 describe('parseLyricLine', () => {
   it('splits chords and text', () => {

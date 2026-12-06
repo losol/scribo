@@ -1,7 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
-import MarkdownEditor from './MarkdownEditor';
-import type { ScriboPlugin } from './types';
+import MarkdownEditor from './MarkdownEditor.js';
+import type { ScriboPlugin } from './types.js';
 
 export type MarkdownInputProps = {
   id?: string;

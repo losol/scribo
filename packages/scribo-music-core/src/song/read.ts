@@ -1,4 +1,4 @@
-import { type ParseOptions, parseChordPro } from './chordpro';
+import { type ParseOptions, parseChordPro } from './chordpro.js';
 import {
   annotationText,
   type BareBPlace,
@@ -6,8 +6,8 @@ import {
   detectSongNotation,
   importNotation,
   isAnnotation,
-} from './chords';
-import type { Notation, Song } from './types';
+} from './chords.js';
+import type { Notation, Song } from './types.js';
 
 export interface ReadOptions extends ParseOptions {
   /**

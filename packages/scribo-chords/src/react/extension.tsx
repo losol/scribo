@@ -1,7 +1,7 @@
 import { configExtension, defineExtension } from 'lexical';
-import { type ChordDecoration, ChordsExtension } from '../extension';
-import { CHORDS_REACT_EXTENSION_NAME } from '../names';
-import { ChordChip } from './chord-chip';
+import { type ChordDecoration, ChordsExtension } from '../extension.js';
+import { CHORDS_REACT_EXTENSION_NAME } from '../names.js';
+import { ChordChip } from './chord-chip.js';
 
 /** The chords extension's `decorateChord` for React: a chord drawn as a {@link ChordChip}. */
 export function decorateChordWithChip(chord: ChordDecoration) {

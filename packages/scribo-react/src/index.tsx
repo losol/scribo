@@ -14,7 +14,7 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { $canShowPlaceholderCurry } from '@lexical/text';
 import type { LexicalEditor } from 'lexical';
 import { type JSX, type ReactNode, useCallback, useMemo } from 'react';
-import { useEditorValue } from './editor-value';
+import { useEditorValue } from './editor-value.js';
 
 export {
   DEFAULT_LINK_EDITOR_LABELS,
@@ -24,7 +24,7 @@ export {
   type LinkEditorState,
   sanitizeLinkUrl,
   useLinkEditor,
-} from './link';
+} from './link.js';
 
 export interface ToolbarEntry {
   item: ToolbarItem;

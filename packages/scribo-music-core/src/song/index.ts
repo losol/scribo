@@ -6,7 +6,7 @@ export {
   parseChordPro,
   parseChordsOverLyrics,
   parseLyricLine,
-} from './chordpro';
+} from './chordpro.js';
 export {
   annotationText,
   type BareBPlace,
@@ -35,16 +35,21 @@ export {
   transposeKey,
   transposeSong,
   viewSong,
-} from './chords';
+} from './chords.js';
 export {
   isEmptySong,
   type ReadOptions,
   type ReadResult,
   readChordPro,
   readSong,
-} from './read';
-export { SAMPLE_CHORDPRO } from './sample';
-export { chordProBlocks, formatSongMarkdown, formatSongText, type SongTextOptions } from './text';
+} from './read.js';
+export { SAMPLE_CHORDPRO } from './sample.js';
+export {
+  chordProBlocks,
+  formatSongMarkdown,
+  formatSongText,
+  type SongTextOptions,
+} from './text.js';
 export {
   DEFAULT_VIEW,
   type Notation,
@@ -55,4 +60,4 @@ export {
   type SongMeta,
   type SongSection,
   type ViewSettings,
-} from './types';
+} from './types.js';

@@ -23,7 +23,7 @@ import {
   type LexicalEditor,
 } from 'lexical';
 import { afterEach, describe, expect, it } from 'vitest';
-import { Placeholder, Toolbar, useCodeLanguage, useToolbar } from './index';
+import { Placeholder, Toolbar, useCodeLanguage, useToolbar } from './index.js';
 
 afterEach(cleanup);
 

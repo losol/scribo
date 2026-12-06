@@ -20,6 +20,9 @@ importers:
       lectio-docs:
         specifier: 0.3.0
         version: 0.3.0(@types/react@19.3.0)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1)
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
 
   packages/scribo:
     dependencies:

@@ -10,7 +10,7 @@ import {
   NotationExtension,
   notationFacts,
   readNotation,
-} from './index';
+} from './index.js';
 
 // Made up for these tests.
 const MELODY = '3/4 K:1 | G4:q B4:q D5:q | C5:h B4:q | A4:q. G4:e F#4:q | G4:h.';

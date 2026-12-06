@@ -5,7 +5,7 @@ import {
   $isScheduleItemNode,
   type ScheduleItemData,
   ScheduleItemNode,
-} from './ScheduleItemNode';
+} from './ScheduleItemNode.js';
 
 /**
  * Markdown format: `- **09:00–10:00** Title | Speaker | Description`

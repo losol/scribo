@@ -12,7 +12,7 @@ import {
 } from '@eventuras/scribo-music-core/score';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
-import { BASS_CLEF, CLEF_STROKE, TREBLE_CLEF } from './clef-paths';
+import { BASS_CLEF, CLEF_STROKE, TREBLE_CLEF } from './clef-paths.js';
 import {
   ACCIDENTALS,
   FLAG_GAP,
@@ -22,8 +22,8 @@ import {
   halfHeadPath,
   RESTS,
   wholeHeadPath,
-} from './glyph-paths';
-import { type NotationLabels, useNotationLabels } from './labels';
+} from './glyph-paths.js';
+import { type NotationLabels, useNotationLabels } from './labels.js';
 
 // A score drawn: scribo-music-core's score engine lays it out (a score, a view and a width in, glyphs
 // out), and this draws each glyph as SVG with the hand-drawn paths of

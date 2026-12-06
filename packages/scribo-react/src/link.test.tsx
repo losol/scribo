@@ -20,7 +20,7 @@ import {
   type LexicalEditor,
 } from 'lexical';
 import { afterEach, describe, expect, it } from 'vitest';
-import { LinkEditor, sanitizeLinkUrl, Toolbar, useLinkEditor } from './index';
+import { LinkEditor, sanitizeLinkUrl, Toolbar, useLinkEditor } from './index.js';
 
 afterEach(cleanup);
 

@@ -1,5 +1,5 @@
 import type { MultilineElementTransformer } from '@lexical/markdown';
-import { notationTransformer } from './notation-transformer';
+import { notationTransformer } from './notation-transformer.js';
 
 /**
  * A notation block in Markdown: a fenced code block with the language

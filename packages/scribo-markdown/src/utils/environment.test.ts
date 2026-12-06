@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isApplePlatform } from './environment';
+import { isApplePlatform } from './environment.js';
 
 afterEach(() => {
   vi.unstubAllGlobals();

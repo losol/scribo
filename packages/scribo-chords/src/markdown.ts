@@ -1,5 +1,5 @@
 import type { MultilineElementTransformer } from '@lexical/markdown';
-import { chordProTransformer } from './chordpro-transformer';
+import { chordProTransformer } from './chordpro-transformer.js';
 
 /**
  * A song in Markdown: a fenced code block with the language `chordpro`,

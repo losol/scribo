@@ -12,7 +12,11 @@ import type {
   SerializedLexicalNode,
   SerializedTextNode,
 } from 'lexical';
-import type { SerializedChordNode, SerializedSongNode, SerializedSongSectionNode } from './nodes';
+import type {
+  SerializedChordNode,
+  SerializedSongNode,
+  SerializedSongSectionNode,
+} from './nodes.js';
 
 /**
  * A song and the form the song nodes are stored in, the JSON of Lexical's

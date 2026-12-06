@@ -11,7 +11,7 @@ import {
   CALLOUT_TYPES,
   CalloutNode,
   type CalloutType,
-} from './CalloutNode';
+} from './CalloutNode.js';
 
 /**
  * GitHub-flavored callout syntax:

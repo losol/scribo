@@ -3,9 +3,9 @@ import { LexicalExtensionComposer } from '@lexical/react/LexicalExtensionCompose
 import { cleanup, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createMarkdownEditorExtension } from '../extensions/markdownEditorExtension';
-import { renderEditor } from '../testing/renderEditor';
-import ToolbarPlugin from './ToolbarPlugin';
+import { createMarkdownEditorExtension } from '../extensions/markdownEditorExtension.js';
+import { renderEditor } from '../testing/renderEditor.js';
+import ToolbarPlugin from './ToolbarPlugin.js';
 
 afterEach(() => {
   cleanup();

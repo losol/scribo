@@ -1,7 +1,7 @@
-import type { ScriboPlugin } from '../../types';
-import { INSERT_SCHEDULE_ITEM_COMMAND, ScheduleExtension } from './ScheduleExtension';
-import { ScheduleItemNode } from './ScheduleItemNode';
-import { SCHEDULE_ITEM_TRANSFORMER } from './ScheduleTransformer';
+import type { ScriboPlugin } from '../../types.js';
+import { INSERT_SCHEDULE_ITEM_COMMAND, ScheduleExtension } from './ScheduleExtension.js';
+import { ScheduleItemNode } from './ScheduleItemNode.js';
+import { SCHEDULE_ITEM_TRANSFORMER } from './ScheduleTransformer.js';
 
 /**
  * The schedule item as a `ScriboPlugin`, for the `plugins` prop. The plugin

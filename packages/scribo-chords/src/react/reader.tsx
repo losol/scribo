@@ -9,7 +9,7 @@ import {
   viewSong,
 } from '@eventuras/scribo-music-core/song';
 import { type JSX, useMemo } from 'react';
-import { type ChordsLabels, useLabels } from './labels';
+import { type ChordsLabels, useLabels } from './labels.js';
 
 /** A chord, if any, and the piece of a word that follows it. */
 export interface WordPiece {

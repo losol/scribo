@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { add, compare, equals, format, frac, mul, sub, sum, toNumber } from './fraction';
+import { add, compare, equals, format, frac, mul, sub, sum, toNumber } from './fraction.js';
 import {
   beamGroups,
   eventAt,
@@ -13,8 +13,8 @@ import {
   layoutScore,
   lineWidth,
   playheadAt,
-} from './layout';
-import { diatonicStep, midiOf, parsePitch, pitchKey } from './pitch';
+} from './layout.js';
+import { diatonicStep, midiOf, parsePitch, pitchKey } from './pitch.js';
 import {
   barLength,
   durationValue,
@@ -23,8 +23,8 @@ import {
   partLength,
   timeline,
   validateScore,
-} from './score';
-import { formatPart, NotationTextError, parseEvent, parsePart } from './text';
+} from './score.js';
+import { formatPart, NotationTextError, parseEvent, parsePart } from './text.js';
 import {
   ledgerPositions,
   RHYTHM_VIEW,
@@ -32,7 +32,7 @@ import {
   staffPosition,
   type ViewSpec,
   yOfPosition,
-} from './views';
+} from './views.js';
 
 const of = <K extends Glyph['kind']>(layout: Layout, kind: K) =>
   layout.glyphs.filter((g): g is Extract<Glyph, { kind: K }> => g.kind === kind);

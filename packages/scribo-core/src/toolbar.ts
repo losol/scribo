@@ -8,7 +8,7 @@ import {
   type NormalizedPeerDependency,
   safeCast,
 } from 'lexical';
-import { TOOLBAR_EXTENSION_NAME } from './names';
+import { TOOLBAR_EXTENSION_NAME } from './names.js';
 
 /**
  * One toolbar item, as data. It names a command and never holds the editor, so

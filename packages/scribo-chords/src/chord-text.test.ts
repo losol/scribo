@@ -16,8 +16,8 @@ import {
   $getSongNodes,
   ChordsExtension,
   setChordsView,
-} from './index';
-import { blocks, buildEditor, parts, read, update } from './testing/editor';
+} from './index.js';
+import { blocks, buildEditor, parts, read, update } from './testing/editor.js';
 
 /** An editor with one song of one line with the text. */
 function lineEditor(text: string, key?: string) {

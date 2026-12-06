@@ -6,6 +6,7 @@
   "scripts": {
     "build": "pnpm -r build",
     "build:site": "pnpm --dir packages/scribo-markdown build:site",
+    "check:dist-types": "node scripts/check-dist-types.mjs",
     "dev": "pnpm --dir packages/scribo-markdown dev",
     "docs:dev": "lectio dev",
     "docs:build": "node scripts/build-docs.mjs",
@@ -19,6 +20,7 @@
     "@biomejs/biome": "^2.5.14",
     "@changesets/changelog-github": "^1.0.1",
     "@changesets/cli": "^3.0.3",
-    "lectio-docs": "0.3.0"
+    "lectio-docs": "0.3.0",
+    "typescript": "^7.0.2"
   }
 }

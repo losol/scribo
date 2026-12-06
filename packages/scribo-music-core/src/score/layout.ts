@@ -18,7 +18,7 @@
 // Every event also gets its place (system, x) and its time, so a page can put
 // a playhead at a time (`playheadAt`) and a mark on a note.
 
-import { add, compare, type Fraction, frac, sub, toNumber } from './fraction';
+import { add, compare, type Fraction, frac, sub, toNumber } from './fraction.js';
 import {
   beatLength,
   type Clef,
@@ -28,8 +28,8 @@ import {
   type Score,
   type TimedEvent,
   timeline,
-} from './score';
-import { VIEWS, type ViewKind, type ViewSpec, yOfPosition } from './views';
+} from './score.js';
+import { VIEWS, type ViewKind, type ViewSpec, yOfPosition } from './views.js';
 
 /** A note head's half width and half height; a whole note's head is wider. */
 export const HEAD = { rx: 6.2, ry: 4.6 } as const;

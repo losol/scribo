@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { calloutPlugin } from './nodes/callout';
-import { schedulePlugin } from './nodes/schedule';
-import { outline, renderEditor, roundTrip } from './testing/renderEditor';
-import type { ScriboPlugin } from './types';
+import { calloutPlugin } from './nodes/callout/index.js';
+import { schedulePlugin } from './nodes/schedule/index.js';
+import { outline, renderEditor, roundTrip } from './testing/renderEditor.js';
+import type { ScriboPlugin } from './types.js';
 
 /**
  * Golden tests for the Markdown round trip: Markdown in through

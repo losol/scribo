@@ -4,10 +4,10 @@ import { $createHorizontalRuleNode } from '@lexical/react/LexicalHorizontalRuleN
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { $createRangeSelection, $getRoot, $setSelection } from 'lexical';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { calloutPlugin } from './nodes/callout';
-import { schedulePlugin } from './nodes/schedule';
-import { outline, pressEnter, renderEditor, select, typeText } from './testing/renderEditor';
-import type { ScriboPlugin } from './types';
+import { calloutPlugin } from './nodes/callout/index.js';
+import { schedulePlugin } from './nodes/schedule/index.js';
+import { outline, pressEnter, renderEditor, select, typeText } from './testing/renderEditor.js';
+import type { ScriboPlugin } from './types.js';
 
 /**
  * Tests for `MarkdownEditor` beyond loading Markdown: its props, the DOM it

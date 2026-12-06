@@ -10,9 +10,9 @@ import {
   type SerializedLexicalNode,
   type Spread,
 } from 'lexical';
-import type { NotationExtension } from './extension';
-import { NOTATION_EXTENSION_NAME } from './names';
-import { isNotationView } from './source';
+import type { NotationExtension } from './extension.js';
+import { NOTATION_EXTENSION_NAME } from './names.js';
+import { isNotationView } from './source.js';
 
 export type SerializedNotationNode = Spread<
   {

@@ -8,7 +8,7 @@ import {
   parseChordsOverLyrics,
   SAMPLE_CHORDPRO,
   viewSong,
-} from './index';
+} from './index.js';
 
 const SONG = parseChordPro(
   [

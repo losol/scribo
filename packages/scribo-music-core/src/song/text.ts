@@ -1,6 +1,6 @@
-import { formatChordPro } from './chordpro';
-import { annotationText, isAnnotation } from './chords';
-import type { Segment, Song, SongLine } from './types';
+import { formatChordPro } from './chordpro.js';
+import { annotationText, isAnnotation } from './chords.js';
+import type { Segment, Song, SongLine } from './types.js';
 
 export interface SongTextOptions {
   /**

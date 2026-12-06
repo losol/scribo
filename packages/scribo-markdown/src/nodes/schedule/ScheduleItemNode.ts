@@ -10,7 +10,7 @@ import {
 } from 'lexical';
 import { createElement, type ReactElement } from 'react';
 
-import { ScheduleItemComponent } from './ScheduleItemComponent';
+import { ScheduleItemComponent } from './ScheduleItemComponent.js';
 
 export interface ScheduleItemData {
   time: string;
