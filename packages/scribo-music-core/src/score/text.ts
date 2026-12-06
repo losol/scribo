@@ -90,23 +90,25 @@ export function parsePart(text: string, options: ParseOptions = {}): Part {
     first.shift();
   }
   chunks[0] = first.join(' ');
+  // A bar line may open and close the bars; an empty bar between two is a mistake.
+  if (chunks[0] === '') chunks.shift();
+  if (chunks.at(-1) === '') chunks.pop();
   const bar = barLength(time);
-  const measures = chunks
-    .filter((chunk) => chunk.length > 0)
-    .map((chunk, index) => {
-      const events = chunk.split(/\s+/).map((token) => {
-        const event = parseEvent(token);
-        if (!event) throw new NotationTextError(`not an event: «${token}»`, index + 1);
-        return event;
-      });
-      const length = sum(events.map((event) => durationValue(event.duration)));
-      if (!equals(length, bar))
-        throw new NotationTextError(
-          `adds up to ${length.n}/${length.d}, not ${bar.n}/${bar.d}`,
-          index + 1
-        );
-      return { events };
+  const measures = chunks.map((chunk, index) => {
+    if (chunk === '') throw new NotationTextError('empty', index + 1);
+    const events = chunk.split(/\s+/).map((token) => {
+      const event = parseEvent(token);
+      if (!event) throw new NotationTextError(`not an event: «${token}»`, index + 1);
+      return event;
     });
+    const length = sum(events.map((event) => durationValue(event.duration)));
+    if (!equals(length, bar))
+      throw new NotationTextError(
+        `adds up to ${length.n}/${length.d}, not ${bar.n}/${bar.d}`,
+        index + 1
+      );
+    return { events };
+  });
   if (measures.length === 0) throw new NotationTextError('no bars', 0);
   const part: Part = {
     id: options.id ?? '1',

@@ -34,7 +34,7 @@ The package is built as one ES module per source file and has `"sideEffects": fa
 
 Bars are split by `|`. Before the first bar, optionally: a time signature (`3/4`; else 4/4), a key signature (`K:1` is one sharp, `K:-2` two flats) and a clef (`treble`, `bass`). An event is a value letter (`w h q e s`: whole to sixteenth), one or two dots for a dotted one, `r` before it for a rest and `~` after it for a tie. A note's pitch comes first with a colon: `F#4:h.`, where C4 is the middle C. A line of rhythm alone needs no pitches.
 
-`parsePart` throws a `NotationTextError` naming the bar for a token that is no event, or for a bar that does not add up to its time signature. `formatPart` writes a part back, and what it writes reads to the same part.
+`parsePart` throws a `NotationTextError` naming the bar for a token that is no event, for a bar that does not add up to its time signature, or for an empty bar between two others (`| w | | w`). A `|` may open and close the line: `| w |` is one bar. `formatPart` writes a part back, and what it writes reads to the same part.
 
 Not ABC: ABC's lengths are relative to a default length and its octaves follow the letter's case and commas, which read less plainly in a line of code. Reading ABC could be added beside this.
 

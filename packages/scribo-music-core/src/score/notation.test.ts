@@ -135,6 +135,16 @@ describe('the text format', () => {
     expect(() => parsePart('4/4 |')).toThrow('no bars');
   });
 
+  it('takes a bar line at either end, but says where a bar between two is empty', () => {
+    expect(parsePart('| w |').measures).toHaveLength(1);
+    expect(parsePart('4/4 | w | w |').measures).toHaveLength(2);
+    expect(() => parsePart('4/4 | w | | w')).toThrow('bar 2: empty');
+    expect(() => parsePart('4/4 w || w')).toThrow('bar 2: empty');
+    // A later bar keeps its number: the empty one is counted.
+    expect(() => parsePart('4/4 | w | | w | q')).toThrow('bar 2: empty');
+    expect(() => parsePart('4/4 | w | w | w | q')).toThrow('bar 4: adds up to 1/4, not 1/1');
+  });
+
   it('writes a part back as text that reads to the same part', () => {
     for (const text of [
       '4/4 | C4:q D4:q E4:h | rw',
