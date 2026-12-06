@@ -72,7 +72,13 @@ export const RESTS: Readonly<
 export const FLAG_PATH = 'M 0 0 C 0.6 5.4 9.6 8.6 7.6 18.4 C 7 13.4 4 10.6 0 9.6 Z';
 export const FLAG_GAP = 7;
 
-/** Accidentals, by their sign: a sharp, a flat, a natural; round the note's line or space. */
+/**
+ * Accidentals, by their sign: a sharp, a flat, a natural, a double sharp and a
+ * double flat; round the note's line or space. A double sharp is a small
+ * cross with square ends, as wide as a sharp; a double flat is two flats, its
+ * second to the left of where a single flat sits, in the room the layout
+ * keeps for it.
+ */
 export const ACCIDENTALS: Readonly<Record<number, { stroke: string; fill?: string }>> = {
   1: {
     stroke: 'M -1.8 -10 V 9 M 1.8 -9 V 10',
@@ -80,4 +86,12 @@ export const ACCIDENTALS: Readonly<Record<number, { stroke: string; fill?: strin
   },
   [-1]: { stroke: 'M -2.6 -13 V 4.6 C 1.4 1.6 5.8 -0.2 3.6 -3 C 2 -5 -0.6 -3.6 -2.6 -1.2' },
   0: { stroke: 'M -2.2 -10 V 4 L 2.2 2.4 M 2.2 -4 V 10 M -2.2 -2.4 L 2.2 -4' },
+  2: {
+    stroke: 'M -2.4 -2.4 L 2.4 2.4 M -2.4 2.4 L 2.4 -2.4',
+    fill: 'M -4.4 -4.4 H -1.6 V -1.6 H -4.4 Z M 1.6 -4.4 H 4.4 V -1.6 H 1.6 Z M -4.4 1.6 H -1.6 V 4.4 H -4.4 Z M 1.6 1.6 H 4.4 V 4.4 H 1.6 Z',
+  },
+  [-2]: {
+    stroke:
+      'M -2.6 -13 V 4.6 C 1.4 1.6 5.8 -0.2 3.6 -3 C 2 -5 -0.6 -3.6 -2.6 -1.2 M -10.2 -13 V 4.6 C -6.2 1.6 -1.8 -0.2 -4 -3 C -5.6 -5 -8.2 -3.6 -10.2 -1.2',
+  },
 };

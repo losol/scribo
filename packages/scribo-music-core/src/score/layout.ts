@@ -192,6 +192,11 @@ const CLEF_WIDTH = 34;
 const KEY_STEP = 9;
 const TIME_WIDTH = 26;
 const ACCIDENTAL_ROOM = 11;
+/** A double flat is two flats side by side: the room of one more. */
+const DOUBLE_FLAT_ROOM = 8;
+/** The room a note's accidental takes before its head, by its sign. */
+const accidentalRoom = (sign: number | null): number =>
+  sign === null ? 0 : ACCIDENTAL_ROOM + (sign <= -2 ? DOUBLE_FLAT_ROOM : 0);
 const DOT_ROOM = 5;
 /** A system is stretched to the width only where that is no more than this much wider than it would be. */
 const MAX_STRETCH = 1.6;
@@ -243,10 +248,7 @@ function planPart(part: Part, view: ViewSpec, bare: boolean) {
         : null;
     return {
       timed: one,
-      room:
-        eventRoom(one.duration) +
-        (accidental !== null ? ACCIDENTAL_ROOM : 0) +
-        event.duration.dots * DOT_ROOM,
+      room: eventRoom(one.duration) + accidentalRoom(accidental) + event.duration.dots * DOT_ROOM,
       accidental,
     };
   });
@@ -380,7 +382,7 @@ export function layoutPart(
       let ex = mx1 + MEASURE_PAD.left * stretch;
       for (const one of byMeasure[m]!) {
         const room = one.room * stretch;
-        const headX = ex + (one.accidental !== null ? ACCIDENTAL_ROOM : 0) + 8;
+        const headX = ex + accidentalRoom(one.accidental) + 8;
         placeEvent(one, headX, s, top);
         ex += room;
       }

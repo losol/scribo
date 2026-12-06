@@ -71,3 +71,29 @@ describe('a bar wider than the width asked for', () => {
     }
   });
 });
+
+describe('a double sharp and a double flat', () => {
+  const headsOf = (text: string) => {
+    const layout = layoutPart(parsePart(text), { view: 'staff', width: 600 });
+    return {
+      heads: layout.glyphs.filter((glyph) => glyph.kind === 'head').map((head) => head.x),
+      signs: layout.glyphs
+        .filter((glyph) => glyph.kind === 'accidental')
+        .map((glyph) => (glyph.kind === 'accidental' ? glyph.sign : null)),
+    };
+  };
+
+  it('are written with their own sign', () => {
+    expect(headsOf('4/4 | C##4:q Ebb4:q C4:h').signs).toEqual([2, -2]);
+  });
+
+  it('give a double flat the room of its two flats, and a double sharp the room of a sharp', () => {
+    const flat = headsOf('4/4 | C4:q Eb4:q C4:h').heads;
+    const doubleFlat = headsOf('4/4 | C4:q Ebb4:q C4:h').heads;
+    const sharp = headsOf('4/4 | C4:q E#4:q C4:h').heads;
+    const doubleSharp = headsOf('4/4 | C4:q E##4:q C4:h').heads;
+    // The head after a double flat is further on, by the second flat's width.
+    expect(doubleFlat[1]! - flat[1]!).toBeGreaterThanOrEqual(7);
+    expect(doubleSharp).toEqual(sharp);
+  });
+});

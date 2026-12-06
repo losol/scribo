@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { TREBLE_CLEF } from './clef-paths';
-import { RESTS } from './glyph-paths';
+import { ACCIDENTALS, RESTS } from './glyph-paths';
 import { type NoteMark, ScoreView } from './score-view';
 
 // The renderer draws what the layout gives, glyph by glyph; the marks, the lit notes and the current one are the page's.
@@ -132,5 +132,21 @@ describe('the score drawn', () => {
     expect(
       renderToStaticMarkup(<ScoreView part={part} view="rhythm" label="x" clock={() => 0} />)
     ).toContain('data-testid="playhead"');
+  });
+
+  it('draws a double sharp and a double flat with signs of their own, not as naturals', () => {
+    const html = renderToStaticMarkup(
+      <ScoreView part={parsePart('4/4 | C##4:q Ebb4:q C4:h')} view="staff" label="Doubles" />
+    );
+    expect(html).toContain('data-sign="2"');
+    expect(html).toContain('data-sign="-2"');
+    for (const sign of [2, -2]) {
+      const drawn = ACCIDENTALS[sign];
+      expect(drawn, `sign ${sign}`).toBeDefined();
+      expect(html).toContain(drawn!.stroke);
+      expect(drawn!.stroke).not.toBe(ACCIDENTALS[0]!.stroke);
+    }
+    // A natural is drawn only where one is written.
+    expect(html).not.toContain(ACCIDENTALS[0]!.stroke);
   });
 });
