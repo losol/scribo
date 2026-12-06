@@ -1,5 +1,12 @@
 # @eventuras/scribo
 
+## 0.11.2
+
+### Patch Changes
+
+- Updated dependencies [[`c65ba90`](https://github.com/losol/scribo/commit/c65ba909073f7b2ff414c09291ae2e3531c68636)]:
+  - @eventuras/scribo-markdown@0.11.2
+
 ## 0.11.1
 
 ### Patch Changes

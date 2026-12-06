@@ -2,6 +2,17 @@
 
 Until 0.11.0 this package was published as `@eventuras/scribo`. The entries below 0.11.0 are from that name.
 
+## 0.11.2
+
+### Patch Changes
+
+- [#68](https://github.com/losol/scribo/pull/68) [`c65ba90`](https://github.com/losol/scribo/commit/c65ba909073f7b2ff414c09291ae2e3531c68636) Thanks [@losolio](https://github.com/losolio)! - Declarations now import their own files with `.js`, so TypeScript projects on `moduleResolution: "NodeNext"` (or `"Node16"`) see every type. Before, `MarkdownEditor`, `MarkdownInput` and the exports of the two plugin entries came through as `any` for them.
+  
+  The TypeScript source this package ships imports its own files with `.js` too, for a `.ts` or `.tsx` module. A bundler that builds TypeScript, such as Vite or esbuild, resolves `./MarkdownEditor.js` to `MarkdownEditor.tsx`; with webpack, that takes `resolve.extensionAlias`.
+- Updated dependencies [[`c65ba90`](https://github.com/losol/scribo/commit/c65ba909073f7b2ff414c09291ae2e3531c68636), [`c65ba90`](https://github.com/losol/scribo/commit/c65ba909073f7b2ff414c09291ae2e3531c68636)]:
+  - @eventuras/scribo-core@0.2.1
+  - @eventuras/scribo-react@0.2.1
+
 ## 0.11.1
 
 ### Patch Changes
