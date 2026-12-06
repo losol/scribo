@@ -163,7 +163,10 @@ pnpm dev     # the demo, with the workspace packages loaded from source
 pnpm lint
 pnpm test
 pnpm build   # builds the packages in dependency order
+pnpm check:dist-types   # after a build: the declarations resolve under NodeNext
 ```
+
+Relative imports in the packages carry `.js`, also for a `.ts` or `.tsx` module (`./score/index.js`, not `./score`). The declarations keep them as written, and a TypeScript project on `moduleResolution: "NodeNext"` needs them; `pnpm lint` enforces it.
 
 ## Release
 
