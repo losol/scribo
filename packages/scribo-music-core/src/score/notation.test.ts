@@ -96,6 +96,27 @@ describe('durations and bars', () => {
     expect(validateScore({ parts: [tieToRest] })[0]?.message).toBe('a tie to no note');
   });
 
+  it('tie a note only to the same pitch, spelled the same, or a rhythm note to a rhythm note', () => {
+    for (const text of [
+      '4/4 | h~ h',
+      '4/4 | C4:h~ C4:h',
+      '4/4 | w~ | w',
+      '4/4 | F#4:w~ | F#4:h rh',
+    ])
+      expect(() => parsePart(text), text).not.toThrow();
+    for (const text of [
+      '4/4 | C4:h~ D4:h',
+      '4/4 | C4:h~ C5:h',
+      '4/4 | C#4:h~ Db4:h',
+      '4/4 | C4:h~ h',
+      '4/4 | h~ C4:h',
+    ])
+      expect(() => parsePart(text), text).toThrow('bar 1: a tie to a note of another pitch');
+    expect(() => parsePart('4/4 | w | G4:w~ | A4:w')).toThrow(
+      'bar 2: a tie to a note of another pitch'
+    );
+  });
+
   it("time every event from the part's start", () => {
     const part = parsePart('q. e h | w');
     const timed = timeline(part);

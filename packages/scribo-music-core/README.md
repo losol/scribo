@@ -32,7 +32,7 @@ The package is built as one ES module per source file and has `"sideEffects": fa
 4/4 | q q h | e e e e q rq | q. e h | w
 ```
 
-Bars are split by `|`. Before the first bar, optionally: a time signature (`3/4`; else 4/4), a key signature (`K:1` is one sharp, `K:-2` two flats) and a clef (`treble`, `bass`). An event is a value letter (`w h q e s`: whole to sixteenth), one or two dots for a dotted one, `r` before it for a rest and `~` after it for a tie. A note's pitch comes first with a colon: `F#4:h.`, where C4 is the middle C. A line of rhythm alone needs no pitches.
+Bars are split by `|`. Before the first bar, optionally: a time signature (`3/4`; else 4/4), a key signature (`K:1` is one sharp, `K:-2` two flats) and a clef (`treble`, `bass`). An event is a value letter (`w h q e s`: whole to sixteenth), one or two dots for a dotted one, `r` before it for a rest and `~` after it for a tie to the next note, which must be the same pitch, spelled the same (`E4:h~ E4:q`; not `C#4:h~ Db4:h`), or a rhythm note to a rhythm note. A note's pitch comes first with a colon: `F#4:h.`, where C4 is the middle C. A line of rhythm alone needs no pitches.
 
 `parsePart` throws a `NotationTextError` naming the bar for a token that is no event, for a bar that does not add up to its time signature, or for an empty bar between two others (`| w | | w`). A `|` may open and close the line: `| w |` is one bar. `formatPart` writes a part back, and what it writes reads to the same part.
 
@@ -64,9 +64,9 @@ formatPart(part); // the text again
 
 - A **score** has parts. A **part** has a time signature (`{ beats: 3, beatValue: 4 }`), a key signature if it wants one (`{ fifths: -1 }`: one flat), a clef where it is read on a staff (treble when not said), and measures.
 - A **measure** holds events in order. An **event** is a note or a rest; a chord (several pitches on one stem) is to be one more kind of event, not a change to the others.
-- Every event has a **duration**: a value (`base`: 1 whole, 2 half, 4 quarter, 8 eighth, 16 sixteenth) and 0–2 dots, worth an exact fraction of a whole note (`durationValue`). A note may be **tied** to the next.
+- Every event has a **duration**: a value (`base`: 1 whole, 2 half, 4 quarter, 8 eighth, 16 sixteenth) and 0–2 dots, worth an exact fraction of a whole note (`durationValue`). A note may be **tied** to the next: a note of the same pitch, spelled the same, or in a line of rhythm a note with no pitch.
 - A note may have a **pitch**, spelled; a line of rhythm alone has none.
-- `validateScore` says what is wrong: a bar that does not add up to its time signature, or a tie to no note.
+- `validateScore` says what is wrong: a bar that does not add up to its time signature, a tie to no note, or a tie to a note of another pitch (or another spelling of it: a tie is drawn level from one head to the next).
 
 ### The layout
 

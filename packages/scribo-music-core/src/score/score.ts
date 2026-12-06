@@ -88,7 +88,7 @@ export interface ScoreProblem {
   message: string;
 }
 
-/** What is wrong with a score: a bar that doesn't add up to its time signature, a tie to nothing. Empty when it is right. */
+/** What is wrong with a score: a bar that doesn't add up to its time signature, a tie to nothing or to another pitch. Empty when it is right. */
 export function validateScore(score: Score): ScoreProblem[] {
   const problems: ScoreProblem[] = [];
   for (const part of score.parts) {
@@ -108,16 +108,26 @@ export function validateScore(score: Score): ScoreProblem[] {
     flat.forEach((event, index) => {
       if (event.kind !== 'note' || !event.tie) return;
       const next = flat[index + 1];
-      if (next?.kind !== 'note')
-        problems.push({
-          part: part.id,
-          measure: measureOfEvent(part, index) + 1,
-          message: 'a tie to no note',
-        });
+      const message =
+        next?.kind !== 'note'
+          ? 'a tie to no note'
+          : !samePitch(event.pitch, next.pitch)
+            ? 'a tie to a note of another pitch'
+            : null;
+      if (message)
+        problems.push({ part: part.id, measure: measureOfEvent(part, index) + 1, message });
     });
   }
   return problems;
 }
+
+// A tie holds one sound over, so it joins a pitch to the same pitch spelled the
+// same way (it is drawn level, from one head to the next), or a rhythm note to
+// a rhythm note. C#4 to Db4 is not taken: one key, but two places on a staff.
+const samePitch = (a: Pitch | undefined, b: Pitch | undefined): boolean =>
+  a === undefined || b === undefined
+    ? a === b
+    : a.letter === b.letter && a.accidental === b.accidental && a.octave === b.octave;
 
 const measureOfEvent = (part: Part, index: number): number => {
   let seen = 0;
