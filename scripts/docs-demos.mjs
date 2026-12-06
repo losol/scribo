@@ -11,6 +11,7 @@ export const root = resolve(import.meta.dirname, '..');
 export const DEMOS = [
   { name: 'markdown', package: 'packages/scribo-markdown', path: '/demo/markdown/' },
   { name: 'chords', package: 'packages/scribo-chords', path: '/demo/chords/' },
+  { name: 'notation', package: 'packages/scribo-notation', path: '/demo/notation/' },
 ];
 
 /** Runs a command and stops the script if it fails. */

@@ -24,6 +24,7 @@ export default {
         'scribo-core',
         'scribo-react',
         'scribo-chords',
+        'scribo-notation',
         'scribo-code-prism',
       ],
     },

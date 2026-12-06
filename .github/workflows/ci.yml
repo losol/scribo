@@ -71,6 +71,12 @@ jobs:
             dist/markdown.js dist/markdown.d.ts \
             dist/react/index.js dist/react/index.d.ts \
             dist/style.css
+          check packages/scribo-notation \
+            dist/index.js dist/index.d.ts \
+            dist/score/index.js dist/score/index.d.ts \
+            dist/markdown.js dist/markdown.d.ts \
+            dist/react/index.js dist/react/index.d.ts \
+            dist/style.css
           check packages/scribo \
             index.js index.d.ts dist/scribo.css \
             plugins/schedule.js plugins/schedule.d.ts \
