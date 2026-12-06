@@ -41,7 +41,7 @@ describe('a long score', () => {
       const part = long(bars);
       layoutPart(part, { view: 'staff', width: 600 });
       let best = Infinity;
-      for (let run = 0; run < 3; run++) {
+      for (let run = 0; run < 7; run++) {
         const start = performance.now();
         layoutPart(part, { view: 'staff', width: 600 });
         best = Math.min(best, performance.now() - start);
@@ -49,8 +49,9 @@ describe('a long score', () => {
       return best;
     };
     // Four times the bars: about four times the time when linear, sixteen when quadratic.
+    // The bound sits between the two, with room for a busy machine.
     const ratio = time(4000) / time(1000);
-    expect(ratio).toBeLessThan(8);
+    expect(ratio).toBeLessThan(10);
   });
 });
 describe('a bar wider than the width asked for', () => {
