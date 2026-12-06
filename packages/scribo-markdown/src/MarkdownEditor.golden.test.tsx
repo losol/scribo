@@ -1580,7 +1580,7 @@ describe.each([
   });
 });
 
-describe('MarkdownEditor Markdown round trip', () => {
+describe('MarkdownEditor Markdown round trip, plain', () => {
   describe('without the plugins', () => {
     golden([
       {
