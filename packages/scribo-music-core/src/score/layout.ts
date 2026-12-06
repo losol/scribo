@@ -490,7 +490,13 @@ export function layoutPart(
   stemsAndBeams(part, view, clef, timed, events, glyphs);
 
   const height = systems.length * pitch - gap;
-  return { view: view.kind, width, height, systems, measures, events, glyphs };
+  // A measure is never squeezed below its natural width, so one that does not
+  // fit the width asked for reaches past it; the width given back holds it.
+  // A line stretched to the width can end a rounding error past it, which is
+  // no reason to widen it.
+  const widest = Math.max(...systems.map((system) => system.x2 + MARGIN));
+  const reach = widest > width + 1e-6 ? widest : width;
+  return { view: view.kind, width: reach, height, systems, measures, events, glyphs };
 }
 
 /** A part's stems, flags, beams (by beat) and ties, onto glyphs, from its events placed. */

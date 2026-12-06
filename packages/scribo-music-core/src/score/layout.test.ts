@@ -52,3 +52,22 @@ describe('a long score', () => {
     expect(ratio).toBeLessThan(8);
   });
 });
+describe('a bar wider than the width asked for', () => {
+  const crowded = parsePart(`4/4 | ${Array.from({ length: 16 }, () => 'C5:s').join(' ')}`);
+
+  it('is not squeezed, and the width given back holds all of it', () => {
+    const layout = layoutPart(crowded, { view: 'staff', width: 200 });
+    const right = Math.max(...layout.glyphs.map(rightOf));
+    expect(right).toBeGreaterThan(200);
+    expect(layout.width).toBeGreaterThanOrEqual(right);
+    for (const system of layout.systems) expect(system.x2).toBeLessThan(layout.width);
+  });
+
+  it('leaves the width as asked where everything fits', () => {
+    const melody = parsePart('3/4 | E4:q G4:q E4:q | D4:h. | C4:q. D4:e E4:q | C4:h.');
+    for (const view of ['staff', 'rhythm'] as const) {
+      expect(layoutPart(melody, { view, width: 600 }).width).toBe(600);
+      expect(layoutPart(crowded, { view, width: 2000 }).width).toBe(2000);
+    }
+  });
+});
