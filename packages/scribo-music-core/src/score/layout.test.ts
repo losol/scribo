@@ -1,0 +1,54 @@
+// @vitest-environment node
+import { createHash } from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+import { type Glyph, type Layout, layoutPart } from './layout';
+import { parsePart } from './text';
+
+// Made up for these tests: four bars, repeated, with beams, dots, a tie, rests and accidentals.
+const BARS = [
+  'G4:q A4:e B4:e C5:q. D5:e',
+  'E4:h~ E4:q rq',
+  'F4:e F#4:e G4:s A4:s B4:s C5:s D5:q Bb4:q',
+  'rh A3:q. B3:e',
+];
+const long = (bars: number) =>
+  parsePart(
+    `4/4 K:1 | ${Array.from({ length: bars }, (_, i) => BARS[i % BARS.length]).join(' | ')}`
+  );
+
+/** The furthest right a glyph reaches. */
+function rightOf(glyph: Glyph): number {
+  const reach = glyph as { x?: number; x1?: number; x2?: number };
+  return Math.max(reach.x ?? 0, reach.x1 ?? 0, reach.x2 ?? 0);
+}
+
+const fingerprint = (layout: Layout) =>
+  createHash('sha256').update(JSON.stringify(layout)).digest('hex');
+
+describe('a long score', () => {
+  it('is laid out exactly as it was before its events were put in their measures in one pass', () => {
+    // Recorded from the layout before the change; any difference in any glyph changes it.
+    const layout = layoutPart(long(400), { view: 'staff', width: 600 });
+    expect(layout.glyphs.length).toBe(5702);
+    expect(fingerprint(layout)).toBe(
+      '08a667d067aecb430429adf0cf8bd393be6471d209ad654d6516b595a37e02da'
+    );
+  });
+
+  it('takes time in step with its length, not with its length squared', () => {
+    const time = (bars: number) => {
+      const part = long(bars);
+      layoutPart(part, { view: 'staff', width: 600 });
+      let best = Infinity;
+      for (let run = 0; run < 3; run++) {
+        const start = performance.now();
+        layoutPart(part, { view: 'staff', width: 600 });
+        best = Math.min(best, performance.now() - start);
+      }
+      return best;
+    };
+    // Four times the bars: about four times the time when linear, sixteen when quadratic.
+    const ratio = time(4000) / time(1000);
+    expect(ratio).toBeLessThan(8);
+  });
+});

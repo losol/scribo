@@ -250,7 +250,9 @@ function planPart(part: Part, view: ViewSpec, bare: boolean) {
       accidental,
     };
   });
-  const byMeasure = part.measures.map((_, m) => planned.filter((one) => one.timed.measure === m));
+  // Each measure's events, in order, put in their measures in one pass.
+  const byMeasure: Planned[][] = part.measures.map(() => []);
+  for (const one of planned) byMeasure[one.timed.measure]?.push(one);
   const natural = byMeasure.map(
     (events) => MEASURE_PAD.left + events.reduce((s, one) => s + one.room, 0) + MEASURE_PAD.right
   );
