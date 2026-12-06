@@ -1,6 +1,6 @@
 {
   "name": "@eventuras/scribo-react",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "React bindings for the Scribo core: a toolbar built from the core's items, a language picker for code blocks and a placeholder",
   "license": "MIT",
   "homepage": "https://scribo.losol.no/",
