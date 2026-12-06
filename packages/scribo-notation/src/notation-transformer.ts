@@ -17,12 +17,14 @@ const FENCE_END = /^[ \t]*`{3,}[ \t]*$/;
  * The fence to write a source in: three backticks, or one more than the
  * longest line of backticks alone in the source, so the source cannot close
  * its own block. A source that parses has no backticks; one with a mistake in
- * it might.
+ * it might. Whitespace of any kind after the backticks, a `\r` of a Windows
+ * line end among it, does not stop a line from being a fence: Lexical's import
+ * trims it before it looks for the end of a block.
  */
 function fenceFor(source: string): string {
   let longest = 0;
   for (const line of source.split('\n')) {
-    const match = /^[ \t]*(`+)[ \t]*$/.exec(line);
+    const match = /^[ \t]*(`+)\s*$/.exec(line);
     if (match?.[1]) longest = Math.max(longest, match[1].length);
   }
   return '`'.repeat(Math.max(3, longest + 1));

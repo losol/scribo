@@ -136,6 +136,17 @@ describe('a notation block in Markdown', () => {
     expect(roundTrip(markdown)).toBe(markdown);
   });
 
+  it('writes a fence a source with Windows line ends cannot close', () => {
+    const source = 'q q h\r\n```\r\nh';
+    const markdown = formatNotationMarkdown(source);
+
+    expect(markdown).toBe('````notation\nq q h\r\n```\r\nh\n````');
+    const editor = markdownEditor();
+    importMarkdown(editor, markdown);
+    expect(blocks(editor)).toEqual([`notation: ${source}`]);
+    expect(exportMarkdown(editor)).toBe(markdown);
+  });
+
   it('leaves a fence with other words after notation to the code block', () => {
     const editor = markdownEditor();
     importMarkdown(editor, '```notation-old\nq q h\n```');

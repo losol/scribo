@@ -131,7 +131,7 @@ A block is a fenced code block with the language `notation`, and the view after 
 ````
 
 - The lines between the fences are the block's source, as written: a source that does not read comes in as a block and goes out as it came, with its mistake.
-- A source with a line of three or more backticks is written with a longer fence, so nothing in it can close the block.
+- A source with a line of three or more backticks is written with a longer fence, so nothing in it can close the block. Spaces or a Windows line end (`\r`) after the backticks do not change that.
 - A block whose closing fence is missing runs to the end of the document and is closed on export.
 - A fence is written back with three backticks, unless the source needs more, whatever it was written with.
 - Without the notation extension, the same block is an ordinary code block in the language `notation`, and stays one.
