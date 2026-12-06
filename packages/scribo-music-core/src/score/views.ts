@@ -25,7 +25,7 @@ export interface ViewSpec {
   kind: ViewKind;
   /** The ys of its lines. */
   lines: readonly number[];
-  /** The highest and lowest y anything of a system reaches (stems, ledger lines), for the system's height. */
+  /** How high and low a system reaches at least (stems, ledger lines, room for marks); a system grows past them where a note's glyphs reach further. */
   top: number;
   bottom: number;
   /** A clef starts each system. */

@@ -39,6 +39,16 @@ export const STEM_LENGTH = 35;
 /** A beam's thickness, and how far a second beam is from the first. */
 export const BEAM = { thickness: 4.5, gap: 7 } as const;
 const LEDGER_REACH = 4.5;
+/**
+ * How far an accidental reaches over and under its line or space (a flat's
+ * stem is the tallest), a tie's curve from its end, and a dot from its middle:
+ * room the layout keeps for what is drawn round a point it gives.
+ */
+const ACCIDENTAL_REACH = { up: 14, down: 11 } as const;
+const TIE_REACH = 6;
+const DOT_REACH = 2;
+/** Room kept clear past the furthest a note's glyphs reach, where they reach past the view's own bounds. */
+const CLEARANCE = 4;
 
 export type HeadShape = 'whole' | 'half' | 'filled';
 
@@ -491,7 +501,7 @@ export function layoutPart(
 
   stemsAndBeams(part, view, clef, timed, events, glyphs);
 
-  const height = systems.length * pitch - gap;
+  const height = fitSystems(view, gap, systems, events, glyphs);
   // A measure is never squeezed below its natural width, so one that does not
   // fit the width asked for reaches past it; the width given back holds it.
   // A line stretched to the width can end a rounding error past it, which is
@@ -688,16 +698,103 @@ function layoutLane(part: Part, view: ViewSpec, perWhole: number, lead: number):
       to: part.measures.length,
     },
   ];
+  const height = fitSystems(view, 0, systems, events, glyphs);
   return {
     view: view.kind,
     width,
-    height: view.bottom - view.top,
+    height,
     systems,
     measures,
     events,
     glyphs,
     lane: { origin, perWhole },
   };
+}
+
+/** How far a glyph reaches up and down, where it can reach past the view's bounds: a note's glyphs. */
+function reachOf(glyph: Glyph): readonly [number, number] | null {
+  switch (glyph.kind) {
+    case 'head': {
+      const ry = glyph.shape === 'whole' ? WHOLE_HEAD.ry : HEAD.rx;
+      return [glyph.y - ry, glyph.y + ry];
+    }
+    case 'ledger':
+      return [glyph.y, glyph.y];
+    case 'accidental':
+      return [glyph.y - ACCIDENTAL_REACH.up, glyph.y + ACCIDENTAL_REACH.down];
+    case 'stem':
+      return [Math.min(glyph.y1, glyph.y2), Math.max(glyph.y1, glyph.y2)];
+    case 'beam': {
+      const depth = (glyph.count - 1) * BEAM.gap + BEAM.thickness;
+      return glyph.up ? [glyph.y, glyph.y + depth] : [glyph.y - depth, glyph.y];
+    }
+    case 'flag':
+      return [glyph.y, glyph.y];
+    case 'dot':
+      return [glyph.y - DOT_REACH, glyph.y + DOT_REACH];
+    case 'tie':
+      return glyph.above ? [glyph.y - TIE_REACH, glyph.y] : [glyph.y, glyph.y + TIE_REACH];
+    default:
+      // Lines, clefs, time signatures and rests are where the view puts them, inside its bounds.
+      return null;
+  }
+}
+
+/**
+ * Makes each system tall enough for its glyphs, and stacks the systems with
+ * `gap` between them; gives back the layout's height. A system reaches from
+ * the view's `top` to its `bottom`, or further where a note's glyphs reach
+ * past them (a note on ledger lines far over or under a staff, its stem, its
+ * accidental), with `CLEARANCE` to spare. The systems come in laid out at the
+ * view's bounds; where one grows, it and every system after it are moved
+ * down. Where none grows, nothing is changed.
+ */
+function fitSystems(
+  view: ViewSpec,
+  gap: number,
+  systems: LayoutSystem[],
+  events: LayoutEvent[],
+  glyphs: Glyph[]
+): number {
+  const low = systems.map(() => Infinity);
+  const high = systems.map(() => -Infinity);
+  for (const glyph of glyphs) {
+    const reach = reachOf(glyph);
+    if (!reach) continue;
+    low[glyph.system] = Math.min(low[glyph.system]!, reach[0]);
+    high[glyph.system] = Math.max(high[glyph.system]!, reach[1]);
+  }
+  const shifts: number[] = [];
+  let next = 0;
+  systems.forEach((system, s) => {
+    // In the system's own units: its top line at 0.
+    const offset = system.y;
+    const top = Math.min(view.top, low[s]! - offset - CLEARANCE);
+    const bottom = Math.max(view.bottom, high[s]! - offset + CLEARANCE);
+    const y = next - top;
+    shifts.push(y - offset);
+    system.y = y;
+    system.top = y + top;
+    system.bottom = y + bottom;
+    next = system.bottom + gap;
+  });
+  if (shifts.some((shift) => shift !== 0)) {
+    for (const event of events) event.y += shifts[event.system]!;
+    glyphs.forEach((glyph, index) => {
+      glyphs[index] = moved(glyph, shifts[glyph.system]!);
+    });
+  }
+  return next - gap;
+}
+
+/** A glyph moved down by `by`. */
+function moved(glyph: Glyph, by: number): Glyph {
+  if (by === 0) return glyph;
+  const copy = { ...glyph } as Record<string, unknown>;
+  for (const key of ['y', 'y1', 'y2'])
+    if (typeof copy[key] === 'number') copy[key] = (copy[key] as number) + by;
+  if (Array.isArray(copy.ys)) copy.ys = (copy.ys as number[]).map((y) => y + by);
+  return copy as Glyph;
 }
 
 /** Where a lane puts a time (whole notes from the start). */

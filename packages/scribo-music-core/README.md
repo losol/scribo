@@ -72,7 +72,7 @@ formatPart(part); // the text again
 
 `layoutPart(part, { view, width })` (or `layoutScore(score, …)` for a part of a score) works in staff units: a space between two lines is 10, a staff's top line at 0 and its bottom line at 40. Out come:
 
-- **systems**, lines of music: as many measures as fit the width, at least one (at most `maxBars`, where given); each but a short last one stretched to the width; stacked with a gap. Each starts with its clef where the view has one; the first has the key signature and the time signature;
+- **systems**, lines of music: as many measures as fit the width, at least one (at most `maxBars`, where given); each but a short last one stretched to the width; each as tall as the view's reach, or taller where a note's ledger lines, stem, beam or accidental reach further (`C3` on a treble staff); stacked with a gap, which `height` holds. Each starts with its clef where the view has one; the first has the key signature and the time signature;
 - **measures**, their events spaced by length (a half note gets more room than a quarter, but not twice as much: `eventRoom`), each closed by a bar line, the last by a final one;
 - **glyphs**, each a plain object with its system and its place: `lines`, `clef`, `accidental` (a key signature's, or a note's where the key does not give it, without memory through the bar for now), `time`, `barline`, `head` (whole, half or filled, with its staff position), `ledger`, `stem`, `flag`, `beam` (eighths or sixteenths of one value within one beat, no rest between), `dot`, `rest` (by value) and `tie` (on one system);
 - with `bare`, the notes alone: no time signature and no bar lines (a symbol shown by itself);
