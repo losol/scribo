@@ -1,0 +1,155 @@
+/* The demo page only. The package's own styles are in ../style.css. */
+:root {
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f4efe2;
+  color: #1e2a2e;
+  font:
+    16px / 1.5 system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+}
+.demo-page {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 16px;
+}
+.demo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.demo-bar h1 {
+  margin: 0;
+  font-size: 20px;
+}
+.demo-space {
+  flex: 1;
+}
+.demo-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.demo-button {
+  height: 36px;
+  padding: 0 12px;
+  border: 2px solid #0b6a78;
+  background: #fff;
+  color: #0b6a78;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.demo-button[aria-pressed="true"] {
+  background: #0b6a78;
+  color: #fff;
+}
+.demo-sheet {
+  padding: 8px 24px 24px;
+  background: #fff;
+  border: 2px solid #cfc6b0;
+}
+.demo-tools {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 0;
+  background: #fff;
+  border-bottom: 2px solid #cfc6b0;
+}
+.scribo-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.scribo-toolbar-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.scribo-toolbar button {
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: #4a5558;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.scribo-toolbar button:hover:not(:disabled),
+.scribo-toolbar button[aria-pressed="true"] {
+  background: #ddf1f4;
+  color: #0b6a78;
+}
+.scribo-toolbar button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.demo-editor {
+  min-height: 240px;
+  padding: 8px 0 40px;
+  outline: none;
+  caret-color: #0b6a78;
+}
+.demo-editor h1 {
+  font-size: 28px;
+  line-height: 1.2;
+}
+.demo-editor h2 {
+  margin: 1.4em 0 0.4em;
+  font-size: 18px;
+}
+.demo-drill {
+  margin-top: 16px;
+  padding: 16px 24px;
+  background: #fff;
+  border: 2px solid #cfc6b0;
+}
+.demo-drill-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.demo-drill h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.demo-hint {
+  color: #4a5558;
+  font-size: 14px;
+}
+.demo-stored {
+  margin-top: 16px;
+}
+.demo-stored pre {
+  overflow: auto;
+  max-height: 400px;
+  padding: 8px;
+  background: #fff;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  .demo-page {
+    padding: 8px;
+  }
+  .demo-sheet,
+  .demo-drill {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
