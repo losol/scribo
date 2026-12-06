@@ -74,15 +74,15 @@
     "lexical": "0.50.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.14",
-    "@eventuras/typescript-config": "^1.0.0",
-    "@eventuras/vite-config": "^0.3.1",
+    "@biomejs/biome": "^2.6.10",
+    "@eventuras/typescript-config": "^1.1.1",
+    "@eventuras/vite-config": "^0.5.0",
     "@lexical/markdown": "0.50.0",
     "@typescript/typescript6": "^6.0.2",
     "jsdom": "^31.0.1",
     "typescript": "^7.0.2",
-    "vite": "^8.3.0",
-    "vitest": "^5.0.1"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "@lexical/markdown": "0.50.0"
