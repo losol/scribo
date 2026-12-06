@@ -74,7 +74,7 @@ export interface NotationBlockProps {
  * Edit button, or Enter while the block is selected opens the source in a
  * field below a live preview; Escape, Ctrl+Enter or leaving the field writes
  * what was typed to the block, as one step of the history, and shows the
- * music again.
+ * music again. So does opening another block, or making the editor read-only.
  */
 export function NotationBlock({
   editor,
@@ -108,7 +108,23 @@ export function NotationBlock({
     });
   }, [open, editor, nodeKey]);
 
+  // What was typed and not yet written. The field can close without being
+  // left or a key pressed: another block opened by command, or the editor made
+  // read-only. Then the draft is written here, once the field is gone, as one
+  // step of the history, as it would have been on leaving the field. An effect
+  // on the change, not the field's unmount, so that React's strict mode, which
+  // unmounts and mounts again, writes nothing.
+  const pending = useRef<string | null>(null);
+  useEffect(() => {
+    if (open) return;
+    const text = pending.current;
+    if (text === null) return;
+    pending.current = null;
+    setNotationSource(editor, nodeKey, text);
+  }, [open, editor, nodeKey]);
+
   const finish = (text: string, byKey: boolean) => {
+    pending.current = null;
     setNotationSource(editor, nodeKey, text);
     refocus.current = byKey;
     closeNotationSource(editor, nodeKey);
@@ -125,7 +141,16 @@ export function NotationBlock({
       data-selected={(selected && !open) || undefined}
     >
       {open ? (
-        <SourceField source={source} view={view} labels={labels} onFinish={finish} scale={scale} />
+        <SourceField
+          source={source}
+          view={view}
+          labels={labels}
+          onDraft={(text) => {
+            pending.current = text;
+          }}
+          onFinish={finish}
+          scale={scale}
+        />
       ) : (
         <>
           <div
@@ -187,12 +212,15 @@ function SourceField({
   source,
   view,
   labels,
+  onDraft,
   onFinish,
   scale,
 }: {
   source: string;
   view: ViewKind | null;
   labels: NotationLabels;
+  /** What is typed, as it is typed, for the block to write if the field closes another way. */
+  onDraft: (text: string) => void;
   onFinish: (text: string, byKey: boolean) => void;
   scale?: ScoreViewProps['scale'];
 }): JSX.Element {
@@ -244,7 +272,10 @@ function SourceField({
         spellCheck={false}
         autoCapitalize="off"
         autoCorrect="off"
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          onDraft(event.target.value);
+        }}
         onBlur={() => finish.current(false)}
       />
       {!reading.ok && (

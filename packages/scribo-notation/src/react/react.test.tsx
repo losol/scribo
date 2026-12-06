@@ -17,7 +17,7 @@ import {
 } from 'lexical';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { $selectNode } from '../commands';
+import { $selectNode, EDIT_NOTATION_COMMAND } from '../commands';
 import { getEditingNotation } from '../editing';
 import { $createNotationNode, $isNotationNode } from '../nodes';
 import { DEFAULT_NOTATION_LABELS, NotationLabelsContext, NotationReactExtension } from './index';
@@ -188,6 +188,53 @@ describe('a notation block in the editor', () => {
       editor.dispatchCommand(UNDO_COMMAND, undefined);
     });
     expect(sources(editor)).toEqual([RHYTHM]);
+  });
+
+  it('writes what was typed when another block is opened, as one step undo takes back', async () => {
+    const { editor } = await mount(EDITOR, [RHYTHM, MELODY]);
+    const [first, second] = screen.getAllByRole('button', { name: 'Edit' });
+    await act(async () => fireEvent.click(first!));
+    const field = screen.getByRole('textbox', { name: 'Notation source' });
+    await act(async () => fireEvent.change(field, { target: { value: 'w | w' } }));
+
+    // The other block is opened by command, with no blur and no closing key.
+    const keys = editor.getEditorState().read(() =>
+      $getRoot()
+        .getChildren()
+        .filter($isNotationNode)
+        .map((node) => node.getKey())
+    );
+    await act(async () => {
+      editor.dispatchCommand(EDIT_NOTATION_COMMAND, keys[1]);
+    });
+    expect(getEditingNotation(editor)).toBe(keys[1]);
+    expect(sources(editor)).toEqual(['w | w', MELODY]);
+    expect(second).toBeDefined();
+
+    await act(async () => {
+      editor.dispatchCommand(UNDO_COMMAND, undefined);
+    });
+    expect(sources(editor)).toEqual([RHYTHM, MELODY]);
+  });
+
+  it('writes what was typed when the editor is made read-only', async () => {
+    const { editor } = await mount(EDITOR, [RHYTHM]);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Edit' })));
+    const field = screen.getByRole('textbox', { name: 'Notation source' });
+    await act(async () => fireEvent.change(field, { target: { value: 'h h | w' } }));
+
+    await act(async () => editor.setEditable(false));
+    expect(screen.queryByRole('textbox', { name: 'Notation source' })).toBeNull();
+    expect(sources(editor)).toEqual(['h h | w']);
+    expect(screen.getByRole('img', { name: 'Rhythm in 4/4, 2 bars' })).toBeTruthy();
+  });
+
+  it('writes nothing when a block is closed with nothing typed', async () => {
+    const { editor } = await mount(EDITOR, [RHYTHM]);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Edit' })));
+    const before = stored(editor);
+    await act(async () => editor.setEditable(false));
+    expect(stored(editor)).toBe(before);
   });
 
   it('opens with Enter on a selected block, the keyboard’s way in', async () => {
