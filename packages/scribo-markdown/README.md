@@ -105,8 +105,9 @@ Scribo is a small monorepo. `@eventuras/scribo-markdown` is the Markdown editor 
 - **`@eventuras/scribo-core`**: the clean core. Extensions for rich text, a toolbar built from data, Markdown and code blocks, on Lexical's extension API. No highlighter and no app-specific nodes.
 - **`@eventuras/scribo-react`**: React bindings for the core: a toolbar built from its items, a language picker for code blocks and a placeholder.
 - **`@eventuras/scribo-code-prism`**: Prism as a syntax highlighter for the core's code blocks. It gives the language list, and highlighting as an option.
-- **`@eventuras/scribo-chords`**: songs with chords, as an extension for the core: chord and song nodes, transposing, capo, ChordPro, a reader and a play mode. Its song model at `./song` needs neither Lexical nor React.
-- **`@eventuras/scribo-notation`**: written music, as an extension for the core: a notation block written in a short text format and drawn as a score, kept in Markdown as a fenced `notation` block. Its score engine at `./score` needs neither Lexical nor React, and `ScoreView` at `./react` draws a part with no editor.
+- **`@eventuras/scribo-music-core`**: music in plain TypeScript, with no dependencies: a score engine with a short text format and a layout, and a song model with chords, transposing and ChordPro. No Lexical, no React, no DOM.
+- **`@eventuras/scribo-chords`**: songs with chords, as an extension for the core, on the song model of `@eventuras/scribo-music-core`: chord and song nodes, ChordPro in Markdown, a reader and a play mode.
+- **`@eventuras/scribo-notation`**: written music, as an extension for the core, on the score engine of `@eventuras/scribo-music-core`: a notation block drawn as a score and kept in Markdown as a fenced `notation` block, and `ScoreView` at `./react`, which draws a part with no editor.
 - **`@eventuras/scribo`**: deprecated, the old name of `@eventuras/scribo-markdown`. It re-exports it and nothing else.
 
 Every package pins `lexical` and `@lexical/*` to the same exact version.
@@ -152,7 +153,7 @@ const editor = defineExtension({
 </LexicalExtensionComposer>;
 ```
 
-See [packages/scribo-core](https://github.com/losol/scribo/blob/main/packages/scribo-core/README.md), [packages/scribo-react](https://github.com/losol/scribo/blob/main/packages/scribo-react/README.md), [packages/scribo-code-prism](https://github.com/losol/scribo/blob/main/packages/scribo-code-prism/README.md), [packages/scribo-chords](https://github.com/losol/scribo/blob/main/packages/scribo-chords/README.md) and [packages/scribo-notation](https://github.com/losol/scribo/blob/main/packages/scribo-notation/README.md).
+See [packages/scribo-core](https://github.com/losol/scribo/blob/main/packages/scribo-core/README.md), [packages/scribo-react](https://github.com/losol/scribo/blob/main/packages/scribo-react/README.md), [packages/scribo-code-prism](https://github.com/losol/scribo/blob/main/packages/scribo-code-prism/README.md), [packages/scribo-music-core](https://github.com/losol/scribo/blob/main/packages/scribo-music-core/README.md), [packages/scribo-chords](https://github.com/losol/scribo/blob/main/packages/scribo-chords/README.md) and [packages/scribo-notation](https://github.com/losol/scribo/blob/main/packages/scribo-notation/README.md).
 
 ## Develop
 

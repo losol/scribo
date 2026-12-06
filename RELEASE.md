@@ -10,6 +10,7 @@ and the one-time setup that lives outside this repository.
 | `@eventuras/scribo-core`       | `packages/scribo-core`       |
 | `@eventuras/scribo-react`      | `packages/scribo-react`      |
 | `@eventuras/scribo-code-prism` | `packages/scribo-code-prism` |
+| `@eventuras/scribo-music-core` | `packages/scribo-music-core` |
 | `@eventuras/scribo-chords`     | `packages/scribo-chords`     |
 | `@eventuras/scribo-notation`   | `packages/scribo-notation`   |
 | `@eventuras/scribo`            | `packages/scribo`            |
@@ -145,6 +146,7 @@ npm login --scope @eventuras --auth-type web
 pnpm --dir packages/scribo-core publish --access public
 pnpm --dir packages/scribo-react publish --access public
 pnpm --dir packages/scribo-code-prism publish --access public
+pnpm --dir packages/scribo-music-core publish --access public
 pnpm --dir packages/scribo-chords publish --access public
 pnpm --dir packages/scribo-notation publish --access public
 pnpm --dir packages/scribo-markdown publish --access public

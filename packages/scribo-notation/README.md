@@ -1,19 +1,18 @@
 # @eventuras/scribo-notation
 
-Written music for Scribo: a small score engine with a text format short enough to write a tune in a line, its layout as a rhythm line or on a staff, an SVG renderer for React, and a notation block for editors built on [`@eventuras/scribo-core`](https://github.com/losol/scribo/tree/main/packages/scribo-core).
+Written music for Scribo: an SVG renderer for React, and a notation block for editors built on [`@eventuras/scribo-core`](https://github.com/losol/scribo/tree/main/packages/scribo-core).
 
-The engine is pure TypeScript and can be used with no editor at all: a game can draw a part with `ScoreView`, mark the notes it has judged and move a playhead along it. In an editor, a block of music is stored as its text, drawn as a score, and kept in Markdown as a fenced `notation` code block. Lexical is pinned to exactly the version the core uses (0.50.0 today).
+The score engine it draws, with the text format and the layout, is [`@eventuras/scribo-music-core`](https://github.com/losol/scribo/tree/main/packages/scribo-music-core), in plain TypeScript with no dependencies. This package depends on it and does not pass it on: import the engine from there. `ScoreView` draws a part with no editor at all, so a game can mark the notes it has judged and move a playhead along it. In an editor, a block of music is stored as its text, drawn as a score, and kept in Markdown as a fenced `notation` code block. Lexical is pinned to exactly the version the core uses (0.50.0 today).
 
 ```bash
-pnpm add @eventuras/scribo-core @eventuras/scribo-notation
+pnpm add @eventuras/scribo-core @eventuras/scribo-music-core @eventuras/scribo-notation
 ```
 
 ## The entries
 
 | Import | What it is | Needs |
 | --- | --- | --- |
-| `@eventuras/scribo-notation/score` | The engine: fractions, pitches, the score model, the text format, the views and the layout. | Nothing. No Lexical, no React, no DOM. |
-| `@eventuras/scribo-notation` | The Lexical extension: the notation node, commands, a toolbar item, Enter to open a selected block, the block in Markdown. | `lexical`, the core. Runs without a DOM. |
+| `@eventuras/scribo-notation` | The Lexical extension: the notation node, commands, a toolbar item, Enter to open a selected block, the block in Markdown. | `lexical`, scribo-core and scribo-music-core. Runs without a DOM. |
 | `@eventuras/scribo-notation/markdown` | `NOTATION_TRANSFORMER`, the Markdown transformer of a block, for a transformer list of your own. | `@lexical/markdown`, for its type. |
 | `@eventuras/scribo-notation/react` | `ScoreView`, which draws a part as SVG; the glyph paths it draws with; the block an editor draws its notation with; `NotationReactExtension`. | `react`. |
 | `@eventuras/scribo-notation/style.css` | The styles for all of the above. | |
@@ -27,72 +26,14 @@ pnpm add @eventuras/scribo-core @eventuras/scribo-notation
 4/4 | q q h | e e e e q rq | q. e h | w
 ```
 
-Bars are split by `|`. Before the first bar, optionally: a time signature (`3/4`; else 4/4), a key signature (`K:1` is one sharp, `K:-2` two flats) and a clef (`treble`, `bass`). An event is a value letter (`w h q e s`: whole to sixteenth), one or two dots for a dotted one, `r` before it for a rest and `~` after it for a tie. A note's pitch comes first with a colon: `F#4:h.`, where C4 is the middle C. A line of rhythm alone needs no pitches.
-
-`parsePart` throws a `NotationTextError` naming the bar for a token that is no event, or for a bar that does not add up to its time signature. `formatPart` writes a part back, and what it writes reads to the same part.
-
-Not ABC: ABC's lengths are relative to a default length and its octaves follow the letter's case and commas, which read less plainly in a line of code. Reading ABC could be added beside this.
-
-## The engine, without an editor
-
-```ts
-import { formatPart, layoutPart, parsePart, playheadAt, frac } from "@eventuras/scribo-notation/score";
-
-const part = parsePart("3/4 | E4:q G4:q E4:q | D4:h. | C4:q. D4:e E4:q | C4:h.");
-const layout = layoutPart(part, { view: "staff", width: 600 });
-
-layout.glyphs; // clefs, heads, stems, beams, bar lines…, each placed in staff units
-playheadAt(layout, frac(3, 4)); // where a playhead is at the start of the second bar
-formatPart(part); // the text again
-```
-
-| File | What | API |
-| --- | --- | --- |
-| `fraction.ts` | Exact fractions for time: a whole note is 1, a dotted quarter 3/8. Reduced, so equal lengths are equal. Exported as the namespace `fractions`, with `frac` and `Fraction`. | `frac`, `add`, `sub`, `mul`, `sum`, `compare`, `equals`, `toNumber`, `format` |
-| `pitch.ts` | A pitch as written: letter, accidental (−2 to 2) and octave (the middle C is C4), so F♯4 and G♭4 are two notes on one key. Its key ("F#4", "Bb3"), its MIDI number, its step of the scale. | `parsePitch`, `pitchKey`, `midiOf`, `diatonicStep` |
-| `score.ts` | The score model, for any instrument, its validation, and its events timed. | `Score`, `Part`, `Measure`, `ScoreEvent`, `Duration`, `durationValue`, `validateScore`, `timeline`, `barLength`, `beatLength`, `partLength`, `onBeat` |
-| `text.ts` | The text format: read and written back. | `parsePart`, `parseEvent`, `formatPart`, `formatEvent`, `NotationTextError` |
-| `views.ts` | The views and what layout asks of one (`ViewSpec`): where its lines are, where a note sits, where a rest hangs, which way a stem goes. `rhythm` (one line) and `staff` (five lines and a clef). | `VIEWS`, `RHYTHM_VIEW`, `STAFF_VIEW`, `ViewSpec`, `staffPosition`, `yOfPosition`, `ledgerPositions` |
-| `layout.ts` | A part, a view and a width in; positioned glyphs out, and each event's place and time, for a playhead and marks. | `layoutScore`, `layoutPart`, `lineWidth`, `Glyph`, `Layout`, `playheadAt`, `eventAt`, `laneX`, `beamGroups`, `keyAlteration`, `eventRoom` |
-
-### The score
-
-- A **score** has parts. A **part** has a time signature (`{ beats: 3, beatValue: 4 }`), a key signature if it wants one (`{ fifths: -1 }`: one flat), a clef where it is read on a staff (treble when not said), and measures.
-- A **measure** holds events in order. An **event** is a note or a rest; a chord (several pitches on one stem) is to be one more kind of event, not a change to the others.
-- Every event has a **duration**: a value (`base`: 1 whole, 2 half, 4 quarter, 8 eighth, 16 sixteenth) and 0–2 dots, worth an exact fraction of a whole note (`durationValue`). A note may be **tied** to the next.
-- A note may have a **pitch**, spelled; a line of rhythm alone has none.
-- `validateScore` says what is wrong: a bar that does not add up to its time signature, or a tie to no note.
-
-### The layout
-
-`layoutPart(part, { view, width })` (or `layoutScore(score, …)` for a part of a score) works in staff units: a space between two lines is 10, a staff's top line at 0 and its bottom line at 40. Out come:
-
-- **systems**, lines of music: as many measures as fit the width, at least one (at most `maxBars`, where given); each but a short last one stretched to the width; stacked with a gap. Each starts with its clef where the view has one; the first has the key signature and the time signature;
-- **measures**, their events spaced by length (a half note gets more room than a quarter, but not twice as much: `eventRoom`), each closed by a bar line, the last by a final one;
-- **glyphs**, each a plain object with its system and its place: `lines`, `clef`, `accidental` (a key signature's, or a note's where the key does not give it, without memory through the bar for now), `time`, `barline`, `head` (whole, half or filled, with its staff position), `ledger`, `stem`, `flag`, `beam` (eighths or sixteenths of one value within one beat, no rest between), `dot`, `rest` (by value) and `tie` (on one system);
-- with `bare`, the notes alone: no time signature and no bar lines (a symbol shown by itself);
-- `lineWidth(part, { view, bars })` is the width a line of that many bars needs at its natural spacing: a page divides its box by it for the scale at which that many bars share a line, and lays out with `maxBars` so a line holds no more;
-- **events**, each with its system, x, y, start and duration, so `playheadAt(layout, time)` puts a playhead at a time (gliding from one event to the next) and a page can mark a note by its index.
-
-With `perWhole`, the part is laid out as a **lane**, as a rhythm game scrolls one: every bar on one system, no clef or time signature, each event's x at `origin + time × perWhole` (time in whole notes), and each bar line `LANE_BAR_LEAD` before its bar's first beat. `laneX(layout, time)` gives a time's x, so a page that moves the lane by `laneX(layout, now)` brings each note to its hit line on its beat. The width option is ignored; the width is the part's. A lane is the rhythm view's only: asked for in the staff view it throws.
-
-A renderer only draws: where a glyph goes is decided here.
-
-### The seam for tablature (not built)
-
-A view is a `ViewSpec`, and `layoutPart` takes one in place of a view's name. Guitar tablature would be one more spec, and a little more:
-
-- **The spec:** six lines (`lines`), no clef (a «TAB» mark instead), stems under the lines or none.
-- **The mapping:** a `Tuning` (the open strings' pitches, E2 A2 D3 G3 B3 E4) and a rule picking a string and a fret for a pitch (the lowest fret, or the string nearest the last). `placeNote` returns the string's line as its `y`.
-- **The glyph:** where `staff` gives a `head`, tab gives a `fret` (`{ kind: "fret", string, fret, x, y }`): one more member of the `Glyph` union, and one more case in a renderer. Rhythm in tab is shown by stems and beams, as here.
-- **The score** needs nothing new: a note's pitch is enough; a string chosen by hand could be an optional field on a note.
+Bars are split by `|`, and an event is a value letter (`w h q e s`), with dots, `r` for a rest, `~` for a tie and a pitch before a colon (`F#4:h.`). Before the first bar come a time signature, a key signature (`K:1`) and a clef. The format, the score model and the layout are described in the [README of `@eventuras/scribo-music-core`](https://github.com/losol/scribo/tree/main/packages/scribo-music-core), with the seam where tablature would go.
 
 ## Drawing a part with React
 
 ```tsx
 import "@eventuras/scribo-notation/style.css";
 import { ScoreView } from "@eventuras/scribo-notation/react";
-import { parsePart } from "@eventuras/scribo-notation/score";
+import { parsePart } from "@eventuras/scribo-music-core/score";
 
 const part = parsePart("4/4 | q q e e q | h rq q");
 
@@ -228,10 +169,8 @@ Every class starts with `scribo-notation-`. The score is drawn in `currentColor`
 
 ## Next
 
-- Chords (an event of several pitches), and voices.
-- Accidentals remembered through a bar; courtesy accidentals.
-- Ties and beams across a system's break; triplets (a tuplet's duration is already a fraction).
-- Tablature, along the seam above. Playback is for the app: the layout gives each event its time, and `clock` moves a playhead.
+- What the engine learns, the block draws: chords, voices, accidentals through a bar, ties and beams across a break and tablature are listed in the core's README.
+- Playback is for the app: the layout gives each event its time, and `clock` moves a playhead.
 
 ## Develop
 
@@ -245,4 +184,4 @@ pnpm --filter @eventuras/scribo-notation e2e          # browser checks of the bu
 
 The browser checks run the demo in Chromium through Playwright, at a desktop's width and a phone's. Playwright is not a dependency of this package: the script takes it from wherever Node finds it. They are a local check and not part of CI.
 
-The engine and the glyphs were first written for Civitas and moved here as they were. Every tune in the demo and the tests is made up for this package. Do not put real tunes or lyrics in this repository.
+The glyphs and `ScoreView` were first written for Civitas and moved here as they were. Every tune in the demo and the tests is made up for this package. Do not put real tunes or lyrics in this repository.

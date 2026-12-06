@@ -114,7 +114,7 @@ For an editor where the whole document is one song, use `SongDocumentExtension` 
 
 ![The song editor, with the chord and section items in the core's toolbar](images/chords-editor.png)
 
-The [chords page](../packages/scribo-chords/README.md) covers the song model, the reader, play mode and transposing.
+The [chords page](../packages/scribo-chords/README.md) covers the reader, play mode and transposing. The song model itself, with ChordPro and transposing in plain TypeScript, is in [`@eventuras/scribo-music-core`](../packages/scribo-music-core/README.md), which needs no editor.
 
 Written music is added the same way, with `@eventuras/scribo-notation`:
 
@@ -126,7 +126,7 @@ import { NotationReactExtension } from "@eventuras/scribo-notation/react";
 NotationReactExtension,
 ```
 
-The toolbar gets an item that inserts a block of music, and in Markdown a block is a fenced `notation` block. The [notation page](../packages/scribo-notation/README.md) covers the text format, the block and `ScoreView`, which draws music without an editor.
+The toolbar gets an item that inserts a block of music, and in Markdown a block is a fenced `notation` block. The [notation page](../packages/scribo-notation/README.md) covers the block and `ScoreView`, which draws music without an editor; the text format and the layout are in [`@eventuras/scribo-music-core`](../packages/scribo-music-core/README.md).
 
 To make an extension of your own, see [Writing an extension](guides/writing-an-extension.md).
 

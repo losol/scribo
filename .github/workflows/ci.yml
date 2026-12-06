@@ -65,15 +65,17 @@ jobs:
             dist/extensions/code.js dist/extensions/code.d.ts
           check packages/scribo-code-prism dist/index.js dist/index.d.ts
           check packages/scribo-react dist/index.js dist/index.d.ts
+          check packages/scribo-music-core \
+            dist/index.js dist/index.d.ts \
+            dist/score/index.js dist/score/index.d.ts \
+            dist/song/index.js dist/song/index.d.ts
           check packages/scribo-chords \
             dist/index.js dist/index.d.ts \
-            dist/song/index.js dist/song/index.d.ts \
             dist/markdown.js dist/markdown.d.ts \
             dist/react/index.js dist/react/index.d.ts \
             dist/style.css
           check packages/scribo-notation \
             dist/index.js dist/index.d.ts \
-            dist/score/index.js dist/score/index.d.ts \
             dist/markdown.js dist/markdown.d.ts \
             dist/react/index.js dist/react/index.d.ts \
             dist/style.css

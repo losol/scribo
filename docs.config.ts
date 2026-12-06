@@ -23,6 +23,7 @@ export default {
         'scribo-markdown',
         'scribo-core',
         'scribo-react',
+        'scribo-music-core',
         'scribo-chords',
         'scribo-notation',
         'scribo-code-prism',

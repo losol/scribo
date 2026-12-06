@@ -3,7 +3,7 @@
 Scribo is an editor kit built on [Lexical](https://lexical.dev/). It comes in two forms:
 
 - **A ready Markdown editor.** `@eventuras/scribo-markdown` is a React component that edits rich text and gives you Markdown.
-- **A core with extensions.** `@eventuras/scribo-core` is a set of Lexical extensions to build your own editor from. Other packages add to it: React bindings, a syntax highlighter, songs with chords, written music.
+- **A core with extensions.** `@eventuras/scribo-core` is a set of Lexical extensions to build your own editor from. Other packages add to it: React bindings, a syntax highlighter, songs with chords, written music. The music itself is a package of its own, in plain TypeScript.
 
 The Markdown editor is itself a preset over the core.
 
@@ -17,7 +17,8 @@ The Markdown editor is itself a preset over the core.
 | [`@eventuras/scribo-core`](../packages/scribo-core/README.md) | The core: extensions for rich text, a toolbar built from data, Markdown and code blocks. No React. |
 | [`@eventuras/scribo-react`](../packages/scribo-react/README.md) | React bindings for the core: a toolbar, a language picker for code blocks and a placeholder. |
 | [`@eventuras/scribo-chords`](../packages/scribo-chords/README.md) | Songs with chords, as an extension for the core, with a reader and a play mode. |
-| [`@eventuras/scribo-notation`](../packages/scribo-notation/README.md) | Written music: a score engine with a short text format, a renderer for React, and a notation block for the core. |
+| [`@eventuras/scribo-notation`](../packages/scribo-notation/README.md) | Written music: a notation block for the core, and a renderer for React. |
+| [`@eventuras/scribo-music-core`](../packages/scribo-music-core/README.md) | The music both build on, in plain TypeScript with no dependencies: a score engine with a short text format and a layout, and a song model with chords and ChordPro. |
 | [`@eventuras/scribo-code-prism`](../packages/scribo-code-prism/README.md) | Prism as the syntax highlighter for the core's code blocks. |
 
 `@eventuras/scribo` is the old name of `@eventuras/scribo-markdown`. It is deprecated and only re-exports the new package.
@@ -51,7 +52,7 @@ The song in the pictures is made up for the package.
 
 ![Notation blocks in an editor: a line of rhythm and a melody on the staff](images/notation-editor.png)
 
-Its score engine and `ScoreView` work without an editor too, as a game would use them. The music in the picture is made up for the package.
+Its score engine, in `@eventuras/scribo-music-core`, and `ScoreView` work without an editor too, as a game would use them. The music in the picture is made up for the package.
 
 ## Demos
 

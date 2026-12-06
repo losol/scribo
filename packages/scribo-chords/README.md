@@ -4,78 +4,38 @@ Songs with chords for editors built on [`@eventuras/scribo-core`](https://github
 
 It is an extension. The core knows nothing about music; an editor that wants songs adds this package, and one that does not never loads it. Lexical is pinned to exactly the version the core uses (0.50.0 today).
 
+The song model itself, chords, keys, transposing, ChordPro and a song as text, is in [`@eventuras/scribo-music-core`](https://github.com/losol/scribo/tree/main/packages/scribo-music-core), in plain TypeScript with no dependencies. This package depends on it and does not pass it on: import the model from there.
+
 ```bash
-pnpm add @eventuras/scribo-core @eventuras/scribo-chords
+pnpm add @eventuras/scribo-core @eventuras/scribo-music-core @eventuras/scribo-chords
 ```
 
 ## The entries
 
 | Import | What it is | Needs |
 | --- | --- | --- |
-| `@eventuras/scribo-chords/song` | The song model in plain TypeScript: chords, transposing, capo, notation, ChordPro, chords over lyrics, a song as text. | Nothing. No Lexical, no React, no DOM. |
-| `@eventuras/scribo-chords` | The Lexical extension: the song and chord nodes, typing `[Am]`, commands, toolbar items, a song in Markdown. | `lexical`, the core. Runs without a DOM. |
+| `@eventuras/scribo-chords` | The Lexical extension: the song and chord nodes, typing `[Am]`, commands, toolbar items, a song in Markdown. | `lexical`, scribo-core and scribo-music-core. Runs without a DOM. |
 | `@eventuras/scribo-chords/markdown` | `CHORDPRO_TRANSFORMER`, the Markdown transformer of a song, for a transformer list of your own. | `@lexical/markdown`, for its type. |
 | `@eventuras/scribo-chords/react` | The chord chip an editor draws its chords with, a chord palette, section buttons, view controls, `SongReader` and `PlayMode`. | `react`, `react-dom`, `@lexical/react`. |
 | `@eventuras/scribo-chords/style.css` | The styles for all of the above. | |
 
 `react`, `react-dom`, `@lexical/react` and `@lexical/markdown` are optional peer dependencies: install them when you use the entry that needs them. A server that only reads and writes songs needs none of them, and neither do the types of the root entry: its declarations name no Markdown module, and a test in the package keeps it so.
 
-## The song model, without an editor
+## The song model
 
-```ts
-import {
-  formatChordPro,
-  formatSongText,
-  parseChordPro,
-  viewSong,
-} from "@eventuras/scribo-chords/song";
+`Song`, `parseChordPro`, `readChordPro`, `viewSong`, `transposeChord`, `SAMPLE_CHORDPRO` and the rest of the model are in `@eventuras/scribo-music-core/song`; see [its README](https://github.com/losol/scribo/tree/main/packages/scribo-music-core). Until 0.3.0 they were in `@eventuras/scribo-chords/song`; only the import changes:
 
-const song = parseChordPro(`{title: Morning shift}
-{key: G}
-{start_of_verse: Verse 1}
-[G]Coffee steams on the [D]quay
-{end_of_verse}`);
-
-// Two semitones up, in Nordic notation. The song itself is not changed.
-const shown = viewSong(song, { transpose: 2, capo: 0, notation: "nordic" });
-
-formatSongText(shown); // chords on their own lines above the lyrics
-formatChordPro(song); // back to ChordPro, as stored
+```diff
+- import { parseChordPro, SAMPLE_CHORDPRO, viewSong, type ViewSettings } from "@eventuras/scribo-chords/song";
++ import { parseChordPro, SAMPLE_CHORDPRO, viewSong, type ViewSettings } from "@eventuras/scribo-music-core/song";
 ```
-
-A `Song` is a title, some facts (`key`, `tempo`, …) and sections of lines; a line is a list of segments, each a chord and the text that follows it.
-
-- **Stored chords are English names at sounding pitch**: `B` is B natural, `Bb` is B flat. A leading `*` makes an annotation (`*Slowly`), which is shown as text and never transposed.
-- **Transpose, capo and notation are view settings.** `viewSong`, `shownChord` and `shownKey` give what to show; nothing is written back. The shown chord is the stored chord moved by `transpose − capo` semitones.
-- **Notation** is `english` (B and Bb), `nordic` (H and B) or `mixed` (H and Bb, the common habit in Norway and the default).
-- **A key is a root, major or minor**, and is stored in English names like the chords: `G`, `Am`, `Bb`. `isKey` says whether a text is one; `G-dur` and `A-moll` are keys too, and a chord that is more than a key, such as `Bm7` or `G/B`, is not. `toStoredKey(typed, notation)` gives a typed key as it is stored (`H` becomes `B`, `B-dur` in Nordic notation becomes `Bb`) and is what a key field should store; `shownKey` is the other way. `keyChord` is the step between them: a key as the chord it names, `G-dur` as `G`.
-- **ChordPro**: `parseChordPro` and `formatChordPro` cover titles and facts, verse, chorus, bridge and tab environments, comments, `{chorus}` and inline `[chords]`. Directives they do not know are kept and written back. Lines outside an environment form one unlabelled section, and the blank lines between them are kept as empty lines. A tab is kept as written: brackets in it are text, in the editor too. A literal bracket in lyrics is written with a backslash before it (`\[sic\]`); ChordPro has no agreed escape, so this is the package's own. `parseChordsOverLyrics` reads the other common form, chords on their own lines above the lyrics.
-
-### Reading a ChordPro file
-
-`parseChordPro` keeps chords and key as they were written. A file to be kept is read with `readChordPro`, which also tells the notation from the chords and the key and gives the song in stored English names:
-
-```ts
-import { readChordPro } from "@eventuras/scribo-chords/song";
-
-let result = readChordPro(text);
-if ("ambiguous" in result) {
-  // A bare B and neither an H nor a Bb; `result.where` is ["chords"], ["key"] or both.
-  const notation = (await askIfBIsBFlat()) ? "nordic" : "english";
-  result = readChordPro(text, { notation });
-}
-if ("song" in result) save(result.song); // result.notation: what it was read in, or null
-else if ("empty" in result) say("Found no song in the text.");
-```
-
-The result is one of `{ song, notation }`, `{ ambiguous: "B", where }` and `{ empty: true }`, the last for a text without a line of text or chords, such as a file of directives alone, of blank lines or of comments without words. Text that is no key, such as `{key: Hello}`, tells nothing of the notation and is kept as written. `readSong(song, { notation? })` does the same for a song parsed another way, as with `parseChordsOverLyrics`. The steps are there on their own too: `isEmptySong`, `detectSongNotation` (chords and key), `bareBPlaces`, `hasBareB` (which looks at the key as well as the chords) and `importNotation`.
 
 ## An editor without React
 
 ```ts
 import { BaseExtension, buildEditorFromExtensions, defineExtension } from "@eventuras/scribo-core";
 import { ChordsExtension, getSong, setSong, songOf, stateOfSong } from "@eventuras/scribo-chords";
-import { parseChordPro } from "@eventuras/scribo-chords/song";
+import { parseChordPro } from "@eventuras/scribo-music-core/song";
 
 const editor = buildEditorFromExtensions(
   defineExtension({ name: "songs", dependencies: [BaseExtension, ChordsExtension] }),
@@ -109,7 +69,7 @@ With the core's Markdown extension loaded, a song is a fenced `chordpro` block:
 ```
 ````
 
-`ChordsExtension` contributes the transformer by itself; there is nothing to configure. The transformer is also exported, as `CHORDPRO_TRANSFORMER` from `@eventuras/scribo-chords/markdown`, for code that calls `@lexical/markdown` itself. It is not in the root entry, whose types must not need `@lexical/markdown`. `chordProBlocks(markdown)` from `./song` finds such blocks in Markdown without an editor.
+`ChordsExtension` contributes the transformer by itself; there is nothing to configure. The transformer is also exported, as `CHORDPRO_TRANSFORMER` from `@eventuras/scribo-chords/markdown`, for code that calls `@lexical/markdown` itself. It is not in the root entry, whose types must not need `@lexical/markdown`. `chordProBlocks(markdown)` from `@eventuras/scribo-music-core/song` finds such blocks in Markdown without an editor.
 
 ## A song editor with React
 
