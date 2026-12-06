@@ -40,7 +40,7 @@ const part = parsePart("4/4 | q q e e q | h rq q");
 <ScoreView part={part} view="rhythm" label="Rhythm in 4/4, 2 bars" />;
 ```
 
-`ScoreView` lays the part out to the width of its box and draws it as one SVG with `role="img"` and the `label` as its accessible name. Its props:
+`ScoreView` lays the part out to the width of its box and draws it as one SVG with `role="img"` and the `label` as its accessible name. A screen reader reads nothing inside a picture, so the marks are also listed, visually hidden, beside it, and the picture names that list as its description: "Bar 2, note 1: Not played." Its props:
 
 | Prop | What |
 | --- | --- |
@@ -53,6 +53,7 @@ const part = parsePart("4/4 | q q e e q | h rq q");
 | `bare` | The notes alone, with no time signature or bar lines. |
 | `fit` | `{ bars, min }`: put that many bars on a line, drawn smaller where need be but never under `min`. |
 | `className` | Added to the wrapper's `scribo-notation-score`. |
+| `labels` | Words for the marks, as a screen reader is told them (`mark`, below); else the labels context's, else English. |
 
 The glyphs are drawn by hand as plain SVG paths (`TREBLE_CLEF`, `BASS_CLEF`, `RESTS`, `ACCIDENTALS`, `FLAG_PATH`, …), not taken from a music font, and are exported for a renderer of your own.
 
@@ -113,7 +114,7 @@ import { NotationLabelsContext } from "@eventuras/scribo-notation/react";
 </NotationLabelsContext.Provider>
 ```
 
-The labels are `block`, `describe(facts)`, `edit`, `source` (the field's name), `sourceHint` and `invalid(message)`. To draw blocks with a component of your own, set `decorateNotation` on `NotationExtension` with `configExtension`; `NotationBlock` is exported to build on. `readNotation(source, view?)` reads a block's source without throwing, and `notationFacts(part, view)` gives what its text alternative is made from.
+The labels are `block`, `describe(facts)`, `edit`, `source` (the field's name), `sourceHint`, `invalid(message)` and `mark({ bar, note, label, tone })`, the last for the marks of a `ScoreView`, which reads the same context. To draw blocks with a component of your own, set `decorateNotation` on `NotationExtension` with `configExtension`; `NotationBlock` is exported to build on. `readNotation(source, view?)` reads a block's source without throwing, and `notationFacts(part, view)` gives what its text alternative is made from.
 
 ### In Markdown
 

@@ -10,7 +10,7 @@ import {
   type ViewKind,
   WHOLE_HEAD,
 } from '@eventuras/scribo-music-core/score';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { BASS_CLEF, CLEF_STROKE, TREBLE_CLEF } from './clef-paths';
 import {
@@ -23,6 +23,7 @@ import {
   RESTS,
   wholeHeadPath,
 } from './glyph-paths';
+import { type NotationLabels, useNotationLabels } from './labels';
 
 // A score drawn: scribo-music-core's score engine lays it out (a score, a view and a width in, glyphs
 // out), and this draws each glyph as SVG with the hand-drawn paths of
@@ -70,6 +71,8 @@ export interface ScoreViewProps {
    */
   fit?: { bars: number; min: number };
   className?: string;
+  /** Words for the marks, as a screen reader is told them; else the labels context's, else English. */
+  labels?: Partial<NotationLabels>;
 }
 
 /** The scale, the width in staff units and the bars a line a part is laid out with in a box (see `fit`). */
@@ -107,7 +110,10 @@ export function ScoreView({
   bare = false,
   fit,
   className = '',
+  labels,
 }: ScoreViewProps) {
+  const words = useNotationLabels(labels);
+  const marksId = useId();
   const box = useRef<HTMLDivElement>(null);
   const [boxWidth, setBoxWidth] = useState<number | null>(null);
   useEffect(() => {
@@ -159,6 +165,23 @@ export function ScoreView({
   }, [clock, layout, view]);
 
   const byEvent = groupByEvent(layout);
+  // A picture's children are not read aloud, a sign's title among them: the
+  // marks are told in a list beside it, which the picture names as its
+  // description, each with its bar and its place in the bar.
+  const firstOfBar = new Map<number, number>();
+  for (const event of layout.events)
+    if (!firstOfBar.has(event.measure)) firstOfBar.set(event.measure, event.index);
+  const marked = layout.events.flatMap((event) => {
+    const mark = marks?.get(event.index);
+    if (!mark) return [];
+    const note = event.index - (firstOfBar.get(event.measure) ?? event.index) + 1;
+    return [
+      {
+        index: event.index,
+        text: words.mark({ bar: event.measure + 1, note, label: mark.label, tone: mark.tone }),
+      },
+    ];
+  });
   return (
     <div
       ref={box}
@@ -171,6 +194,7 @@ export function ScoreView({
         width="100%"
         role="img"
         aria-label={label}
+        aria-describedby={marked.length > 0 ? marksId : undefined}
         className="scribo-notation-svg"
         style={{ display: 'block', height: 'auto', maxHeight: `${layout.height * scale}px` }}
       >
@@ -254,6 +278,13 @@ export function ScoreView({
           />
         ) : null}
       </svg>
+      {marked.length > 0 ? (
+        <ul id={marksId} className="scribo-notation-marks">
+          {marked.map((one) => (
+            <li key={one.index}>{one.text}</li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }

@@ -20,6 +20,7 @@ export {
   DEFAULT_NOTATION_LABELS,
   type NotationLabels,
   NotationLabelsContext,
+  type NotationMarkFacts,
   useNotationLabels,
 } from './labels';
 export { NotationBlock, type NotationBlockProps } from './notation-block';

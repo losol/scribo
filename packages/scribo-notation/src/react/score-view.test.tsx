@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { TREBLE_CLEF } from './clef-paths';
 import { ACCIDENTALS, RESTS } from './glyph-paths';
+import { NotationLabelsContext } from './labels';
 import { type NoteMark, ScoreView } from './score-view';
 
 // The renderer draws what the layout gives, glyph by glyph; the marks, the lit notes and the current one are the page's.
@@ -148,5 +149,57 @@ describe('the score drawn', () => {
     }
     // A natural is drawn only where one is written.
     expect(html).not.toContain(ACCIDENTALS[0]!.stroke);
+  });
+
+  it('tells a screen reader every mark, with its bar and place, in the picture’s description', () => {
+    const marks = new Map<number, NoteMark>([
+      [3, { tone: 'wrong', sign: '○', label: 'Not played' }],
+      [0, { tone: 'right', sign: '✓', label: 'On the beat' }],
+    ]);
+    const html = renderToStaticMarkup(
+      <ScoreView part={parsePart('q q h | q h q')} view="rhythm" label="Rhythm" marks={marks} />
+    );
+    const described = html.match(/<svg[^>]* aria-describedby="([^"]+)"/)?.[1];
+    expect(described).toBeTruthy();
+    // A list outside the picture, which a screen reader reads; the picture's children it does not.
+    const list = html.match(
+      new RegExp(`<ul id="${described}" class="scribo-notation-marks">(.*?)</ul>`)
+    );
+    expect(list?.[1]).toBe(
+      '<li>Bar 1, note 1: On the beat.</li><li>Bar 2, note 1: Not played.</li>'
+    );
+    expect(html.indexOf('<ul')).toBeGreaterThan(html.indexOf('</svg>'));
+  });
+
+  it('takes the words of a mark from its labels, or from the labels context', () => {
+    const marks = new Map<number, NoteMark>([
+      [1, { tone: 'near', sign: '‹', label: 'Litt tidlig' }],
+    ]);
+    const mark = ({ bar, note, label }: { bar: number; note: number; label: string }) =>
+      `Takt ${bar}, note ${note}: ${label}.`;
+    const own = renderToStaticMarkup(
+      <ScoreView
+        part={parsePart('q q h')}
+        view="rhythm"
+        label="Rytme"
+        marks={marks}
+        labels={{ mark }}
+      />
+    );
+    expect(own).toContain('<li>Takt 1, note 2: Litt tidlig.</li>');
+    const context = renderToStaticMarkup(
+      <NotationLabelsContext.Provider value={{ mark }}>
+        <ScoreView part={parsePart('q q h')} view="rhythm" label="Rytme" marks={marks} />
+      </NotationLabelsContext.Provider>
+    );
+    expect(context).toContain('<li>Takt 1, note 2: Litt tidlig.</li>');
+  });
+
+  it('has no description where nothing is marked', () => {
+    const html = renderToStaticMarkup(
+      <ScoreView part={parsePart('q q h')} view="rhythm" label="Rhythm" marks={new Map()} />
+    );
+    expect(html).not.toContain('aria-describedby');
+    expect(html).not.toContain('scribo-notation-marks');
   });
 });

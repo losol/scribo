@@ -241,6 +241,19 @@ const SIZES = [
       );
       await page.getByLabel('Read-only').uncheck();
 
+      // ScoreView alone: its marks are told to a screen reader in the picture's description.
+      const described = await page
+        .locator('.demo-drill svg[role="img"]')
+        .evaluate(
+          (svg) =>
+            document.getElementById(svg.getAttribute('aria-describedby') ?? '')?.textContent ?? ''
+        );
+      check(
+        'the marks of a score alone are its description',
+        described.includes('Bar 1, note 1: On the beat.') &&
+          described.includes('Bar 1, note 3: Not played.')
+      );
+
       // ScoreView alone, with its playhead.
       await page.getByRole('button', { name: 'Play the playhead' }).click();
       await page.waitForTimeout(600);
