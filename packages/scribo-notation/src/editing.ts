@@ -1,7 +1,7 @@
 import { getPeerDependencyFromEditor, type ReadonlySignal, signal } from '@lexical/extension';
 import type { LexicalEditor, NodeKey } from 'lexical';
-import type { NotationExtension, NotationOutput } from './extension';
-import { NOTATION_EXTENSION_NAME } from './names';
+import type { NotationExtension, NotationOutput } from './extension.js';
+import { NOTATION_EXTENSION_NAME } from './names.js';
 
 /**
  * Which block's source is open is a state of the editor's view, not of the

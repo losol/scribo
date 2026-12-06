@@ -13,7 +13,7 @@ import {
   type LexicalCommand,
   type LexicalNode,
 } from 'lexical';
-import { $isChordNode } from '../nodes';
+import { $isChordNode } from '../nodes.js';
 
 /** Builds an editor from the extensions, without a DOM root. */
 export function buildEditor(

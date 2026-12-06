@@ -19,10 +19,10 @@ import {
   defineExtension,
   type LexicalCommand,
 } from 'lexical';
-import { BaseExtension } from '../base';
-import { CHECKLIST_EXTENSION_NAME, LISTS_EXTENSION_NAME } from '../names';
-import { $getSelectedBlock } from '../selection';
-import { toolbarItem, toolbarItems } from '../toolbar';
+import { BaseExtension } from '../base.js';
+import { CHECKLIST_EXTENSION_NAME, LISTS_EXTENSION_NAME } from '../names.js';
+import { $getSelectedBlock } from '../selection.js';
+import { toolbarItem, toolbarItems } from '../toolbar.js';
 
 /**
  * Turns the selected blocks into a list of the given type, or back into

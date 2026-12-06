@@ -3,7 +3,11 @@ import { getPeerDependencyFromEditor } from '@eventuras/scribo-core';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { useEffect } from 'react';
 
-import { CALLOUT_EXTENSION_NAME, type CalloutExtension, registerCallout } from './CalloutExtension';
+import {
+  CALLOUT_EXTENSION_NAME,
+  type CalloutExtension,
+  registerCallout,
+} from './CalloutExtension.js';
 
 /**
  * Makes a callout's own controls (the type select and the remove button) work

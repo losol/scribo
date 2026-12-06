@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatScheduleItemMarkdown, SCHEDULE_ITEM_TRANSFORMER } from './ScheduleTransformer';
+import { formatScheduleItemMarkdown, SCHEDULE_ITEM_TRANSFORMER } from './ScheduleTransformer.js';
 
 describe('ScheduleTransformer', () => {
   it('accepts trailing whitespace before the closing bold marker', () => {

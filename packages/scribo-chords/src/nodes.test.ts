@@ -28,8 +28,8 @@ import {
   songOf,
   songsOf,
   stateOfSong,
-} from './index';
-import { blocks, buildEditor, parts, read, update } from './testing/editor';
+} from './index.js';
+import { blocks, buildEditor, parts, read, update } from './testing/editor.js';
 
 const SAMPLE = parseChordPro(SAMPLE_CHORDPRO);
 

@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { createCommand } from 'lexical';
 import { describe, expect, it } from 'vitest';
-import { CodeBlocksExtension } from './extensions/code';
-import { HeadingExtension } from './extensions/heading';
-import { LinksExtension } from './extensions/link';
-import { ListsExtension } from './extensions/list';
-import { QuoteExtension } from './extensions/quote';
+import { CodeBlocksExtension } from './extensions/code.js';
+import { HeadingExtension } from './extensions/heading.js';
+import { LinksExtension } from './extensions/link.js';
+import { ListsExtension } from './extensions/list.js';
+import { QuoteExtension } from './extensions/quote.js';
 import {
   BaseExtension,
   configExtension,
@@ -17,9 +17,9 @@ import {
   type ToolbarItem,
   toolbarItem,
   toolbarItems,
-} from './index';
-import { exportMarkdown, MarkdownExtension } from './markdown';
-import { blockTypes, buildEditor, setText } from './testing/editor';
+} from './index.js';
+import { exportMarkdown, MarkdownExtension } from './markdown/index.js';
+import { blockTypes, buildEditor, setText } from './testing/editor.js';
 
 const ALL = [
   BaseExtension,

@@ -19,9 +19,9 @@ import {
   SongDocumentExtension,
   setChordsView,
   setSectionLabels,
-} from '../extension';
-import { $isSongLineNode } from '../nodes';
-import { $getSongNodes, getSong, setSong } from '../songs';
+} from '../extension.js';
+import { $isSongLineNode } from '../nodes.js';
+import { $getSongNodes, getSong, setSong } from '../songs.js';
 import {
   ChordPalette,
   ChordsLabelsContext,
@@ -35,7 +35,7 @@ import {
   useSong,
   ViewControls,
   wordGroups,
-} from './index';
+} from './index.js';
 
 afterEach(cleanup);
 

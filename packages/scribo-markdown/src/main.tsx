@@ -1,6 +1,6 @@
 import './MarkdownEditor.css';
-import MarkdownEditor from './MarkdownEditor';
-import MarkdownInput from './MarkdownInput';
+import MarkdownEditor from './MarkdownEditor.js';
+import MarkdownInput from './MarkdownInput.js';
 
-export type { ScriboPlugin, ScriboToolbarButton } from './types';
+export type { ScriboPlugin, ScriboToolbarButton } from './types.js';
 export { MarkdownEditor, MarkdownInput };

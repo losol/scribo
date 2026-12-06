@@ -2,10 +2,10 @@ import { layoutPart, parsePart } from '@eventuras/scribo-music-core/score';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { TREBLE_CLEF } from './clef-paths';
-import { ACCIDENTALS, RESTS } from './glyph-paths';
-import { NotationLabelsContext } from './labels';
-import { type NoteMark, ScoreView } from './score-view';
+import { TREBLE_CLEF } from './clef-paths.js';
+import { ACCIDENTALS, RESTS } from './glyph-paths.js';
+import { NotationLabelsContext } from './labels.js';
+import { type NoteMark, ScoreView } from './score-view.js';
 
 // The renderer draws what the layout gives, glyph by glyph; the marks, the lit notes and the current one are the page's.
 

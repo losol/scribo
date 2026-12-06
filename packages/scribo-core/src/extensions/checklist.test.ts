@@ -29,16 +29,16 @@ import {
   runToolbarItem,
   ToolbarExtension,
   toggleChecklistItem,
-} from '../index';
-import { exportMarkdown, importMarkdown, MarkdownExtension } from '../markdown';
-import { blockTypes, buildEditor, setText } from '../testing/editor';
+} from '../index.js';
+import { exportMarkdown, importMarkdown, MarkdownExtension } from '../markdown/index.js';
+import { blockTypes, buildEditor, setText } from '../testing/editor.js';
 import {
   $getSelectedChecklistItem,
   CHECKLIST_ITEM,
   ChecklistExtension,
   TOGGLE_CHECKLIST_ITEM_COMMAND,
-} from './checklist';
-import { ListsExtension, TOGGLE_LIST_COMMAND } from './list';
+} from './checklist.js';
+import { ListsExtension, TOGGLE_LIST_COMMAND } from './list.js';
 
 type Editor = ReturnType<typeof buildEditor>;
 

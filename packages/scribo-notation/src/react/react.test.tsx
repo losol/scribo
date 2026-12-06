@@ -17,10 +17,10 @@ import {
 } from 'lexical';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { $selectNode, EDIT_NOTATION_COMMAND } from '../commands';
-import { getEditingNotation } from '../editing';
-import { $createNotationNode, $isNotationNode } from '../nodes';
-import { DEFAULT_NOTATION_LABELS, NotationLabelsContext, NotationReactExtension } from './index';
+import { $selectNode, EDIT_NOTATION_COMMAND } from '../commands.js';
+import { getEditingNotation } from '../editing.js';
+import { $createNotationNode, $isNotationNode } from '../nodes.js';
+import { DEFAULT_NOTATION_LABELS, NotationLabelsContext, NotationReactExtension } from './index.js';
 
 afterEach(cleanup);
 

@@ -9,7 +9,7 @@ import {
   renderEditor,
   select,
   typeText,
-} from '../testing/renderEditor';
+} from '../testing/renderEditor.js';
 
 afterEach(() => {
   cleanup();

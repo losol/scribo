@@ -1,6 +1,6 @@
 import type { SerializedEditorState } from 'lexical';
 import { describe, expect, it } from 'vitest';
-import { getChecklistItems, toggleChecklistItem } from './checklist-json';
+import { getChecklistItems, toggleChecklistItem } from './checklist-json.js';
 
 /**
  * These run without an editor and without a DOM: a reader ticks items on the

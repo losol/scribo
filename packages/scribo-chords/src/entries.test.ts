@@ -2,8 +2,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import * as root from './index';
-import { CHORDPRO_TRANSFORMER } from './markdown';
+import * as root from './index.js';
+import { CHORDPRO_TRANSFORMER } from './markdown.js';
 
 const PACKAGE = resolve(import.meta.dirname, '..');
 
@@ -16,8 +16,12 @@ const MARKDOWN_MODULES = ['@lexical/markdown', '@eventuras/scribo-core/markdown'
 
 const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])([^'"\n]+)\1/g;
 
+/**
+ * The file a relative specifier names. A specifier ends in `.js`, which is
+ * `.ts` or `.tsx` in the source and `.d.ts` in `dist`.
+ */
 function fileOf(from: string, specifier: string, suffixes: string[]): string {
-  const base = resolve(dirname(from), specifier);
+  const base = resolve(dirname(from), specifier.replace(/\.js$/, ''));
   const found = suffixes.map((suffix) => base + suffix).find((path) => existsSync(path));
   if (!found) throw new Error(`${specifier}, imported by ${from}, was not found`);
   return found;
@@ -44,8 +48,8 @@ function externalsOf(entry: string, suffixes: string[]): string[] {
   return [...externals].sort();
 }
 
-const SOURCE = ['.ts', '.tsx', '/index.ts'];
-const DECLARATIONS = ['.d.ts', '/index.d.ts'];
+const SOURCE = ['.ts', '.tsx'];
+const DECLARATIONS = ['.d.ts'];
 
 describe('the song model', () => {
   it('is not in this package: it is in scribo-music-core, with no copy or re-export here', () => {

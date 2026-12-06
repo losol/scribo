@@ -1,5 +1,5 @@
 import { $createTextNode, $getState, $setState, createState, type TextNode } from 'lexical';
-import { LITERAL_STATE_KEY } from './serialized';
+import { LITERAL_STATE_KEY } from './serialized.js';
 
 /**
  * Literal brackets: `[Am]` in the lyrics that is text and not a chord, as in

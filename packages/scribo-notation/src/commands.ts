@@ -14,7 +14,7 @@ import {
   type LexicalNode,
   type NodeKey,
 } from 'lexical';
-import { $createNotationNode, $isNotationNode, type NotationNode } from './nodes';
+import { $createNotationNode, $isNotationNode, type NotationNode } from './nodes.js';
 
 /** What a new block starts with when no source is given: one bar of four quarters. */
 export const DEFAULT_NOTATION_SOURCE = '4/4 | q q q q';

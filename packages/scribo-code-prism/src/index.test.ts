@@ -12,7 +12,7 @@ import { $isCodeHighlightNode } from '@lexical/code-core';
 import { CODE_LANGUAGE_FRIENDLY_NAME_MAP } from '@lexical/code-prism';
 import { $getRoot } from 'lexical';
 import { describe, expect, it } from 'vitest';
-import { getLanguageFriendlyName, normalizeCodeLanguage, prismHighlighter } from './index';
+import { getLanguageFriendlyName, normalizeCodeLanguage, prismHighlighter } from './index.js';
 
 function build(options: CodeBlocksOptions) {
   return buildEditorFromExtensions(

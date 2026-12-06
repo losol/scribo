@@ -35,7 +35,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useEditorValue } from './editor-value';
+import { useEditorValue } from './editor-value.js';
 
 const WEB_SCHEMES = new Set(['http', 'https']);
 const OTHER_SCHEMES = new Set(['mailto', 'tel']);

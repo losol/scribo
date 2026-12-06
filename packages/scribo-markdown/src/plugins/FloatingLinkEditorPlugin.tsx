@@ -34,8 +34,8 @@ import type * as React from 'react';
 import { type Dispatch, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { setFloatingElemPositionForLinkEditor } from '../utils/setFloatingElemPositionForLinkEditor';
-import { LINK_PLACEHOLDER_URL, sanitizeUrl, validateUrl } from '../utils/url';
+import { setFloatingElemPositionForLinkEditor } from '../utils/setFloatingElemPositionForLinkEditor.js';
+import { LINK_PLACEHOLDER_URL, sanitizeUrl, validateUrl } from '../utils/url.js';
 
 function preventDefault(
   event: React.KeyboardEvent<HTMLInputElement> | React.MouseEvent<HTMLElement>

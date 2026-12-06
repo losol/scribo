@@ -11,9 +11,9 @@ import {
   type LexicalNode,
   type NodeKey,
 } from 'lexical';
-import { CHECKLIST_EXTENSION_NAME } from '../names';
-import { toolbarItem, toolbarItems } from '../toolbar';
-import { $getSelectedListType, ListsExtension, TOGGLE_LIST_COMMAND } from './list';
+import { CHECKLIST_EXTENSION_NAME } from '../names.js';
+import { toolbarItem, toolbarItems } from '../toolbar.js';
+import { $getSelectedListType, ListsExtension, TOGGLE_LIST_COMMAND } from './list.js';
 
 /**
  * Ticks or unticks a checklist item: the one with the given node key, or the

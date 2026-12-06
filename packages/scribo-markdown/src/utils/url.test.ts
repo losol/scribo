@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LINK_PLACEHOLDER_URL, sanitizeUrl, validateUrl } from './url';
+import { LINK_PLACEHOLDER_URL, sanitizeUrl, validateUrl } from './url.js';
 
 describe('sanitizeUrl', () => {
   it.each([

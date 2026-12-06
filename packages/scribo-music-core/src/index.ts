@@ -9,11 +9,11 @@
  * of its own, so both parts are listed module by module. A test keeps the
  * lists in step with the two entries.
  */
-export * as fractions from './score/fraction';
-export { type Fraction, frac } from './score/fraction';
-export * from './score/layout';
-export * from './score/pitch';
-export * from './score/score';
+export * as fractions from './score/fraction.js';
+export { type Fraction, frac } from './score/fraction.js';
+export * from './score/layout.js';
+export * from './score/pitch.js';
+export * from './score/score.js';
 export {
   formatEvent,
   formatPart,
@@ -21,8 +21,8 @@ export {
   type ParseOptions as PartParseOptions,
   parseEvent,
   parsePart,
-} from './score/text';
-export * from './score/views';
+} from './score/text.js';
+export * from './score/views.js';
 // The song model, as `./song` has it.
 export {
   formatChordPro,
@@ -32,7 +32,7 @@ export {
   parseChordPro,
   parseChordsOverLyrics,
   parseLyricLine,
-} from './song/chordpro';
+} from './song/chordpro.js';
 export {
   annotationText,
   type BareBPlace,
@@ -61,21 +61,21 @@ export {
   transposeKey,
   transposeSong,
   viewSong,
-} from './song/chords';
+} from './song/chords.js';
 export {
   isEmptySong,
   type ReadOptions,
   type ReadResult,
   readChordPro,
   readSong,
-} from './song/read';
-export { SAMPLE_CHORDPRO } from './song/sample';
+} from './song/read.js';
+export { SAMPLE_CHORDPRO } from './song/sample.js';
 export {
   chordProBlocks,
   formatSongMarkdown,
   formatSongText,
   type SongTextOptions,
-} from './song/text';
+} from './song/text.js';
 export {
   DEFAULT_VIEW,
   type Notation,
@@ -86,4 +86,4 @@ export {
   type SongMeta,
   type SongSection,
   type ViewSettings,
-} from './song/types';
+} from './song/types.js';

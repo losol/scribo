@@ -8,10 +8,10 @@ import {
   type LexicalCommand,
   safeCast,
 } from 'lexical';
-import { BaseExtension } from '../base';
-import { LINKS_EXTENSION_NAME } from '../names';
-import { $getSelectedNode } from '../selection';
-import { toolbarItem, toolbarItems } from '../toolbar';
+import { BaseExtension } from '../base.js';
+import { LINKS_EXTENSION_NAME } from '../names.js';
+import { $getSelectedNode } from '../selection.js';
+import { toolbarItem, toolbarItems } from '../toolbar.js';
 
 /**
  * Removes the link at the selection, or, when there is none, links the

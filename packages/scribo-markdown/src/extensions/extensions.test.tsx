@@ -27,17 +27,21 @@ import {
 } from 'lexical';
 import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import MarkdownEditor from '../MarkdownEditor';
-import { CALLOUT_TRANSFORMER, calloutPlugin, INSERT_CALLOUT_COMMAND } from '../nodes/callout';
+import MarkdownEditor from '../MarkdownEditor.js';
+import {
+  CALLOUT_TRANSFORMER,
+  calloutPlugin,
+  INSERT_CALLOUT_COMMAND,
+} from '../nodes/callout/index.js';
 import {
   INSERT_SCHEDULE_ITEM_COMMAND,
   SCHEDULE_ITEM_TRANSFORMER,
   schedulePlugin,
-} from '../nodes/schedule';
-import { createEditorCapture, outline, renderEditor, select } from '../testing/renderEditor';
-import type { ScriboPlugin } from '../types';
-import { createMarkdownEditorExtension } from './markdownEditorExtension';
-import { scriboPluginExtension } from './scriboPluginExtension';
+} from '../nodes/schedule/index.js';
+import { createEditorCapture, outline, renderEditor, select } from '../testing/renderEditor.js';
+import type { ScriboPlugin } from '../types.js';
+import { createMarkdownEditorExtension } from './markdownEditorExtension.js';
+import { scriboPluginExtension } from './scriboPluginExtension.js';
 
 afterEach(cleanup);
 

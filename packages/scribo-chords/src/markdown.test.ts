@@ -16,9 +16,9 @@ import {
 } from '@eventuras/scribo-music-core/song';
 import { $createTextNode, $getRoot, $isTextNode, type ElementNode } from 'lexical';
 import { describe, expect, it } from 'vitest';
-import { ChordsExtension, getSong, songsOf } from './index';
-import { CHORDPRO_TRANSFORMER } from './markdown';
-import { blocks, buildEditor, parts, update } from './testing/editor';
+import { ChordsExtension, getSong, songsOf } from './index.js';
+import { CHORDPRO_TRANSFORMER } from './markdown.js';
+import { blocks, buildEditor, parts, update } from './testing/editor.js';
 
 const SAMPLE = parseChordPro(SAMPLE_CHORDPRO);
 

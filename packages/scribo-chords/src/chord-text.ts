@@ -1,7 +1,7 @@
 import { $getSelection, $isRangeSelection, $isTextNode, type TextNode } from 'lexical';
-import { $keepLiteralText } from './literal';
-import { $createChordNode, $isSongLineNode } from './nodes';
-import { $isTabLine } from './songs';
+import { $keepLiteralText } from './literal.js';
+import { $createChordNode, $isSongLineNode } from './nodes.js';
+import { $isTabLine } from './songs.js';
 
 /**
  * Turns `[Am]` typed in a song line into a chord node. A node transform for

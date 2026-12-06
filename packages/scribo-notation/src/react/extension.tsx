@@ -1,7 +1,7 @@
 import { configExtension, defineExtension } from 'lexical';
-import { type NotationDecoration, NotationExtension } from '../extension';
-import { NOTATION_REACT_EXTENSION_NAME } from '../names';
-import { NotationBlock } from './notation-block';
+import { type NotationDecoration, NotationExtension } from '../extension.js';
+import { NOTATION_REACT_EXTENSION_NAME } from '../names.js';
+import { NotationBlock } from './notation-block.js';
 
 /** The notation extension's `decorateNotation` for React: a block drawn as a {@link NotationBlock}. */
 export function decorateNotationWithBlock(block: NotationDecoration) {

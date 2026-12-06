@@ -20,6 +20,10 @@
       "preset": "recommended",
       "correctness": {
         "noUnusedImports": "off",
+        "useImportExtensions": {
+          "level": "error",
+          "options": { "extensionMappings": { "ts": "js", "tsx": "js" } }
+        },
         "useExhaustiveDependencies": "off",
         "useHookAtTopLevel": "off"
       },

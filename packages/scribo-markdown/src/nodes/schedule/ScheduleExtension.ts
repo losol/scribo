@@ -7,13 +7,13 @@ import {
   defineExtension,
   type LexicalCommand,
 } from 'lexical';
-import { $insertBlockAfterSelection } from '../../utils/insertBlock';
+import { $insertBlockAfterSelection } from '../../utils/insertBlock.js';
 import {
   $createScheduleItemNode,
   type ScheduleItemData,
   ScheduleItemNode,
-} from './ScheduleItemNode';
-import { SCHEDULE_ITEM_TRANSFORMER } from './ScheduleTransformer';
+} from './ScheduleItemNode.js';
+import { SCHEDULE_ITEM_TRANSFORMER } from './ScheduleTransformer.js';
 
 export const SCHEDULE_EXTENSION_NAME = '@eventuras/scribo-markdown/Schedule';
 

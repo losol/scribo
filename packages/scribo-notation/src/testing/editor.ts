@@ -5,7 +5,7 @@ import {
   type LexicalEditorWithDispose,
 } from '@eventuras/scribo-core';
 import { $getRoot, type LexicalCommand } from 'lexical';
-import { $isNotationNode } from '../nodes';
+import { $isNotationNode } from '../nodes.js';
 
 /** Builds an editor from the extensions, without a DOM root. */
 export function buildEditor(

@@ -12,8 +12,8 @@ import {
   type SerializedLexicalNode,
 } from 'lexical';
 import { useEffect } from 'react';
-import MarkdownEditor, { type MarkdownEditorProps } from '../MarkdownEditor';
-import type { ScriboPlugin } from '../types';
+import MarkdownEditor, { type MarkdownEditorProps } from '../MarkdownEditor.js';
+import type { ScriboPlugin } from '../types.js';
 
 // jsdom has no layout, and its Range lacks the rectangle methods Lexical calls
 // when it scrolls the selection into view. Empty rectangles are enough.

@@ -15,9 +15,9 @@ import { useLexicalEditable } from '@lexical/react/useLexicalEditable';
 import { COMMAND_PRIORITY_NORMAL, KEY_MODIFIER_COMMAND } from 'lexical';
 import type { JSX } from 'react';
 import { type Dispatch, useEffect, useRef, useSyncExternalStore } from 'react';
-import DropDown, { DropDownItem } from '../ui/DropDown';
-import { isApplePlatform } from '../utils/environment';
-import { $insertPlaceholderLink } from '../utils/placeholderLink';
+import DropDown, { DropDownItem } from '../ui/DropDown.js';
+import { isApplePlatform } from '../utils/environment.js';
+import { $insertPlaceholderLink } from '../utils/placeholderLink.js';
 
 /**
  * The toolbar's items are data from the core's toolbar extension: what is in

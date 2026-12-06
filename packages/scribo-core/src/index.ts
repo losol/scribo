@@ -8,10 +8,10 @@ export {
   REDO_ITEM,
   STRIKETHROUGH_ITEM,
   UNDO_ITEM,
-} from './base';
-export { type ChecklistItem, getChecklistItems, toggleChecklistItem } from './checklist-json';
-export * from './contract';
-export { emptyDocument, exportJSON, importJSON } from './json';
+} from './base.js';
+export { type ChecklistItem, getChecklistItems, toggleChecklistItem } from './checklist-json.js';
+export * from './contract.js';
+export { emptyDocument, exportJSON, importJSON } from './json.js';
 export {
   BASE_EXTENSION_NAME,
   CHECKLIST_EXTENSION_NAME,
@@ -22,8 +22,8 @@ export {
   MARKDOWN_EXTENSION_NAME,
   QUOTE_EXTENSION_NAME,
   TOOLBAR_EXTENSION_NAME,
-} from './names';
-export { $getSelectedBlock, $getSelectedNode, $selectionHasFormat } from './selection';
+} from './names.js';
+export { $getSelectedBlock, $getSelectedNode, $selectionHasFormat } from './selection.js';
 export {
   DEFAULT_TOOLBAR_GROUPS,
   getToolbarItems,
@@ -37,4 +37,4 @@ export {
   type ToolbarOutput,
   toolbarItem,
   toolbarItems,
-} from './toolbar';
+} from './toolbar.js';

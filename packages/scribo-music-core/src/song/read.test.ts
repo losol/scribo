@@ -10,7 +10,7 @@ import {
   parseChordsOverLyrics,
   readChordPro,
   readSong,
-} from './index';
+} from './index.js';
 
 describe('a bare B in the key', () => {
   it('is seen, with no B among the chords', () => {

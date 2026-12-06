@@ -13,8 +13,8 @@
 // Not ABC: ABC's lengths are relative to a default and its pitches to the
 // octave of the letter's case, which reads less plainly in a line of code.
 
-import { equals, sum } from './fraction';
-import { parsePitch, pitchKey } from './pitch';
+import { equals, sum } from './fraction.js';
+import { parsePitch, pitchKey } from './pitch.js';
 import {
   barLength,
   type Clef,
@@ -26,7 +26,7 @@ import {
   type ScoreEvent,
   type TimeSignature,
   validateScore,
-} from './score';
+} from './score.js';
 
 const LETTER_BASE: Readonly<Record<string, NoteBase>> = { w: 1, h: 2, q: 4, e: 8, s: 16 };
 const BASE_LETTER: Readonly<Record<NoteBase, string>> = { 1: 'w', 2: 'h', 4: 'q', 8: 'e', 16: 's' };

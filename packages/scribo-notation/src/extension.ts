@@ -21,11 +21,11 @@ import {
   EDIT_NOTATION_COMMAND,
   INSERT_NOTATION_COMMAND,
   NOTATION_ITEM,
-} from './commands';
-import { closeNotationSource, openNotationSource } from './editing';
-import { NOTATION_EXTENSION_NAME } from './names';
-import { $isNotationNode, NotationNode } from './nodes';
-import { notationTransformer } from './notation-transformer';
+} from './commands.js';
+import { closeNotationSource, openNotationSource } from './editing.js';
+import { NOTATION_EXTENSION_NAME } from './names.js';
+import { $isNotationNode, NotationNode } from './nodes.js';
+import { notationTransformer } from './notation-transformer.js';
 
 /** What a notation decorator is given to draw one block. */
 export interface NotationDecoration {

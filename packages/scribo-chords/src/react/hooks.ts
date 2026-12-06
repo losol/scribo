@@ -3,8 +3,8 @@ import type { ReadonlySignal } from '@lexical/extension';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { type LexicalEditor, mergeRegister } from 'lexical';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { getChordsViewSignal, setChordsView } from '../extension';
-import { $getSelectedSongNode, $getSongNodes, getSong } from '../songs';
+import { getChordsViewSignal, setChordsView } from '../extension.js';
+import { $getSelectedSongNode, $getSongNodes, getSong } from '../songs.js';
 
 /** The value of a signal, kept current. */
 export function useSignalValue<Value>(signal: ReadonlySignal<Value>): Value {

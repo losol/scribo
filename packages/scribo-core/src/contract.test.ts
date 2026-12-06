@@ -15,9 +15,13 @@ import {
   ToolbarExtension,
   toolbarItem,
   toolbarItems,
-} from './index';
-import { getMarkdownTransformers, MarkdownExtension, markdownTransformers } from './markdown';
-import { buildEditor } from './testing/editor';
+} from './index.js';
+import {
+  getMarkdownTransformers,
+  MarkdownExtension,
+  markdownTransformers,
+} from './markdown/index.js';
+import { buildEditor } from './testing/editor.js';
 
 /**
  * The first thing the core has to prove: in Lexical 0.50.0 several extensions

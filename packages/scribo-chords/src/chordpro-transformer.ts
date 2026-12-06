@@ -8,8 +8,8 @@ import {
   SongLineNode,
   SongNode,
   SongSectionNode,
-} from './nodes';
-import { $createSongNodeFromSong, $getSongFromNode } from './songs';
+} from './nodes.js';
+import { $createSongNodeFromSong, $getSongFromNode } from './songs.js';
 
 const FENCE_START = /^[ \t]*(`{3,})chordpro(?![\w-])[ \t]?/i;
 const FENCE_END = /^[ \t]*`{3,}[ \t]*$/;

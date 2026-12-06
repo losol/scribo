@@ -12,15 +12,15 @@ import {
   mergeRegister,
   type NodeKey,
 } from 'lexical';
-import { $insertBlockAfterSelection } from '../../utils/insertBlock';
+import { $insertBlockAfterSelection } from '../../utils/insertBlock.js';
 import {
   $createCalloutNode,
   $isCalloutNode,
   CALLOUT_TYPES,
   CalloutNode,
   type CalloutType,
-} from './CalloutNode';
-import { CALLOUT_TRANSFORMER } from './CalloutTransformer';
+} from './CalloutNode.js';
+import { CALLOUT_TRANSFORMER } from './CalloutTransformer.js';
 
 export const CALLOUT_EXTENSION_NAME = '@eventuras/scribo-markdown/Callout';
 

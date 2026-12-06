@@ -13,8 +13,8 @@ import {
   setSong,
   songOf,
   stateOfSong,
-} from './index';
-import { buildEditor, parts, read, update } from './testing/editor';
+} from './index.js';
+import { buildEditor, parts, read, update } from './testing/editor.js';
 
 type Editor = ReturnType<typeof buildEditor>;
 

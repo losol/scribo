@@ -19,11 +19,11 @@ import {
   COMMAND_PRIORITY_LOW,
   defineExtension,
 } from 'lexical';
-import EditorTheme from '../themes/EditorTheme';
-import type { ScriboPlugin } from '../types';
-import { $toggleSelectionLink } from '../utils/placeholderLink';
-import { validateUrl } from '../utils/url';
-import { scriboPluginExtension } from './scriboPluginExtension';
+import EditorTheme from '../themes/EditorTheme.js';
+import type { ScriboPlugin } from '../types.js';
+import { $toggleSelectionLink } from '../utils/placeholderLink.js';
+import { validateUrl } from '../utils/url.js';
+import { scriboPluginExtension } from './scriboPluginExtension.js';
 
 function $setInitialMarkdown(initialMarkdown: string): void {
   // Unescape backslash-escaped markdown characters

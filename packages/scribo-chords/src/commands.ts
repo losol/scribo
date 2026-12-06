@@ -32,14 +32,14 @@ import {
   $isSongSectionNode,
   type SongLineNode,
   type SongNode,
-} from './nodes';
+} from './nodes.js';
 import {
   $createSongNodeFromSong,
   $getSelectedSongNode,
   $getSongNodeOf,
   $isTabLine,
   $songPrefersFlats,
-} from './songs';
+} from './songs.js';
 
 /** A kind of section that has a heading; `other` is text outside any. */
 export type NamedSectionKind = Exclude<SectionKind, 'other'>;

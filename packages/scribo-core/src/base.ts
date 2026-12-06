@@ -14,9 +14,9 @@ import {
   REDO_COMMAND,
   UNDO_COMMAND,
 } from 'lexical';
-import { BASE_EXTENSION_NAME } from './names';
-import { $getSelectedBlock, $selectionHasFormat } from './selection';
-import { toolbarItem, toolbarItems } from './toolbar';
+import { BASE_EXTENSION_NAME } from './names.js';
+import { $getSelectedBlock, $selectionHasFormat } from './selection.js';
+import { toolbarItem, toolbarItems } from './toolbar.js';
 
 /** Turns the selected blocks into paragraphs. */
 export const FORMAT_PARAGRAPH_COMMAND: LexicalCommand<void> = createCommand(

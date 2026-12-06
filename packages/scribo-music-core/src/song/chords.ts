@@ -1,5 +1,5 @@
-import { LETTER_SEMITONES } from '../note-letters';
-import type { Notation, Segment, Song, SongMeta, ViewSettings } from './types';
+import { LETTER_SEMITONES } from '../note-letters.js';
+import type { Notation, Segment, Song, SongMeta, ViewSettings } from './types.js';
 
 const SHARP_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const FLAT_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];

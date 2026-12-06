@@ -2,8 +2,8 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { $getRoot } from 'lexical';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import MarkdownInput, { type MarkdownInputProps } from './MarkdownInput';
-import { createEditorCapture, select, typeText, updateEditor } from './testing/renderEditor';
+import MarkdownInput, { type MarkdownInputProps } from './MarkdownInput.js';
+import { createEditorCapture, select, typeText, updateEditor } from './testing/renderEditor.js';
 
 /**
  * `MarkdownInput` in a native form: the hidden input that carries the

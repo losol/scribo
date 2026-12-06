@@ -1,7 +1,7 @@
 import { $isSelectionInLink } from '@eventuras/scribo-core/extensions/link';
 import { $toggleLink, TOGGLE_LINK_COMMAND } from '@lexical/link';
 import { $getEditor } from 'lexical';
-import { LINK_PLACEHOLDER_URL } from './url';
+import { LINK_PLACEHOLDER_URL } from './url.js';
 
 /**
  * Links the selection to the placeholder URL, for the floating link editor to

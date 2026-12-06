@@ -7,16 +7,16 @@ import {
   getPeerDependencyFromEditor,
   getToolbarItems,
   ToolbarExtension,
-} from '../index';
-import { exportMarkdown, importMarkdown, MarkdownExtension } from '../markdown';
-import { buildEditor } from '../testing/editor';
+} from '../index.js';
+import { exportMarkdown, importMarkdown, MarkdownExtension } from '../markdown/index.js';
+import { buildEditor } from '../testing/editor.js';
 import {
   $getSelectedCodeLanguage,
   type CodeBlocksExtension,
   type CodeHighlighter,
   codeBlocks,
   SET_CODE_LANGUAGE_COMMAND,
-} from './code';
+} from './code.js';
 
 let highlightRuns = 0;
 

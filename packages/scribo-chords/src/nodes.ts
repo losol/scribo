@@ -13,8 +13,8 @@ import {
   type SerializedLexicalNode,
   type Spread,
 } from 'lexical';
-import type { ChordsExtension } from './extension';
-import { CHORDS_EXTENSION_NAME } from './names';
+import type { ChordsExtension } from './extension.js';
+import { CHORDS_EXTENSION_NAME } from './names.js';
 
 /* ------------------------------------------------------------------ chord */
 
