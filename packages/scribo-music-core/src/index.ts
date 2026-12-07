@@ -62,6 +62,7 @@ export {
   transposeSong,
   viewSong,
 } from './song/chords.js';
+export { detectSongFormat, SONG_TEXT_LIMIT, type SongTextFormat } from './song/detect.js';
 export {
   isEmptySong,
   type ReadOptions,

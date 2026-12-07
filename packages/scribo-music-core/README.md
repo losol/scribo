@@ -149,6 +149,16 @@ else if ("empty" in result) say("Found no song in the text.");
 
 The result is one of `{ song, notation }`, `{ ambiguous: "B", where }` and `{ empty: true }`, the last for a text without a line of text or chords, such as a file of directives alone, of blank lines or of comments without words. Text that is no key, such as `{key: Hello}`, tells nothing of the notation and is kept as written. `readSong(song, { notation? })` does the same for a song parsed another way, as with `parseChordsOverLyrics`. The steps are there on their own too: `isEmptySong`, `detectSongNotation` (chords and key), `bareBPlaces`, `hasBareB` (which looks at the key as well as the chords) and `importNotation`.
 
+### Telling a song from other text
+
+`detectSongFormat(text)` says whether a text is a song, and in which form: `'chordpro'`, `'chords-over-lyrics'` or `null`. It is the rule the editor of `@eventuras/scribo-chords` uses for a paste, so it leaves text alone unless more than one thing says song:
+
+- Text of one line is never a song, nor is text longer than `SONG_TEXT_LIMIT` (100 000 characters), which is not read at all.
+- **ChordPro** is a section environment (`{start_of_chorus}`, `{soc}`, `{chorus}`) with a line in it; a fact (`{title}`, `{key}`, `{capo}`, …) with a line that has a chord in brackets; or two lines with chords in brackets, where a chord stands as in a song: two in a line, or one after words or right before a word (`[G]Ropes`). Brackets that hold no chord (`[sic]`, `[1]`, `[Verse 1]`), a Markdown link (`[A](…)`) and a lettered choice (`[A] the morning ferry`) do not count.
+- **Chords over lyrics** is a line of chords alone right above a line of words, where the chord line has two chords or more, or the text has a section label (`[Verse 1]`, `Chorus:`, `Refreng`). A lone `A`, or an outline lettered A, B, C, is no song.
+
+ChordPro is tried first. Read the text with `parseChordPro` or `parseChordsOverLyrics` by the answer, and then with `readSong`. It is a heuristic: two lines of prose such as `Pick [A] or [B].` still pass for ChordPro.
+
 ### Songs in Markdown, and a sample
 
 `formatSongMarkdown(song)` writes a song as a fenced `chordpro` block, and `chordProBlocks(markdown)` finds such blocks in Markdown, both without an editor; `formatSongText(song, options)` writes chords on their own lines above the lyrics. `SAMPLE_CHORDPRO` is a song made up for demos and tests.

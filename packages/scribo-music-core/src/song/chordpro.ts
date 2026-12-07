@@ -244,7 +244,9 @@ function chordLineSegments(chordLine: string, lyric: string): Segment[] {
   return segments;
 }
 
-const SECTION_LABEL = /^\s*\[?\s*((?:vers|verse|refreng|chorus|bro|bridge)\s*\d*)\s*\]?:?\s*$/i;
+/** A section label of chords over lyrics. Not exported from the entries. */
+export const SECTION_LABEL =
+  /^\s*\[?\s*((?:vers|verse|refreng|chorus|bro|bridge)\s*\d*)\s*\]?:?\s*$/i;
 
 /**
  * Reads a song written as chords over lyrics: a line of chords, then the line
