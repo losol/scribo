@@ -313,8 +313,10 @@ export function App(): JSX.Element {
         </main>
 
         <p className="demo-hint">
-          Type [Am] in a line to make a chord, or click a chord to change it. Transpose, capo and
-          notation change what is shown, never what is stored: watch the revision stay as it is.
+          Type [Am] in a line to make a chord, or click a chord to change it. Paste a song, in
+          ChordPro or with chords above the lyrics, and its sections and chords go in at the caret;
+          the title and key of this song stay. Transpose, capo and notation change what is shown,
+          never what is stored: watch the revision stay as it is.
         </p>
         <details className="demo-stored">
           <summary>The stored document</summary>

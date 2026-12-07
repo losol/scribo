@@ -401,6 +401,79 @@ async function serve() {
   );
   await button('Reset').click();
 
+  /* ---------- a song pasted into the editor */
+  await settle();
+  // A paste as the browser sends it, at the caret in the editor.
+  const paste = async (text) => {
+    await page.evaluate((plain) => {
+      const data = new DataTransfer();
+      data.setData('text/plain', plain);
+      const event = new ClipboardEvent('paste', {
+        clipboardData: data,
+        bubbles: true,
+        cancelable: true,
+      });
+      document.activeElement.dispatchEvent(event);
+    }, text);
+    await settle();
+  };
+  const sections = () => page.locator(`${EDITOR} .scribo-chords-section`).count();
+  const before = {
+    sections: await sections(),
+    lines: await lines().count(),
+    chips: await chips(),
+    song: await storedSong(),
+  };
+  // The caret at the very end of the song, after its last heading; a click
+  // on a section heading, which holds no chords to open.
+  const toEnd = async () => {
+    await page.locator(`${EDITOR} .scribo-chords-section`).first().click();
+    await page.keyboard.press('ControlOrMeta+End');
+    // Lexical reads the caret from the browser's selectionchange, which comes later.
+    await settle();
+  };
+  await toEnd();
+  await paste(
+    '{title: Night ferry}\n{key: D}\n{start_of_chorus: Chorus}\n[D]Out past the [A]breakwater\n{end_of_chorus}\n'
+  );
+  const pasted = await storedSong();
+  check(
+    'paste: ChordPro goes in at the caret as a section and a line with chords',
+    (await sections()) === before.sections + 1 &&
+      (await lines().count()) === before.lines + 1 &&
+      (await chips()) === before.chips + 2 &&
+      (await lineText((await lines().count()) - 1)) === '[D]Out past the [A]breakwater',
+    await lineText((await lines().count()) - 1)
+  );
+  check(
+    'paste: the song keeps its own title and key',
+    pasted.title === before.song.title && pasted.meta.key === before.song.meta.key,
+    `${pasted.title} ${pasted.meta.key}`
+  );
+  await page.keyboard.press('ControlOrMeta+Z');
+  await settle();
+  check(
+    'paste: one undo takes the whole paste away',
+    (await sections()) === before.sections &&
+      (await lines().count()) === before.lines &&
+      (await chips()) === before.chips
+  );
+  await toEnd();
+  await paste('[Verse 9]\nEm    C\nGulls above the harbour');
+  check(
+    'paste: chords over lyrics are paired by column, under their label',
+    (await sections()) === before.sections + 1 &&
+      (await lineText((await lines().count()) - 1)) === '[Em]Gulls [C]above the harbour',
+    await lineText((await lines().count()) - 1)
+  );
+  const linesNow = await lines().count();
+  await paste('The ferry leaves at seven.\nBring a coat.');
+  check(
+    'paste: prose is pasted as text',
+    (await sections()) === before.sections + 1 && (await lines().count()) === linesNow + 1
+  );
+  await button('Reset').click();
+
   /* ---------- play mode, at the width of a phone */
   const phone = await browser.newContext({
     viewport: { width: 390, height: 844 },

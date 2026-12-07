@@ -28,6 +28,7 @@ import {
   type LexicalNode,
   mergeRegister,
   type NodeKey,
+  PASTE_COMMAND,
   RootNode,
   safeCast,
   TextNode,
@@ -68,6 +69,7 @@ import {
   SongNode,
   SongSectionNode,
 } from './nodes.js';
+import { $pasteSong } from './paste.js';
 import { $getSongNodeOf, $isTabLine } from './songs.js';
 
 /** What a chord decorator is given to draw one chord. */
@@ -103,6 +105,13 @@ export interface ChordsConfig {
    * the document, by adding a paragraph beside it.
    */
   escapeWithArrows: boolean;
+  /**
+   * Whether plain text pasted that reads as a song, ChordPro or chords over
+   * lyrics, is pasted as one: into the song at the caret, as its lines and
+   * section headings, or as a new song outside one. Other text is pasted as
+   * text either way.
+   */
+  pasteSongs: boolean;
 }
 
 export interface ChordsOutput {
@@ -220,6 +229,7 @@ export const ChordsExtension = defineExtension({
     sectionLabels: DEFAULT_SECTION_LABELS,
     decorateChord: null,
     escapeWithArrows: true,
+    pasteSongs: true,
   }),
   mergeConfig(config, overrides) {
     return {
@@ -300,6 +310,15 @@ export const ChordsExtension = defineExtension({
         (song) => $insertSong(song, sectionLabels.peek()),
         COMMAND_PRIORITY_EDITOR
       ),
+      // A song pasted as text becomes song nodes. Before the rich text
+      // editor's own paste, which takes what this leaves.
+      config.pasteSongs
+        ? editor.registerCommand(
+            PASTE_COMMAND,
+            (event) => $pasteSong(event, view.peek()),
+            COMMAND_PRIORITY_LOW
+          )
+        : () => {},
       config.escapeWithArrows
         ? mergeRegister(
             editor.registerCommand(
