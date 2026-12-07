@@ -110,7 +110,8 @@ jobs:
   # builds and tests them on the lowest version the range accepts, so the floor
   # is tested and not only claimed. The build runs tsc, so it checks the types
   # too. The editor, `@eventuras/scribo-markdown`, pins its own version and is
-  # tested on that only; `@eventuras/scribo` only re-exports it.
+  # tested on that only; `@eventuras/scribo` only re-exports it, and
+  # `@eventuras/scribo-music-core` has no Lexical to test.
   lexical-floor:
     name: Lexical floor
     runs-on: ubuntu-latest
@@ -130,6 +131,13 @@ jobs:
 
       - run: pnpm check:lexical
 
+      # The blocks build on the declarations of the packages they depend on,
+      # so @eventuras/scribo-music-core is built, if not tested.
       - run: pnpm -r --filter '!@eventuras/scribo-markdown' --filter '!@eventuras/scribo' build
 
-      - run: pnpm -r --filter '!@eventuras/scribo-markdown' --filter '!@eventuras/scribo' test
+      - run: >-
+          pnpm -r
+          --filter '!@eventuras/scribo-markdown'
+          --filter '!@eventuras/scribo'
+          --filter '!@eventuras/scribo-music-core'
+          test

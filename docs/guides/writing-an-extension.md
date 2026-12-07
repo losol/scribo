@@ -4,10 +4,10 @@ An extension for Scribo is a Lexical extension, made with `defineExtension`. The
 
 The [core's page](../../packages/scribo-core/README.md#the-contract) states the contract and shows the outline of an extension with a node and a Markdown transformer. This guide walks through a smaller one from start to finish: a command that inserts today's date, and a toolbar item for it.
 
-It assumes the editor from [Getting started](../getting-started.md#an-editor-on-the-core). Because the code below imports from `lexical` directly, add it as a dependency of your own, at the version Scribo pins:
+It assumes the editor from [Getting started](../getting-started.md#an-editor-on-the-core). Because the code below imports from `lexical` directly, add it as a dependency of your own, at the version the rest of Lexical in your app has (0.54.0 here):
 
 ```sh
-pnpm add lexical@0.50.0
+pnpm add lexical@0.54.0
 ```
 
 ## The extension

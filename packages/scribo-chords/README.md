@@ -2,7 +2,7 @@
 
 Songs with chords for editors built on [`@eventuras/scribo-core`](https://github.com/losol/scribo/tree/main/packages/scribo-core): chords above the lyrics, sections, transposing, capo, H or B, ChordPro in and out, a reader and a play mode.
 
-It is an extension. The core knows nothing about music; an editor that wants songs adds this package, and one that does not never loads it. Lexical is pinned to exactly the version the core uses (0.50.0 today).
+It is an extension. The core knows nothing about music; an editor that wants songs adds this package, and one that does not never loads it. Like the core, it asks the app for Lexical as peer dependencies, in the core's range (`>=0.50.0 <0.55.0` today).
 
 The song model itself, chords, keys, transposing, ChordPro and a song as text, is in [`@eventuras/scribo-music-core`](https://github.com/losol/scribo/tree/main/packages/scribo-music-core), in plain TypeScript with no dependencies. This package depends on it and does not pass it on: import the model from there.
 

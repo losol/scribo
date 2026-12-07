@@ -24,9 +24,10 @@ import {
 import { buildEditor } from './testing/editor.js';
 
 /**
- * The first thing the core has to prove: in Lexical 0.50.0 several extensions
- * can each contribute configuration to one shared extension, as peer
- * dependencies, and the shared extension sees all of it merged.
+ * The first thing the core has to prove: in every Lexical version its range
+ * accepts (CI runs this on both ends), several extensions can each contribute
+ * configuration to one shared extension, as peer dependencies, and the shared
+ * extension sees all of it merged.
  */
 
 function transformer(name: string): ElementTransformer {

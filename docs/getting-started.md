@@ -47,10 +47,10 @@ Callouts and schedules are plugins, passed in the `plugins` prop. The [package p
 The core is a set of Lexical extensions. You name the ones you want as the `dependencies` of an extension of your own, and mount that with Lexical's `LexicalExtensionComposer`.
 
 ```bash
-pnpm add @eventuras/scribo-core @eventuras/scribo-react @lexical/react@0.50.0 @lexical/markdown@0.50.0 react react-dom
+pnpm add @eventuras/scribo-core @eventuras/scribo-react @lexical/react @lexical/markdown react react-dom
 ```
 
-`@lexical/markdown` is needed only by the core's `./markdown` entry. Install the `@lexical/*` packages at exactly 0.50.0: that is the version every Scribo package pins, the same one Payload CMS uses.
+`@lexical/markdown` is needed only by the core's `./markdown` entry. The Scribo packages ask for Lexical as peer dependencies, in the range `>=0.50.0 <0.55.0`, and pnpm and npm install the rest of it on their own. Keep every `lexical` and `@lexical/*` package at one version: each `@lexical/*` package depends on `lexical` at exactly its own version, and an editor works with one copy of Lexical only.
 
 ```tsx
 import { BaseExtension, ToolbarExtension, defineExtension } from "@eventuras/scribo-core";

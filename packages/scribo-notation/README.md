@@ -2,7 +2,7 @@
 
 Written music for Scribo: an SVG renderer for React, and a notation block for editors built on [`@eventuras/scribo-core`](https://github.com/losol/scribo/tree/main/packages/scribo-core).
 
-The score engine it draws, with the text format and the layout, is [`@eventuras/scribo-music-core`](https://github.com/losol/scribo/tree/main/packages/scribo-music-core), in plain TypeScript with no dependencies. This package depends on it and does not pass it on: import the engine from there. `ScoreView` draws a part with no editor at all, so a game can mark the notes it has judged and move a playhead along it. In an editor, a block of music is stored as its text, drawn as a score, and kept in Markdown as a fenced `notation` code block. Lexical is pinned to exactly the version the core uses (0.50.0 today).
+The score engine it draws, with the text format and the layout, is [`@eventuras/scribo-music-core`](https://github.com/losol/scribo/tree/main/packages/scribo-music-core), in plain TypeScript with no dependencies. This package depends on it and does not pass it on: import the engine from there. `ScoreView` draws a part with no editor at all, so a game can mark the notes it has judged and move a playhead along it. In an editor, a block of music is stored as its text, drawn as a score, and kept in Markdown as a fenced `notation` code block. Like the core, it asks the app for Lexical as peer dependencies, in the core's range (`>=0.50.0 <0.55.0` today).
 
 ```bash
 pnpm add @eventuras/scribo-core @eventuras/scribo-music-core @eventuras/scribo-notation

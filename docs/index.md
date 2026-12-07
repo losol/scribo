@@ -23,7 +23,7 @@ The Markdown editor is itself a preset over the core.
 
 `@eventuras/scribo` is the old name of `@eventuras/scribo-markdown`. It is deprecated and only re-exports the new package.
 
-Every package pins `lexical` and `@lexical/*` to exactly 0.50.0, the version [Payload CMS](https://github.com/payloadcms/payload/blob/main/packages/richtext-lexical/package.json) uses, so an app that has both gets one Lexical.
+Lexical is the app's. The building blocks ask for `lexical` and the `@lexical/*` packages they use as peer dependencies, in one range (`>=0.50.0 <0.55.0` today), so an app gets one copy of Lexical, at the version it chooses. The Markdown editor is ready-made and depends on exactly 0.54.0.
 
 ## Where to start
 

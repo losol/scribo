@@ -1,6 +1,6 @@
 # @eventuras/scribo-code-prism
 
-[Prism](https://prismjs.com/) as a syntax highlighter for the code blocks of [`@eventuras/scribo-core`](https://github.com/losol/scribo/tree/main/packages/scribo-core), on Lexical's `@lexical/code-prism`. Lexical is pinned to exactly the version Payload CMS uses (0.50.0 today).
+[Prism](https://prismjs.com/) as a syntax highlighter for the code blocks of [`@eventuras/scribo-core`](https://github.com/losol/scribo/tree/main/packages/scribo-core), on Lexical's `@lexical/code-prism`. Like the core, it asks the app for Lexical, `@lexical/code-prism` included, as peer dependencies in the core's range (`>=0.50.0 <0.55.0` today).
 
 ```bash
 pnpm add @eventuras/scribo-core @eventuras/scribo-code-prism

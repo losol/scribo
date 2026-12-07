@@ -6,7 +6,7 @@ The editor should provide simple and intuitive editing of markdown text, with a 
 
 Test the [scribo editor online demo](https://scribo.losol.no/).
 
-> **Lexical version**: we are keeping the lexical version in sync with the [lexical version used in Payload CMS](https://github.com/payloadcms/payload/blob/main/packages/richtext-lexical/package.json), to prevent multiple versions making trouble.
+> **Lexical version**: the editor depends on Lexical 0.54.0 and is installed with it. The building blocks under [Packages](#packages) leave the version to the app instead.
 
 ## Installation
 
@@ -74,7 +74,11 @@ React is the only peer dependency:
 pnpm add react react-dom
 ```
 
-The Lexical packages and the two Scribo packages below are regular dependencies of Scribo and are installed with it.
+Lexical, at exactly 0.54.0, and the Scribo packages the editor is built from are regular dependencies and are installed with it.
+
+### Syntax the editor does not know
+
+Markdown the editor has no node for, such as HTML, tables, footnotes and reference links, is kept as the text it was written as, and exported so that it reads back as text. A character that would start syntax is escaped, as Lexical decides: `<b>` comes back as `&#60;b>`, and a `]` that would make a task list or a link definition as `&#93;`. Markdown that renders the text shows it as typed, not as HTML or a link.
 
 ### Code blocks and syntax highlighting
 
@@ -110,7 +114,7 @@ Scribo is a small monorepo. `@eventuras/scribo-markdown` is the Markdown editor 
 - **`@eventuras/scribo-notation`**: written music, as an extension for the core, on the score engine of `@eventuras/scribo-music-core`: a notation block drawn as a score and kept in Markdown as a fenced `notation` block, and `ScoreView` at `./react`, which draws a part with no editor.
 - **`@eventuras/scribo`**: deprecated, the old name of `@eventuras/scribo-markdown`. It re-exports it and nothing else.
 
-Every package pins `lexical` and `@lexical/*` to the same exact version.
+Lexical is the app's. Every `@lexical/*` package depends on `lexical` at exactly its own version, and an editor works with one copy of Lexical only. So the building blocks, all but the Markdown editor, do not bring Lexical: they ask for `lexical` and the `@lexical/*` packages they use as peer dependencies, in one range, today `>=0.50.0 <0.55.0`. Install those at one version, the one your app or another Lexical editor in it uses. `@eventuras/scribo-markdown` is a ready-made editor and depends on exactly 0.54.0.
 
 ### Plugins
 

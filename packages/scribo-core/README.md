@@ -2,11 +2,13 @@
 
 The clean core of [Scribo](https://github.com/losol/scribo): a small set of extensions, on [Lexical](https://lexical.dev/)'s extension API, to build an editor from. `@eventuras/scribo-markdown`, the Markdown editor, is a preset over it.
 
-The core holds nothing that belongs to one app and no syntax highlighter. It imports only Lexical: no React, which is in [`@eventuras/scribo-react`](../scribo-react/README.md). Lexical is pinned to exactly the version Payload CMS uses (0.50.0 today).
+The core holds nothing that belongs to one app and no syntax highlighter. It imports only Lexical: no React, which is in [`@eventuras/scribo-react`](../scribo-react/README.md).
 
 ```bash
 pnpm add @eventuras/scribo-core
 ```
+
+Lexical is the app's. The core asks for `lexical` and the `@lexical/*` packages it uses as peer dependencies, in a range: `>=0.50.0 <0.55.0` today, the same for every Scribo package. pnpm and npm install missing peers on their own, at the newest version in the range. To use another, say the version of another Lexical editor in the app, add them yourself, all at that one version: every `@lexical/*` package depends on `lexical` at exactly its own version, and an editor works with one copy of Lexical only.
 
 `@lexical/markdown` is needed only for `./markdown`. It is an optional peer dependency: install it, at the same Lexical version, if you import that entry.
 
