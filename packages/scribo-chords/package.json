@@ -1,6 +1,6 @@
 {
   "name": "@eventuras/scribo-chords",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Chords and songs for Scribo: Lexical nodes for an editor, ChordPro in Markdown, and a React reader and play mode, on the song model of @eventuras/scribo-music-core",
   "license": "MIT",
   "homepage": "https://scribo.losol.no/",
