@@ -400,7 +400,7 @@ describe('MarkdownEditor Markdown round trip', () => {
         outline: [
           'paragraph',
           '  text "See "',
-          '  autolink url="https://example.com" isUnlinked=false',
+          '  autolink isUnlinked=false url="https://example.com"',
           '    text "https://example.com"',
           '  text " for more"',
         ],
@@ -413,7 +413,7 @@ describe('MarkdownEditor Markdown round trip', () => {
         outline: [
           'paragraph',
           '  text "See "',
-          '  autolink url="https://www.example.com" isUnlinked=false',
+          '  autolink isUnlinked=false url="https://www.example.com"',
           '    text "www.example.com"',
           '  text " ok"',
         ],
@@ -426,7 +426,7 @@ describe('MarkdownEditor Markdown round trip', () => {
         outline: [
           'paragraph',
           '  text "Mail "',
-          '  autolink url="mailto:me@example.com" isUnlinked=false',
+          '  autolink isUnlinked=false url="mailto:me@example.com"',
           '    text "me@example.com"',
           '  text " ok"',
         ],
@@ -435,22 +435,24 @@ describe('MarkdownEditor Markdown round trip', () => {
         name: 'an angle-bracket autolink',
         markdown: 'See <https://example.com> ok',
         // current behaviour: angle-bracket autolinks are not recognised and stay plain text, and
-        // the URL inside is not autolinked either.
-        expected: 'See <https://example.com> ok',
+        // the URL inside is not autolinked either. The `<` is escaped on export, so the text reads
+        // back as text.
+        expected: 'See &#60;https://example.com> ok',
         outline: ['paragraph', '  text "See <https://example.com> ok"'],
       },
       {
         name: 'a reference-style link',
         markdown: '[ref][1]\n\n[1]: https://example.com',
         // current behaviour: reference links are not resolved; the definition line is text with an
-        // autolinked URL.
-        expected: '[ref][1]\n\n[1]: https://example.com',
+        // autolinked URL, and its `]` is escaped on export, so it does not read back as a
+        // definition.
+        expected: '[ref][1]\n\n[1&#93;: https://example.com',
         outline: [
           'paragraph',
           '  text "[ref][1]"',
           'paragraph',
           '  text "[1]: "',
-          '  autolink url="https://example.com" isUnlinked=false',
+          '  autolink isUnlinked=false url="https://example.com"',
           '    text "https://example.com"',
         ],
       },
@@ -708,8 +710,9 @@ describe('MarkdownEditor Markdown round trip', () => {
         name: 'task list items',
         markdown: '- [ ] todo\n- [x] done',
         // current behaviour: check lists are not supported. The items are ordinary bullets with the
-        // brackets as text.
-        expected: '- [ ] todo\n- [x] done',
+        // brackets as text, and the `]` of each is escaped on export, so the text does not read
+        // back as a task list.
+        expected: '- [ &#93; todo\n- [x&#93; done',
         outline: [
           'list listType="bullet" start=1 tag="ul"',
           '  listitem value=1',
@@ -791,13 +794,25 @@ describe('MarkdownEditor Markdown round trip', () => {
         name: 'a fenced block with a language',
         markdown: '```js\nconst a = 1;\nconst b = 2;\n```',
         expected: '```js\nconst a = 1;\nconst b = 2;\n```',
-        outline: ['code language="js"', '  text "const a = 1;\\nconst b = 2;"'],
+        // Each line of a block is a text node of its own, with a line break between.
+        outline: [
+          'code language="js"',
+          '  text "const a = 1;"',
+          '  linebreak',
+          '  text "const b = 2;"',
+        ],
       },
       {
         name: 'a blank line inside a block',
         markdown: '```ts\nline 1\n\nline 3\n```',
         expected: '```ts\nline 1\n\nline 3\n```',
-        outline: ['code language="ts"', '  text "line 1\\n\\nline 3"'],
+        outline: [
+          'code language="ts"',
+          '  text "line 1"',
+          '  linebreak',
+          '  linebreak',
+          '  text "line 3"',
+        ],
       },
       {
         name: 'Markdown inside a block',
@@ -805,13 +820,25 @@ describe('MarkdownEditor Markdown round trip', () => {
         // current behaviour: Markdown inside the block is left alone, but scribo strips backslash
         // escapes from the whole document before parsing, code blocks included.
         expected: '```\n# not a heading\n**not bold**\n*kept*\n```',
-        outline: ['code', '  text "# not a heading\\n**not bold**\\n*kept*"'],
+        outline: [
+          'code',
+          '  text "# not a heading"',
+          '  linebreak',
+          '  text "**not bold**"',
+          '  linebreak',
+          '  text "*kept*"',
+        ],
       },
       {
         name: 'indentation inside a block',
         markdown: '```py\ndef f():\n    return 1\n```',
         expected: '```py\ndef f():\n    return 1\n```',
-        outline: ['code language="py"', '  text "def f():\\n    return 1"'],
+        outline: [
+          'code language="py"',
+          '  text "def f():"',
+          '  linebreak',
+          '  text "    return 1"',
+        ],
       },
       {
         name: 'an unclosed fence',
@@ -1067,15 +1094,17 @@ describe('MarkdownEditor Markdown round trip', () => {
       {
         name: 'inline HTML',
         markdown: 'A <b>tag</b> and <br> here',
-        // current behaviour: HTML is shown and exported as literal text.
-        expected: 'A <b>tag</b> and <br> here',
+        // current behaviour: HTML is shown as literal text, and exported with each `<` that would
+        // start a tag escaped, so it reads back, and renders, as text.
+        expected: 'A &#60;b>tag&#60;/b> and &#60;br> here',
         outline: ['paragraph', '  text "A <b>tag</b> and <br> here"'],
       },
       {
         name: 'an HTML block',
         markdown: '<div class="x">\nhtml\n</div>',
-        // current behaviour: HTML is shown and exported as literal text.
-        expected: '<div class="x">\nhtml\n</div>',
+        // current behaviour: HTML is shown as literal text, and exported with each `<` that would
+        // start a tag escaped, so it reads back, and renders, as text.
+        expected: '&#60;div class="x">\nhtml\n&#60;/div>',
         outline: [
           'paragraph',
           '  text "<div class=\\"x\\">"',
@@ -1102,8 +1131,9 @@ describe('MarkdownEditor Markdown round trip', () => {
       {
         name: 'a footnote',
         markdown: 'Text[^1]\n\n[^1]: Note',
-        // current behaviour: footnotes stay text.
-        expected: 'Text[^1]\n\n[^1]: Note',
+        // current behaviour: footnotes stay text. The `]` of the definition is escaped on export,
+        // so it does not read back as a link reference definition.
+        expected: 'Text[^1]\n\n[^1&#93;: Note',
         outline: ['paragraph', '  text "Text[^1]"', 'paragraph', '  text "[^1]: Note"'],
       },
       {

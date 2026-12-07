@@ -7,6 +7,7 @@
     "build": "pnpm -r build",
     "build:site": "pnpm --dir packages/scribo-markdown build:site",
     "check:dist-types": "node scripts/check-dist-types.mjs",
+    "check:lexical": "node scripts/check-lexical.mjs",
     "dev": "pnpm --dir packages/scribo-markdown dev",
     "docs:dev": "lectio dev",
     "docs:build": "node scripts/build-docs.mjs",

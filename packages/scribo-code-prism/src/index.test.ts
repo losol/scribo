@@ -99,14 +99,18 @@ describe('the package', () => {
     readFileSync(join(import.meta.dirname, '..', 'package.json'), 'utf8')
   );
 
-  it('pins Lexical to exactly the version Payload uses', () => {
-    for (const [name, range] of Object.entries({
-      ...manifest.dependencies,
-      ...manifest.devDependencies,
-    })) {
-      if (name === 'lexical' || name.startsWith('@lexical/')) {
-        expect(range, name).toBe('0.50.0');
-      }
+  it('asks the app for Lexical, in the range the core asks for', () => {
+    const core = JSON.parse(
+      readFileSync(join(import.meta.dirname, '..', '..', 'scribo-core', 'package.json'), 'utf8')
+    );
+    const isLexical = (name: string) => name === 'lexical' || name.startsWith('@lexical/');
+    expect(Object.keys(manifest.dependencies).filter(isLexical)).toEqual([]);
+    expect(manifest.peerDependencies['@lexical/code-prism']).toBe(core.peerDependencies.lexical);
+    for (const [name, range] of Object.entries(manifest.peerDependencies)) {
+      if (isLexical(name)) expect(range, name).toBe(core.peerDependencies.lexical);
+    }
+    for (const [name, version] of Object.entries(manifest.devDependencies)) {
+      if (isLexical(name)) expect(version, name).toBe(core.devDependencies.lexical);
     }
   });
 });

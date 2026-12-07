@@ -189,7 +189,10 @@ function $describeNode(node: LexicalNode, depth: number, lines: string[]): void 
     if (formats.length > 0) parts.push(`[${formats.join(',')}]`);
     parts.push(JSON.stringify(node.getTextContent()));
   }
-  for (const [key, value] of Object.entries(json)) {
+  // By name: the order of a node's serialized fields is Lexical's, and changes
+  // between versions without changing what the Markdown turned into.
+  const fields = Object.entries(json).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  for (const [key, value] of fields) {
     if (IGNORED_FIELDS.has(key) || value === undefined || value === null || value === '') continue;
     parts.push(`${key}=${JSON.stringify(value)}`);
   }

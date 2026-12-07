@@ -314,7 +314,8 @@ describe('MarkdownEditor Markdown shortcuts while typing', () => {
       markdown: '--- ',
       afterEnter: '--- \n\nnext',
     },
-    // current behaviour: task list brackets are plain text.
+    // current behaviour: task list brackets are plain text, and the `]` is
+    // escaped on export so they read back as text.
     {
       typed: '- [ ] todo',
       nodes: [
@@ -322,8 +323,8 @@ describe('MarkdownEditor Markdown shortcuts while typing', () => {
         '  listitem value=1',
         '    text "[ ] todo"',
       ],
-      markdown: '- [ ] todo',
-      afterEnter: '- [ ] todo\n- next',
+      markdown: '- [ &#93; todo',
+      afterEnter: '- [ &#93; todo\n- next',
     },
     {
       typed: '[a](https://b.no) x',
@@ -345,7 +346,7 @@ describe('MarkdownEditor Markdown shortcuts while typing', () => {
       nodes: [
         'paragraph',
         '  text "see "',
-        '  autolink url="https://example.com" isUnlinked=false',
+        '  autolink isUnlinked=false url="https://example.com"',
         '    text "https://example.com"',
         '  text " now"',
       ],
@@ -385,7 +386,7 @@ describe('MarkdownEditor Markdown shortcuts while typing', () => {
     expect(outline(rendered.editor)).toEqual([
       'paragraph',
       '  text "see "',
-      '  autolink url="https://www.example.com" isUnlinked=false',
+      '  autolink isUnlinked=false url="https://www.example.com"',
       '    text "www.example.com"',
       '  text " now"',
     ]);

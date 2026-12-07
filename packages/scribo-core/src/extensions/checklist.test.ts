@@ -54,6 +54,25 @@ function firstList(editor: Editor): { type: string; checked: Array<boolean | und
   });
 }
 
+/**
+ * The Markdown an editor exports, read into a new editor with lists and no
+ * checklists: the first block's list type and the text of its first item.
+ *
+ * Text that would read back as syntax has to be escaped, and how is Lexical's
+ * to decide: 0.53 and later escape a checklist marker that is text (`- [ &#93;
+ * milk`), earlier versions wrote it as typed. Whatever the version the app
+ * has, the text must come back as text.
+ */
+function readBack(editor: Editor): { type: string; text: string } {
+  const reader = buildEditor(BaseExtension, ListsExtension, MarkdownExtension);
+  importMarkdown(reader, exportMarkdown(editor));
+  return reader.getEditorState().read(() => {
+    const list = $getRoot().getFirstChildOrThrow();
+    if (!$isListNode(list)) throw new Error('not a list');
+    return { type: list.getListType(), text: list.getFirstChildOrThrow().getTextContent() };
+  });
+}
+
 function itemKeys(editor: Editor): string[] {
   return editor.getEditorState().read(() => {
     const list = $getRoot().getFirstChildOrThrow();
@@ -218,7 +237,7 @@ describe('checklists in Markdown', () => {
     importMarkdown(editor, '- [ ] milk');
 
     expect(firstList(editor).type).toBe('bullet');
-    expect(exportMarkdown(editor)).toBe('- [ ] milk');
+    expect(readBack(editor)).toEqual({ type: 'bullet', text: '[ ] milk' });
   });
 
   function startTyping(editor: Editor) {
@@ -284,7 +303,7 @@ describe('checklists in Markdown', () => {
     type(editor, '- see [x] here');
 
     expect(firstList(editor).type).toBe('bullet');
-    expect(exportMarkdown(editor)).toBe('- see [x] here');
+    expect(readBack(editor)).toEqual({ type: 'bullet', text: 'see [x] here' });
   });
 
   /** A bullet list of one item with the text, and the caret at the offset. */
@@ -321,7 +340,8 @@ describe('checklists in Markdown', () => {
     await Promise.resolve();
 
     expect(firstList(editor).type).toBe('bullet');
-    expect(exportMarkdown(editor)).toBe('- [ ] ');
+    expect(readBack(editor).type).toBe('bullet');
+    expect(readBack(editor).text.trimEnd()).toBe('[ ]');
   });
 
   it('keeps the marker when only the style of its text changes', async () => {
@@ -337,7 +357,7 @@ describe('checklists in Markdown', () => {
     await Promise.resolve();
 
     expect(firstList(editor).type).toBe('bullet');
-    expect(exportMarkdown(editor)).toBe('- [ ] milk');
+    expect(readBack(editor)).toEqual({ type: 'bullet', text: '[ ] milk' });
   });
 
   it('keeps a marker whose space is typed further in', async () => {

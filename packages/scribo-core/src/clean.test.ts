@@ -57,26 +57,25 @@ describe('the core is clean', () => {
     }
   );
 
-  it('depends on nothing but Lexical, pinned to exactly the version Payload uses', () => {
+  it('brings nothing, and asks the app for Lexical in one range', () => {
     const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-    const runtime = {
-      ...manifest.dependencies,
-      ...manifest.peerDependencies,
-      ...manifest.optionalDependencies,
-    };
+    expect(manifest.dependencies ?? {}, 'Lexical is a peer, not a dependency').toEqual({});
+    expect(manifest.optionalDependencies ?? {}).toEqual({});
 
-    for (const [name, range] of Object.entries(runtime)) {
+    // The range every Scribo package asks for: `scripts/check-lexical.mjs`
+    // holds the others to it.
+    const range = manifest.peerDependencies.lexical;
+    expect(range).toMatch(/^>=\d+\.\d+\.\d+ <\d+\.\d+\.\d+$/);
+    for (const [name, asked] of Object.entries(manifest.peerDependencies as object)) {
       expect(name).not.toMatch(FORBIDDEN);
       expect(FORBIDDEN_PACKAGES.has(name)).toBe(false);
       expect(name, 'the core has no React').not.toMatch(/^(@lexical\/)?react(-dom)?$/);
       expect(name === 'lexical' || name.startsWith('@lexical/'), name).toBe(true);
-      expect(range, name).toBe('0.50.0');
+      expect(asked, name).toBe(range);
+      // The workspace develops against one version of everything it asks for.
+      expect(manifest.devDependencies[name], name).toBe(manifest.devDependencies.lexical);
     }
-    for (const [name, range] of Object.entries(manifest.devDependencies as object)) {
-      if (name === 'lexical' || name.startsWith('@lexical/')) {
-        expect(range, name).toBe('0.50.0');
-      }
-    }
+    expect(manifest.peerDependenciesMeta).toEqual({ '@lexical/markdown': { optional: true } });
     expect(manifest.name).toBe(OWN_NAME);
   });
 });

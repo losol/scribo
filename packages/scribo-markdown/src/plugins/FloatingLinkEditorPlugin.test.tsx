@@ -233,7 +233,7 @@ describe('the link button in an auto-detected link', () => {
     await select(rendered.editor);
     await typeText(rendered.editor, ' www.example.com ');
     expect(outline(rendered.editor)).toContain(
-      '  autolink url="https://www.example.com" isUnlinked=false'
+      '  autolink isUnlinked=false url="https://www.example.com"'
     );
     await select(rendered.editor, () => {
       $getRoot().getAllTextNodes()[1]?.select(3, 3);
@@ -242,7 +242,7 @@ describe('the link button in an auto-detected link', () => {
     await click(screen.getByLabelText('Insert link'));
 
     expect(outline(rendered.editor)).toContain(
-      '  autolink url="https://www.example.com" isUnlinked=true'
+      '  autolink isUnlinked=true url="https://www.example.com"'
     );
   });
 });

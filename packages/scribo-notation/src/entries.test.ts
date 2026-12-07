@@ -128,16 +128,19 @@ describe('what each entry needs', () => {
     }
   });
 
-  it('pins every Lexical package to the version the core pins', () => {
+  it('asks the app for every Lexical package in the range the core asks for', () => {
     const manifest = (path: string) => JSON.parse(readFileSync(resolve(PACKAGE, path), 'utf8'));
     const own = manifest('package.json');
     const core = manifest('../scribo-core/package.json');
     const lexical = (deps: Record<string, string> = {}) =>
       Object.entries(deps).filter(([name]) => name === 'lexical' || name.startsWith('@lexical/'));
-    const pinned = core.dependencies.lexical;
-    expect(pinned).toBe('0.50.0');
-    for (const deps of [own.dependencies, own.devDependencies, own.peerDependencies]) {
-      for (const [name, range] of lexical(deps)) expect(range, name).toBe(pinned);
+    expect(lexical(own.dependencies)).toEqual([]);
+    expect(lexical(own.peerDependencies).length).toBeGreaterThan(3);
+    for (const [name, range] of lexical(own.peerDependencies)) {
+      expect(range, name).toBe(core.peerDependencies.lexical);
+    }
+    for (const [name, version] of lexical(own.devDependencies)) {
+      expect(version, name).toBe(core.devDependencies.lexical);
     }
   });
 

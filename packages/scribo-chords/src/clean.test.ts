@@ -13,8 +13,6 @@ import { describe, expect, it } from 'vitest';
  * and not in the bundle of a consumer that renders on a server.
  */
 
-const LEXICAL = '0.50.0';
-
 function sourceFiles(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = join(directory, entry.name);
@@ -136,41 +134,35 @@ describe('the layers of the package', () => {
 describe('the manifest', () => {
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 
-  it('pins Lexical and every @lexical package to exactly one version', () => {
-    const all = {
-      ...manifest.dependencies,
-      ...manifest.peerDependencies,
-      ...manifest.devDependencies,
-    };
-    const pinned = Object.entries(all).filter(
-      ([name]) => name === 'lexical' || name.startsWith('@lexical/')
-    );
-    expect(pinned.length).toBeGreaterThan(3);
-    for (const [name, range] of pinned) expect(range, name).toBe(LEXICAL);
+  const isLexical = (name: string) => name === 'lexical' || name.startsWith('@lexical/');
+  const core = JSON.parse(readFileSync(join(root, '..', 'scribo-core', 'package.json'), 'utf8'));
+
+  it('asks the app for Lexical in the range the core asks for', () => {
+    const peers = Object.entries(manifest.peerDependencies).filter(([name]) => isLexical(name));
+    expect(peers.length).toBeGreaterThan(3);
+    for (const [name, range] of peers) expect(range, name).toBe(core.peerDependencies.lexical);
+    for (const [name, version] of Object.entries(manifest.devDependencies)) {
+      if (isLexical(name)) expect(version, name).toBe(core.devDependencies.lexical);
+    }
   });
 
-  it('depends on the cores and on Lexical, and on nothing of React', () => {
+  it('depends on the cores and nothing else: the app brings Lexical and React', () => {
     expect(Object.keys(manifest.dependencies).sort()).toEqual([
       '@eventuras/scribo-core',
       '@eventuras/scribo-music-core',
-      '@lexical/extension',
-      '@lexical/utils',
-      'lexical',
     ]);
     expect(manifest.dependencies['@eventuras/scribo-core']).toBe('workspace:^');
     expect(manifest.dependencies['@eventuras/scribo-music-core']).toBe('workspace:^');
   });
 
-  it('asks for React and Markdown as optional peers', () => {
-    expect(Object.keys(manifest.peerDependencies).sort()).toEqual([
-      '@lexical/markdown',
-      '@lexical/react',
-      'react',
-      'react-dom',
-    ]);
+  it('asks for React and Markdown as optional peers, and for the rest of Lexical as required', () => {
+    const optional = ['@lexical/markdown', '@lexical/react', 'react', 'react-dom'];
     for (const name of Object.keys(manifest.peerDependencies)) {
-      expect(manifest.peerDependenciesMeta[name], name).toEqual({ optional: true });
+      const meta = manifest.peerDependenciesMeta[name];
+      if (optional.includes(name)) expect(meta, name).toEqual({ optional: true });
+      else expect(isLexical(name) && meta === undefined, name).toBe(true);
     }
+    for (const name of optional) expect(manifest.peerDependencies[name], name).toBeDefined();
   });
 
   it('imports no package the manifest does not name', () => {

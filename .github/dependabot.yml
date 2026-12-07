@@ -18,6 +18,13 @@ updates:
       - "npm"
     open-pull-requests-limit: 10
     groups:
+      # Lexical in a pull request of its own: every @lexical package moves
+      # with lexical. A version past the peer range fails pnpm check:lexical
+      # until the range is widened, in every package.
+      lexical:
+        patterns:
+          - "lexical"
+          - "@lexical/*"
       production-dependencies:
         dependency-type: "production"
       development-dependencies:

@@ -28,6 +28,9 @@ jobs:
 
       - run: pnpm lint
 
+      # The blocks ask the app for Lexical in one range; the editor pins it.
+      - run: pnpm check:lexical
+
       - run: pnpm test
 
       - run: pnpm build
@@ -101,3 +104,32 @@ jobs:
             cmp -s "$f" "packages/scribo-markdown/$f" ||
               { echo "::error::$f and packages/scribo-markdown/$f have drifted apart"; exit 1; }
           done
+
+  # The building blocks ask for Lexical in a range, and the job above tests
+  # them on the version the workspace is developed on: the top of it. This one
+  # builds and tests them on the lowest version the range accepts, so the floor
+  # is tested and not only claimed. The build runs tsc, so it checks the types
+  # too. The editor, `@eventuras/scribo-markdown`, pins its own version and is
+  # tested on that only; `@eventuras/scribo` only re-exports it.
+  lexical-floor:
+    name: Lexical floor
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: node scripts/use-lexical.mjs floor
+
+      - run: pnpm install --no-frozen-lockfile
+
+      - run: pnpm check:lexical
+
+      - run: pnpm -r --filter '!@eventuras/scribo-markdown' --filter '!@eventuras/scribo' build
+
+      - run: pnpm -r --filter '!@eventuras/scribo-markdown' --filter '!@eventuras/scribo' test
