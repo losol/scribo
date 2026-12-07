@@ -48,10 +48,11 @@ describe('a long score', () => {
       }
       return best;
     };
-    // Four times the bars: about four times the time when linear, sixteen when quadratic.
-    // The bound sits between the two, with room for a busy machine.
-    const ratio = time(4000) / time(1000);
-    expect(ratio).toBeLessThan(10);
+    // Sixteen times the bars: about sixteen times the time when linear, 256 when quadratic.
+    // The bound is their geometric mean, so a busy CI runner has four times the room on
+    // either side; four times the bars against a bound of ten left too little.
+    const ratio = time(4000) / time(250);
+    expect(ratio).toBeLessThan(64);
   });
 });
 describe('a bar wider than the width asked for', () => {
