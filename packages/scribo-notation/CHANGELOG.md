@@ -1,5 +1,12 @@
 # @eventuras/scribo-notation
 
+## 0.1.2
+
+### Patch Changes
+
+- Updated dependencies [[`53c3b58`](https://github.com/losol/scribo/commit/53c3b586828cce9c90ba4ed136c01e6357bf62da)]:
+  - @eventuras/scribo-music-core@0.2.0
+
 ## 0.1.1
 
 ### Patch Changes
