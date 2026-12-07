@@ -101,3 +101,24 @@ jobs:
             cmp -s "$f" "packages/scribo-markdown/$f" ||
               { echo "::error::$f and packages/scribo-markdown/$f have drifted apart"; exit 1; }
           done
+
+  # The packages support Node 24 and later (`engines`). The job above runs on
+  # the oldest; this one runs the tests and the build on the current LTS.
+  node-lts:
+    name: Test on Node 26
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm test
+
+      - run: pnpm build
