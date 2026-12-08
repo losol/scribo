@@ -51,17 +51,17 @@
   "dependencies": {
     "@eventuras/scribo-core": "workspace:^",
     "@eventuras/scribo-music-core": "workspace:^",
-    "@lexical/extension": "0.50.0",
-    "@lexical/utils": "0.50.0",
-    "lexical": "0.50.0"
+    "@lexical/extension": "0.54.0",
+    "@lexical/utils": "0.54.0",
+    "lexical": "0.54.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
     "@eventuras/scribo-react": "workspace:^",
     "@eventuras/typescript-config": "^1.1.1",
     "@eventuras/vite-config": "^0.5.0",
-    "@lexical/markdown": "0.50.0",
-    "@lexical/react": "0.50.0",
+    "@lexical/markdown": "0.54.0",
+    "@lexical/react": "0.54.0",
     "@testing-library/react": "^16.3.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
@@ -75,7 +75,7 @@
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "@lexical/markdown": "0.50.0",
+    "@lexical/markdown": "0.54.0",
     "react": "^19.0.0"
   },
   "peerDependenciesMeta": {
