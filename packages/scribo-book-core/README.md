@@ -106,8 +106,11 @@ import { suggestLayouts, suggestionOps } from "@eventuras/scribo-book-core/sugge
 
 const suggestions = suggestLayouts(book, {
   scope: "page",
-  photos: ["boat", { asset: "ida", weight: 3 }, "ole"],
-  texts: [{ role: "heading", markdown: "The quay" }],
+  photos: ["boat", { asset: "ida", weight: 3, caption: "Ida on the pier." }, "ole"],
+  texts: [
+    { role: "heading", markdown: "The quay" },
+    { role: "body", markdown: "We came late, and the boat was already in." },
+  ],
 });
 
 book = applyOps(book, suggestionOps({ spread: "s1", side: "right" }, suggestions[0]));
@@ -115,12 +118,13 @@ book = applyOps(book, suggestionOps({ spread: "s1", side: "right" }, suggestions
 
 - **Photos** are seated in rows, in columns, or one large with the rest beside it, on the grid, in the order given: slot `photo-2` holds the second photo. Up to 16.
 - **`weight`** says how much a photo matters beside the others: one with 3 is given about three times the area of one with 1. This is where a person's stars on a photo go.
-- **Texts** go in a column beside the photos or a band above or below, sized to what the text needs at its style's size, so none is cut. A `caption` goes under the photos, as their caption.
+- **Captions:** a photo's own `caption` goes right under that photo, and the two are one figure. Any of the photos may have one: one, some or all. Photos standing side by side stop at one line, so their captions start level. A text with the role `caption` is one caption for all the photos, and goes under them.
+- **A title and a description:** texts that are not captions go in a column beside the photos, or a band above or below, sized to what they need at their style's size, so none is cut. A title or a heading stands close over the text it heads: nothing is put between them. With a title and more, one arrangement puts the title above the photos and the rest below (`text: 'around'`).
 - **Bleed:** each arrangement is tried inside the margins and with the photos run to the paper's edge.
 - **The score** (0 to 1) weighs how little the photos are cropped, how well each one's area matches its weight, how much of the page they fill, whether a focus point or a sliver of a photo lands at the fold of a spread, and, with `minPpi`, whether each has the pixels for its size. `parts` has each number.
 - **The same content gives the same suggestions**, in the same order: nothing is random. The list holds no more than two of a kind while other kinds are left, so the first six differ.
 
-`suggestFor(book, place)` suggests other layouts for what a page or a spread already holds: the button that shuffles a page. `suggestionOps(place, suggestion)` gives the operations that set one: the template goes into the book's own, is set, and filled.
+`suggestFor(book, place)` suggests other layouts for what a page or a spread already holds: the button that shuffles a page. A caption stays with its photo. `suggestionOps(place, suggestion)` gives the operations that set one: the template goes into the book's own, is set, and filled.
 
 The generator lays out one page or one spread. It does not yet spread a pile of photos over a whole book.
 

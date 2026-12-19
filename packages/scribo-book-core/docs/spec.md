@@ -268,8 +268,10 @@ Such a template is made in one of two ways, both in the core:
   not what is stored: what comes out is slots with boxes in fractions, like any template.
 - **Suggested** (`suggestLayouts`, at `./suggest`): the photos and texts of one page or one
   spread in, several ranked layouts out, each a template with its slots filled. Photos are
-  seated in rows, columns, or one large with the rest beside it; texts in a column or a band
-  sized to what they need. A suggestion is scored on crop, on how each photo's area matches
+  seated in rows, columns, or one large with the rest beside it. A photo may have a caption
+  of its own, which goes right under it; a title and a description go in a column or a band
+  sized to what they need, the title close over the text it heads, or the title above the
+  photos and the rest below. A suggestion is scored on crop, on how each photo's area matches
   its `weight`, on how much of the page the photos fill, on the fold, and on resolution.
   Nothing is random: the same content gives the same list.
 

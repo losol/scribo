@@ -36,9 +36,14 @@ export interface SuggestPhoto {
   weight?: number;
   focus?: Point;
   zoom?: number;
+  /** A caption of this photo's own, as Markdown: it goes under the photo, and the two are one figure. */
+  caption?: string;
 }
 
-/** A text to place. A `caption` goes under the photos; anything else beside them. */
+/**
+ * A text to place. A `caption` here is one for all the photos and goes under
+ * them; a title, a heading or a description goes beside them.
+ */
 export interface SuggestText {
   markdown: string;
   /** `body` when not said. */
@@ -86,8 +91,8 @@ export interface Suggestion {
     ppi: number;
   };
   arrangement: Arrangement;
-  /** Where the texts are, beside the photos. */
-  text?: 'left' | 'right' | 'top' | 'bottom';
+  /** Where the texts are, beside the photos. `around` is the first above them and the rest below. */
+  text?: 'left' | 'right' | 'top' | 'bottom' | 'around';
   /** The photos run to the paper's edge. */
   bleed: boolean;
 }
@@ -106,6 +111,7 @@ interface Photo {
   aspect: number;
   pixels: { width: number; height: number };
   content: Pick<SuggestPhoto, 'focus' | 'zoom'>;
+  caption?: SuggestText;
 }
 
 const MAX_PHOTOS = 16;
@@ -142,6 +148,9 @@ export function suggestLayouts(book: Book, request: SuggestRequest): Suggestion[
         ...(one.focus ? { focus: one.focus } : {}),
         ...(one.zoom !== undefined ? { zoom: one.zoom } : {}),
       },
+      ...(one.caption && one.caption.trim() !== ''
+        ? { caption: { markdown: one.caption, role: 'caption' as const } }
+        : {}),
     };
   });
   if (photos.length > MAX_PHOTOS) {
@@ -185,16 +194,26 @@ export function placeContent(
   const names = template ? template.slots.map((slot) => slot.name) : Object.keys(fill.slots);
   const photos: SuggestPhoto[] = [];
   const texts: SuggestText[] = [];
+  const byName = new Map<string, SuggestPhoto>();
   for (const name of names) {
     const content = fill.slots[name];
-    if (!content) continue;
-    if (content.kind === 'photo') {
-      photos.push({
-        asset: content.asset,
-        ...(content.focus ? { focus: content.focus } : {}),
-        ...(content.zoom !== undefined ? { zoom: content.zoom } : {}),
-      });
-    } else {
+    if (content?.kind !== 'photo') continue;
+    const photo: SuggestPhoto = {
+      asset: content.asset,
+      ...(content.focus ? { focus: content.focus } : {}),
+      ...(content.zoom !== undefined ? { zoom: content.zoom } : {}),
+    };
+    photos.push(photo);
+    byName.set(name, photo);
+  }
+  for (const name of names) {
+    const content = fill.slots[name];
+    if (content?.kind !== 'text') continue;
+    // A caption of one photo stays that photo's; a caption of several is the page's.
+    const of = template?.slots.find((slot) => slot.name === name)?.captionOf;
+    const own = of?.length === 1 && of[0] !== undefined ? byName.get(of[0]) : undefined;
+    if (own && !content.style && own.caption === undefined) own.caption = content.markdown;
+    else {
       texts.push({
         markdown: content.markdown,
         role: template ? roleOf(template, name) : 'body',
@@ -317,7 +336,7 @@ function nameOf(scope: string, slots: readonly SlotSpec[]): string {
 
 const round = (value: number) => Math.round(value * 1e6) / 1e6;
 
-type TextSide = 'left' | 'right' | 'top' | 'bottom';
+type TextSide = 'left' | 'right' | 'top' | 'bottom' | 'around';
 
 /** A text with the slot it gets. */
 interface PlacedText {
@@ -382,7 +401,7 @@ class Maker {
   }
 
   /** How many rows a text needs at a width in cells, in half rows. */
-  private rowsFor(text: SuggestText, columns: number): number {
+  private rowsFor(text: SuggestText, columns: number, step = 0.5): number {
     const style = this.style(text);
     const set = setText(
       text.markdown,
@@ -392,9 +411,9 @@ class Maker {
       this.request.typefaces ? { typefaces: this.request.typefaces } : {}
     );
     const last = set.lines[set.lines.length - 1];
-    if (!last) return 0.5;
+    if (!last) return step;
     const height = last.y + set.font.size * set.font.lineHeight * MM_PER_POINT;
-    return Math.max(0.5, Math.ceil((height / this.cell.h) * 2) / 2);
+    return Math.max(step, Math.ceil(height / this.cell.h / step) * step);
   }
 
   private style(text: SuggestText): TextStyle {
@@ -407,16 +426,29 @@ class Maker {
     );
   }
 
-  /** The texts one under another from a top, half a row between them; undefined when they do not fit. */
-  private stack(x: number, y: number, w: number, room: number): PlacedText[] | undefined {
+  /**
+   * The texts one under another from a top; undefined when they do not fit.
+   * A title or a heading stands close over the text it heads: its box is cut
+   * to a quarter row and the text follows at once. Other texts have half a
+   * row between them.
+   */
+  private stack(
+    x: number,
+    y: number,
+    w: number,
+    room: number,
+    texts: readonly SuggestText[] = this.main
+  ): PlacedText[] | undefined {
     const placed: PlacedText[] = [];
     let top = y;
-    for (const text of this.main) {
-      const h = this.rowsFor(text, w);
-      if (top + h > y + room + 1e-9) return undefined;
+    texts.forEach((text, index) => {
+      const heads = (text.role === 'title' || text.role === 'heading') && index < texts.length - 1;
+      const h = this.rowsFor(text, w, heads ? 0.25 : 0.5);
       placed.push({ rect: { x, y: top, w, h }, role: text.role ?? 'body', text });
-      top += h + 0.5;
-    }
+      top += h + (heads ? 0 : 0.5);
+    });
+    const last = placed[placed.length - 1];
+    if (last && last.rect.y + last.rect.h > y + room + 1e-9) return undefined;
     return placed;
   }
 
@@ -429,9 +461,10 @@ class Maker {
       return [{ ...base, texts: [], photos: { x: 0, y: 0, w: C, h: R } }];
     }
     const plans: TextPlan[] = [];
+    // How far down a stack of texts reaches, in whole half rows: what is beside it starts on the grid.
     const height = (texts: PlacedText[]) => {
       const last = texts[texts.length - 1];
-      return last ? last.rect.y + last.rect.h : 0;
+      return last ? Math.ceil((last.rect.y + last.rect.h) * 2 - 1e-9) / 2 : 0;
     };
 
     if (this.photos.length === 0) {
@@ -494,6 +527,30 @@ class Maker {
           texts: band.map((one) => ({ ...one, rect: { ...one.rect, y: one.rect.y + left + 0.5 } })),
           photos: { x: 0, y: 0, w: C, h: left },
         });
+      }
+    }
+    // A title above the photos and what says more about them below.
+    const [first, ...rest] = this.main;
+    if (first && rest.length > 0 && (first.role === 'title' || first.role === 'heading')) {
+      const w = spread ? 11 : C;
+      const above = this.stack(0, 0, w, R, [first]);
+      const below = this.stack(0, 0, w, R, rest);
+      if (above && below) {
+        const top = height(above);
+        const foot = height(below);
+        const left = R - top - foot - 1;
+        if (left >= 4) {
+          const down = R - foot;
+          plans.push({
+            ...base,
+            side: 'around',
+            texts: [
+              ...above,
+              ...below.map((one) => ({ ...one, rect: { ...one.rect, y: one.rect.y + down } })),
+            ],
+            photos: { x: 0, y: top + 0.5, w: C, h: left },
+          });
+        }
       }
     }
     return plans;
@@ -670,28 +727,48 @@ class Maker {
     const hasCaption = plan.texts.some(
       (one) => one.role === 'caption' && one.text === plan.caption
     );
-    const photoSlots: SlotSpec[] = rects.map((rect, index) => {
+    const own = this.ownCaptions(rects);
+    if (!own) return undefined;
+    const slots: Slots = {};
+    const photoSlots: SlotSpec[] = [];
+    /** The photos, each with its own caption after it: a pair is one figure. */
+    const figures: SlotSpec[] = [];
+    rects.forEach((rect, index) => {
+      const photo = this.photos[index];
+      if (!photo) return;
+      const { shown, caption } = own[index] ?? { shown: rect };
       const edges: Edge[] = [];
       if (bleed) {
-        if (rect.y <= 1e-9) edges.push('top');
-        if (rect.x + rect.w >= C - 1e-9) edges.push('right');
-        // A photo over its caption stays above it.
-        if (rect.y + rect.h >= R - 1e-9 && !hasCaption) edges.push('bottom');
-        if (rect.x <= 1e-9) edges.push('left');
+        if (shown.y <= 1e-9) edges.push('top');
+        if (shown.x + shown.w >= C - 1e-9) edges.push('right');
+        // A photo over a caption stays above it.
+        if (shown.y + shown.h >= R - 1e-9 && !hasCaption) edges.push('bottom');
+        if (shown.x <= 1e-9) edges.push('left');
       }
-      return {
-        name: `photo-${index + 1}`,
+      const name = `photo-${index + 1}`;
+      const spec: SlotSpec = {
+        name,
         kind: 'photo',
-        box: box(rect),
+        box: box(shown),
         ...(edges.length > 0 ? { bleeds: edges } : {}),
       };
+      photoSlots.push(spec);
+      figures.push(spec);
+      slots[name] = { kind: 'photo', asset: photo.asset, ...photo.content };
+      if (caption && photo.caption) {
+        const captionName = `caption-${index + 1}`;
+        figures.push({
+          name: captionName,
+          kind: 'text',
+          role: 'caption',
+          captionOf: [name],
+          box: box(caption),
+        });
+        slots[captionName] = { kind: 'text', markdown: photo.caption.markdown };
+      }
     });
     if (bleed && !photoSlots.some((slot) => slot.bleeds)) return undefined;
 
-    const slots: Slots = {};
-    this.photos.forEach((photo, index) => {
-      slots[`photo-${index + 1}`] = { kind: 'photo', asset: photo.asset, ...photo.content };
-    });
     const textSlots: SlotSpec[] = [];
     let captionSlot: SlotSpec | undefined;
     let count = 0;
@@ -715,9 +792,15 @@ class Maker {
       slots[name] = content;
     }
     // Reading order: a text above or to the left is read before the photos.
-    const figure = captionSlot ? [...photoSlots, captionSlot] : photoSlots;
+    const figure = captionSlot ? [...figures, captionSlot] : figures;
     const before = plan.side === 'top' || plan.side === 'left';
-    const all = before ? [...textSlots, ...figure] : [...figure, ...textSlots];
+    const [title, ...others] = textSlots;
+    const all =
+      plan.side === 'around' && title
+        ? [title, ...figure, ...others]
+        : before
+          ? [...textSlots, ...figure]
+          : [...figure, ...textSlots];
 
     const signature = JSON.stringify(all);
     if (this.seen.has(signature)) return undefined;
@@ -741,6 +824,46 @@ class Maker {
       ...(plan.side && this.photos.length > 0 ? { text: plan.side } : {}),
       bleed,
     };
+  }
+
+  /**
+   * Room for the photos' own captions: each is taken off the foot of its
+   * photo's rectangle. Photos that stand side by side, at the same height,
+   * all stop at the same line, so their captions start level. Undefined when
+   * a caption leaves its photo too little.
+   */
+  private ownCaptions(rects: readonly Rect[]): { shown: Rect; caption?: Rect }[] | undefined {
+    const { columns: C } = this.grid;
+    // A caption stops half a cell short of its neighbour's, unless it is the last on its line.
+    const width = (rect: Rect) =>
+      rect.x + rect.w >= C - 1e-9 || rect.w <= 2.5 ? rect.w : rect.w - 0.5;
+    const need = rects.map((rect, index) => {
+      const caption = this.photos[index]?.caption;
+      return caption ? this.rowsFor(caption, width(rect)) : 0;
+    });
+    if (need.every((rows) => rows === 0)) return rects.map((shown) => ({ shown }));
+    const out: { shown: Rect; caption?: Rect }[] = [];
+    for (const [index, rect] of rects.entries()) {
+      const level = rects.reduce(
+        (most, other, at) =>
+          Math.abs(other.y - rect.y) < 1e-9 && Math.abs(other.h - rect.h) < 1e-9
+            ? Math.max(most, need[at] ?? 0)
+            : most,
+        0
+      );
+      if (level === 0) {
+        out.push({ shown: rect });
+        continue;
+      }
+      if (rect.h - level < MIN_CELLS) return undefined;
+      const shown = { ...rect, h: rect.h - level };
+      out.push(
+        (need[index] ?? 0) > 0
+          ? { shown, caption: { x: rect.x, y: rect.y + shown.h, w: width(rect), h: level } }
+          : { shown }
+      );
+    }
+    return out;
   }
 
   private score(photoSlots: readonly SlotSpec[]): Suggestion['parts'] {

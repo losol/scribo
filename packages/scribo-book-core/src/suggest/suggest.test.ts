@@ -18,11 +18,12 @@ function album(): Book {
   return applyOps(createBook({ title: 'Album' }), ops);
 }
 
+// Boxes are rounded to six decimals, so two that meet may differ in the last.
 const boxesOverlap = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
-  a.x < b.x + b.width - 1e-6 &&
-  b.x < a.x + a.width - 1e-6 &&
-  a.y < b.y + b.height - 1e-6 &&
-  b.y < a.y + a.height - 1e-6;
+  a.x < b.x + b.width - 1e-5 &&
+  b.x < a.x + a.width - 1e-5 &&
+  a.y < b.y + b.height - 1e-5 &&
+  b.y < a.y + a.height - 1e-5;
 
 describe('suggestLayouts', () => {
   it('gives several layouts, best first, each a template with its slots filled', () => {
@@ -70,9 +71,9 @@ describe('suggestLayouts', () => {
         expect(y).toBeGreaterThanOrEqual(0);
         expect(x + width).toBeLessThanOrEqual(1 + 1e-6);
         expect(y + height).toBeLessThanOrEqual(1 + 1e-6);
-        // Half cells of a grid of twelve.
+        // Half cells of a grid of twelve; a heading over its text is cut to a quarter.
         for (const value of [x, y, width, height]) {
-          expect(Math.abs(value * 24 - Math.round(value * 24))).toBeLessThan(1e-4);
+          expect(Math.abs(value * 48 - Math.round(value * 48))).toBeLessThan(1e-4);
         }
       }
       template.slots.forEach((a, index) => {
@@ -126,6 +127,127 @@ describe('suggestLayouts', () => {
     }
   });
 
+  it('puts a photo’s own caption under that photo, as one figure', () => {
+    const list = suggestLayouts(album(), {
+      scope: 'page',
+      photos: ['w1', { asset: 't1', caption: 'Ida on the pier.' }, 'w2'],
+      count: 30,
+    });
+    expect(list.length).toBeGreaterThan(5);
+    for (const { template, slots } of list) {
+      expect(template.slots.map((slot) => slot.name)).toEqual([
+        'photo-1',
+        'photo-2',
+        'caption-2',
+        'photo-3',
+      ]);
+      const photo = template.slots[1]!;
+      const caption = template.slots[2]!;
+      expect(caption).toMatchObject({ kind: 'text', role: 'caption', captionOf: ['photo-2'] });
+      expect(slots['caption-2']).toEqual({ kind: 'text', markdown: 'Ida on the pier.' });
+      // Right under its photo, and no wider.
+      expect(caption.box.y).toBeCloseTo(photo.box.y + photo.box.height, 5);
+      expect(caption.box.x).toBeCloseTo(photo.box.x, 5);
+      expect(caption.box.width).toBeLessThanOrEqual(photo.box.width + 1e-6);
+      expect(photo.bleeds ?? []).not.toContain('bottom');
+    }
+  });
+
+  it('lets photos side by side stop at one line when one of them has a caption', () => {
+    const list = suggestLayouts(album(), {
+      scope: 'page',
+      photos: [{ asset: 'w1', caption: 'The quay.' }, 'w2'],
+      count: 30,
+    });
+    const beside = list.filter(({ template }) => {
+      const [a, , b] = template.slots;
+      return a && b && Math.abs(a.box.y - b.box.y) < 1e-6 && a.box.x !== b.box.x;
+    });
+    expect(beside.length).toBeGreaterThan(0);
+    for (const { template } of beside) {
+      const [a, , b] = template.slots;
+      expect(a!.box.height).toBeCloseTo(b!.box.height, 5);
+    }
+  });
+
+  it('takes captions for all the photos, and one for the page beside them', () => {
+    const list = suggestLayouts(album(), {
+      scope: 'page',
+      photos: [
+        { asset: 'w1', caption: 'One.' },
+        { asset: 't1', caption: 'Two.' },
+        { asset: 'w2', caption: 'Three.' },
+      ],
+      texts: [
+        { role: 'title', markdown: 'Summer' },
+        { role: 'body', markdown: 'Six weeks by the water.' },
+        { role: 'caption', markdown: 'All of July.' },
+      ],
+      count: 30,
+    });
+    expect(list.length).toBeGreaterThan(5);
+    for (const { template } of list) {
+      const captions = template.slots.filter((slot) => slot.role === 'caption');
+      expect(captions.map((slot) => slot.name).sort()).toEqual([
+        'caption',
+        'caption-1',
+        'caption-2',
+        'caption-3',
+      ]);
+      expect(captions.find((slot) => slot.name === 'caption')?.captionOf).toHaveLength(3);
+      template.slots.forEach((a, index) => {
+        for (const b of template.slots.slice(index + 1)) {
+          expect(boxesOverlap(a.box, b.box), `${a.name} and ${b.name}`).toBe(false);
+        }
+      });
+    }
+  });
+
+  it('stands a heading close over the text it heads', () => {
+    const list = suggestLayouts(album(), {
+      scope: 'page',
+      photos: ['w1', 't1'],
+      texts: [
+        { role: 'heading', markdown: 'Home again' },
+        { role: 'body', markdown: 'It rained. We did not mind.' },
+      ],
+      count: 40,
+    });
+    const rowHeight = 1 / 12;
+    for (const one of list.filter((each) => each.text !== 'around')) {
+      const [heading, body] = one.template.slots.filter((slot) => slot.kind === 'text');
+      // The text starts where the heading's box ends, and that box is no taller than it must be.
+      expect(body!.box.y).toBeCloseTo(heading!.box.y + heading!.box.height, 5);
+      expect(heading!.box.height).toBeLessThanOrEqual(rowHeight * 0.75 + 1e-6);
+    }
+  });
+
+  it('can put a title above the photos and the description below', () => {
+    const list = suggestLayouts(album(), {
+      scope: 'page',
+      photos: ['w1', 't1', 'w2'],
+      texts: [
+        { role: 'title', markdown: 'Summer' },
+        { role: 'body', markdown: 'Six weeks by the water.' },
+      ],
+      count: 40,
+    });
+    const around = list.filter((one) => one.text === 'around');
+    expect(around.length).toBeGreaterThan(0);
+    for (const { template } of around) {
+      const slots = template.slots;
+      expect(slots[0]?.role).toBe('title');
+      expect(slots[slots.length - 1]?.role).toBe('body');
+      const photos = slots.filter((slot) => slot.kind === 'photo');
+      for (const photo of photos) {
+        expect(photo.box.y).toBeGreaterThanOrEqual(slots[0]!.box.y + slots[0]!.box.height);
+        expect(photo.box.y + photo.box.height).toBeLessThanOrEqual(
+          slots[slots.length - 1]!.box.y + 1e-6
+        );
+      }
+    }
+  });
+
   it('seats texts beside the photos, read first when above or to the left', () => {
     const list = suggestLayouts(album(), {
       scope: 'page',
@@ -137,12 +259,16 @@ describe('suggestLayouts', () => {
       count: 40,
     });
     const sides = new Set(list.map((one) => one.text));
-    expect(sides).toEqual(new Set(['left', 'right', 'top', 'bottom']));
+    expect(sides).toEqual(new Set(['left', 'right', 'top', 'bottom', 'around']));
     for (const one of list) {
       const kinds = one.template.slots.map((slot) => slot.kind);
       const textFirst = one.text === 'top' || one.text === 'left';
       expect(kinds).toEqual(
-        textFirst ? ['text', 'text', 'photo', 'photo'] : ['photo', 'photo', 'text', 'text']
+        one.text === 'around'
+          ? ['text', 'photo', 'photo', 'text']
+          : textFirst
+            ? ['text', 'text', 'photo', 'photo']
+            : ['photo', 'photo', 'text', 'text']
       );
       const texts = one.template.slots.filter((slot) => slot.kind === 'text');
       expect(texts.map((slot) => slot.role)).toEqual(['heading', 'body']);
@@ -267,10 +393,22 @@ describe('suggestFor', () => {
   it('reads what a place holds, in reading order', () => {
     const book = sampleBook();
     expect(placeContent(book, { spread: 's1', side: 'left' })).toEqual({
-      photos: [{ asset: 'boat' }],
-      texts: [{ markdown: 'The quay, July', role: 'caption' }],
+      // The caption is the boat's own, so it goes with the photo.
+      photos: [{ asset: 'boat', caption: 'The quay, July' }],
+      texts: [],
     });
     expect(placeContent(book, { page: 'closing' })).toBeUndefined();
+  });
+
+  it('keeps a photo’s caption with it when a page is laid out again', () => {
+    const book = sampleBook();
+    const at = { spread: 's1', side: 'left' } as const;
+    const [best] = suggestFor(book, at);
+    const next = applyOps(book, suggestionOps(at, best!));
+    expect(fillAt(next, at)?.slots).toEqual({
+      'photo-1': { kind: 'photo', asset: 'boat' },
+      'caption-1': { kind: 'text', markdown: 'The quay, July' },
+    });
   });
 
   it('suggests other layouts for the same content', () => {
