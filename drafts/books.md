@@ -11,7 +11,7 @@ short texts on spreads, and the same book is read on the web and sent to a print
 It follows the shape written music already has in Scribo: a model in plain TypeScript with a
 layout that places everything (`@eventuras/scribo-music-core/score`), and renderers that only
 draw (`@eventuras/scribo-notation/react`). A book is not flowing text, so it is not a Lexical
-document. Lexical is used only where a person edits the text of one frame.
+document, and in this draft no book package uses Lexical at all (see «Text and fonts»).
 
 ### Goals
 
@@ -33,8 +33,8 @@ document. Lexical is used only where a person edits the text of one frame.
 
 | Package | What it is | Depends on |
 | --- | --- | --- |
-| `@eventuras/scribo-book-core` | The book model, the operations on it, validation, templates and the layout in millimetres. Plain TypeScript: no React, no Lexical, no DOM. | nothing |
-| `@eventuras/scribo-book-react` | The reader at `./reader` (`BookView` for pages, `BookFlow` for the book as one column), with no Lexical, and the editing surface for one spread at `./surface`. Plain elements with `scribo-book-` class names, as `scribo-react` does it. | book-core, scribo-core and scribo-react (surface only) |
+| `@eventuras/scribo-book-core` | The book model, the operations on it, validation, templates and the layout in millimetres. Plain TypeScript: no React, no Lexical, no DOM. | `@eventuras/ratio-ui-core`, at an exact version (it is beta and says to pin), for setting text. It has no dependencies of its own and no React, DOM or CSS. |
+| `@eventuras/scribo-book-react` | The reader at `./reader` (`BookView` for pages, `BookFlow` for the book as one column), with no Lexical, and the editing surface for one spread at `./surface`. Plain elements with `scribo-book-` class names, as `scribo-react` does it. | book-core |
 | `@eventuras/scribo-book-editor` | `BookEditor`: the whole editor, dressed in Ratio UI. The only book package that knows Ratio UI. | book-react, `@eventuras/ratio-ui` as a peer |
 | `@eventuras/scribo-book-pdf` | A layout in, PDF bytes out: the inside pages as one file and the cover as another. | book-core, a PDF writer (`pdf-lib` is the candidate) |
 
@@ -77,7 +77,7 @@ interface BookFormat {
 
 interface Theme {
   /** Font names; the host maps a name to a file. */
-  fonts: { heading: string; body: string };
+  fonts: { display: string; body: string }; // the names of a Ratio UI theme's `font`
   /** Named text styles a slot can ask for: size, leading, weight, alignment. */
   text: Record<string, TextStyle>;
   background: string; // sRGB hex
@@ -108,7 +108,7 @@ type SlotContent =
       /** 1 fills the slot; more crops closer round the focus. */
       zoom?: number;
     }
-  | { kind: 'text'; markdown: string; style?: string };
+  | { kind: 'text'; text: string; style?: string };
 
 interface Asset {
   id: AssetId;
@@ -133,9 +133,9 @@ Points to note:
 - **An asset has no URL.** The host resolves an id to a URL or to bytes, at the size asked
   for. The same book then works in the browser (a scaled image), in the PDF (the original)
   and in a test (nothing).
-- **Text is Markdown**, the form the rest of Scribo keeps text in, limited to inline marks
-  (bold, italic, links) and line breaks. The core has a small parser for that subset, so the
-  reader and the PDF need no Lexical.
+- **Text is plain text**: a line break starts a new line, an empty line a new paragraph.
+  Weight and size come from the slot's role, not from marks in the text. That is what
+  `wrapText` sets; see «Text and fonts» for why, and for what it leaves out.
 - **The stored form is JSON** of this model, with `version` for later changes. A short text
   format, as the score has, is not needed to store a book; `describeBook` below gives a
   readable outline.
@@ -147,7 +147,7 @@ interface Cover {
   front: PageFill;
   back?: PageFill;
   /** Text along the spine; left out where the book is too thin for one. */
-  spine?: { markdown: string };
+  spine?: { text: string };
 }
 ```
 
@@ -206,9 +206,9 @@ function flowBook(book: Book, options?: { templates?: Template[] }): FlowNode[];
 type FlowNode =
   /** A spread with a `title` slot opens a chapter; the spreads up to the next belong to it. */
   | { kind: 'chapter'; id: SpreadId; title: string; children: FlowNode[] }
-  | { kind: 'heading'; markdown: string }
-  | { kind: 'paragraph'; markdown: string }
-  | { kind: 'quote'; markdown: string }
+  | { kind: 'heading'; text: string }
+  | { kind: 'paragraph'; text: string }
+  | { kind: 'quote'; text: string }
   /** One or more photos and the caption a template ties to them. */
   | { kind: 'figure'; photos: FlowPhoto[]; caption?: string }
   /** Where a page ends, for a page number or a marker. */
@@ -260,7 +260,7 @@ type BookOp =
   | { op: 'moveSpread'; spread: SpreadId; after?: SpreadId }
   | { op: 'setTemplate'; at: Place; template: TemplateId }
   | { op: 'placePhoto'; at: SlotRef; asset: AssetId; focus?: Point; zoom?: number }
-  | { op: 'setText'; at: SlotRef; markdown: string; style?: string }
+  | { op: 'setText'; at: SlotRef; text: string; style?: string }
   | { op: 'clearSlot'; at: SlotRef };
 
 /** `side` is left out for a spread-wide template; 'front' and 'back' are the cover. */
@@ -307,7 +307,8 @@ Codes, not sentences: the host writes the words in its languages.
 | `low-resolution` | A photo's pixels over its printed size fall under the profile's ppi (300 when none is given). Warning, error under half. |
 | `focus-in-gutter` | A photo crosses the fold and its focus point is in the fold. |
 | `empty-slot` | A slot with nothing in it. |
-| `text-overflow` | The text does not fit its slot (needs the layout, so needs fonts). |
+| `text-overflow` | The text does not fit its slot at its smallest size (`fitText`'s `overflow`). |
+| `unmeasured-face` | The theme names a family with no width table, so its lines are measured as another face's. Warning. |
 | `page-count` | Fewer or more pages than the printer takes, or not a multiple it needs. |
 | `missing-alt` | A photo with no `alt`. Info: matters to the web reader. |
 | `unused-asset`, `repeated-photo` | Info. |
@@ -319,7 +320,8 @@ function layoutBook(book: Book, options: {
   templates?: Template[];
   /** Screen: no bleed, clipped at the trim. Print: with bleed. */
   target: 'screen' | 'print';
-  measure: MeasureText; // see below
+  /** Typefaces for families Ratio UI has no table for; see below. */
+  typefaces?: Record<string, PosterTypeface>;
 }): BookLayout;
 
 interface BookLayout {
@@ -360,29 +362,39 @@ shows single pages and one that shows spreads use the same layout. Items are in 
 
 ### Text and fonts
 
-The one hard part of «plain TypeScript, no DOM» is text: breaking lines needs glyph widths.
-The layout takes a function that measures:
+Decided: the core sets text with `@eventuras/ratio-ui-core/posters`, the code that sets
+Ratio UI's posters. Nothing of it is copied or written again here.
 
 ```ts
-/** The width of a run of text, in the unit of `font.size`. */
-type MeasureText = (
-  text: string,
-  font: { family: string; size: number; weight: 'regular' | 'bold'; letterSpacing: number },
-) => number;
+import { fitText, posterTypeface, wrapText } from '@eventuras/ratio-ui-core/posters';
+
+const face = posterTypeface(book.theme.fonts.body); // family, ascent, descent, measure
+const font = { size: mm(style.size), weight: style.weight, letterSpacing: style.letterSpacing };
+const lines = wrapText(content.text, box.width, font, face.measure);
 ```
 
-This is the shape `@eventuras/ratio-ui-core/posters` already uses, on purpose. Ratio UI's
-posters solve the same problem: `tableMeasure` measures from tables of advance widths read
-from the font files of the faces its themes ship (Source Sans 3, Source Serif 4, Fira Sans,
-Fira Sans Condensed; Latin with Nordic and Western European letters), with each face's ascent
-and descent, and `wrapText` and `fitText` set lines with it. A host on Ratio UI hands that
-measure in and the book is set in the theme's faces, the same on a server, in a browser and
-in a PDF, with no font library.
+- **Measuring** is from tables of advance widths read from the font files, not in a browser,
+  so a server, a browser and the PDF break the same lines. The core breaks them once and both
+  renderers draw those lines.
+- **Units:** `wrapText` works in whatever unit the size is in. A theme's sizes are points;
+  the layout turns them into millimetres and measures in millimetres.
+- **Text that shrinks to fit:** a text slot may give its size as `{ max, min }`, and
+  `fitText` sets it at the largest size that fits its box. Its `overflow` is the
+  `text-overflow` issue, so validation asks the same code that lays the page out.
 
-The core breaks the lines once, and both renderers draw those lines, so a caption does not
-wrap differently on the web and in print. Photo books have little text; this is good enough
-for captions and a page of prose, not for typography. Whether the core calls Ratio UI's
-`wrapText` or has its own is open question 3.
+What follows from using it, to be known before building:
+
+| Limit | What it means here |
+| --- | --- |
+| A line is one run in one weight | No bold or italic words inside a paragraph. A slot is regular or bold as a whole, by its role. Hence plain text, not Markdown, and no Lexical in the surface: a slot's text is edited in a plain text field. |
+| Regular and bold only | No italic face in the tables. A quote is set apart by its style, not by italics. |
+| Four faces have tables | Source Sans 3, Source Serif 4, Fira Sans, Fira Sans Condensed. Another family is measured as Source Sans 3 and its lines may run short or long, unless the host gives its table (`tableMeasure`) in `typefaces`. `validateBook` warns with `unmeasured-face`. |
+| The tables cover Latin with Nordic and Western European letters | Other characters are measured at the average width. |
+| No hyphenation, no justification | Lines break at spaces; a word wider than the box is split. Fine for captions, plain for a page of prose. |
+
+Mixed weights in a line, italics and hyphenation are changes to `wrapText`, so they go to
+Ratio UI as briefs and reach posters and books together. The `text` field can become
+Markdown the day `wrapText` sets runs; `version` is there for that.
 
 ## Renderers
 
@@ -433,8 +445,8 @@ that unstyled means building a component library. So the book packages split in 
 
 - **The surface** (`scribo-book-react/surface`) is one spread that can be edited: slots that
   take focus, a selected slot, drop targets, the focus point and zoom of a photo, and text
-  edited in place with an editor built on `scribo-core` (inline marks only, stored as
-  Markdown). Unstyled, no Ratio UI. An app with another design system builds its editor on this.
+  edited in place in a plain text field laid over the slot, in the slot's own face and size.
+  Unstyled, no Ratio UI components. An app with another design system builds its editor on this.
 - **`BookEditor`** (`scribo-book-editor`) is the whole editor, with Ratio UI as a peer
   dependency, as `scribo-markdown` is the one package that knows eventuras' defaults:
   - spreads in a strip along the bottom, to add, remove and reorder;
@@ -495,7 +507,8 @@ operations and validation. What a poster has that this draft lacked: text that s
 its box (`size: { max, min }`), and a drawing as SVG, which also answers how an agent sees a
 spread without a headless browser.
 
-Two ways to use that, in open question 3 below: build on it, or learn from it.
+The book builds on its text setting (see «Text and fonts»). Whether it should build on its
+layout too is open question 3.
 
 ## For agents
 
@@ -526,7 +539,7 @@ Office's documents (`apps/web/app/features/office`), as a third shelf or as an a
 
 1. **Core, no text layout:** model, ops, validation, templates, roles and `flowBook`, layout of photos. Tests only.
 2. **Reader:** `BookFlow` first (it needs no layout of text), then `BookView`, with a sample book on the demo site.
-3. **Text:** the Markdown subset, `MeasureText`, line breaking, `text-overflow`.
+3. **Text:** text slots set with `wrapText` and `fitText`, `text-overflow`, `unmeasured-face`.
 4. **PDF:** inside pages, then the cover with a spine.
 5. **Editor:** the surface, then `BookEditor` on Ratio UI.
 6. **Agent surface:** `describeBook`, the schemas, `draftBook`.
@@ -542,18 +555,16 @@ can ship as `0.x` and change freely.
 2. **Is `pdf-lib` enough?** It sets the page boxes and embeds fonts and JPEGs; PDF/X and an
    output intent would need its low-level API or another writer. To be checked against the
    printer's requirements.
-3. **How close to Ratio UI's posters?** (a) The book core stays free of dependencies, takes
-   a `MeasureText` in and has its own line breaking, and a host on Ratio UI hands in
-   `tableMeasure`. (b) The book core depends on `@eventuras/ratio-ui-core` and uses
-   `wrapText`, `fitText` and the face tables directly. (c) Pages are laid out by
-   `layoutPoster` itself, extended in Ratio UI with what a page needs. The draft says (a):
-   Scribo has no dependency on Ratio UI today, and `ratio-ui-core` is beta. (b) is less code
-   and one behaviour for text; it is worth it if the posters' text setting is to be the one
-   place text is set.
+3. **Decided: the core depends on `@eventuras/ratio-ui-core`** and sets text with its
+   `wrapText` and `fitText`. Still open beside it: whether a page should one day be laid out
+   by `layoutPoster` itself, extended in Ratio UI, so posters and pages are one thing.
 4. **Free placement:** one more template kind later («custom», with boxes stored in the
    spread), or never?
 5. **Names:** `scribo-book-*`, or `scribo-photobook-*` if books of prose are not coming.
-6. **Ratio UI as a peer of a Scribo package:** new for this repo. The other way is to keep
-   `BookEditor` out of Scribo, in the host or in Ratio UI's own repo.
+6. **Is this still Scribo?** With text set by Ratio UI and no Lexical, the book packages
+   share the repository and its habits with the rest of Scribo, and no code. They could as
+   well be `@eventuras/ratio-ui-book*` in Ratio UI's repository, next to the posters they
+   build on. Staying here keeps «things a person writes» in one place; moving keeps the
+   layout code and its briefs in one place.
 7. **Chapters:** the draft derives them from `title` slots. If a book needs chapters with no
    title page, they become a field of their own on the spread.
