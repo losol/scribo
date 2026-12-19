@@ -28,6 +28,7 @@ export default {
         'scribo-notation',
         'scribo-book-core',
         'scribo-book-react',
+        'scribo-book-pdf',
         'scribo-code-prism',
       ],
     },

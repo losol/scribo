@@ -177,7 +177,8 @@ describe('the cover', () => {
     expect(spine).toMatchObject({
       kind: 'text',
       turn: 90,
-      box: { x: 210, y: 0, width: 12, height: 210 },
+      // The safe distance is kept at the head and the foot.
+      box: { x: 210, y: 10, width: 12, height: 190 },
     });
   });
 

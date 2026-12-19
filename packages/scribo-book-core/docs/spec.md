@@ -11,7 +11,7 @@ what exists, and this is right about where it is going. It is not on the docs si
 | 1. Core: model, operations, templates, the book as a document, layout of photos, validation | Built, in `packages/scribo-book-core` |
 | 2. Reader | Built, in `packages/scribo-book-react` at `./reader`: `BookFlow`, `BookOutline`, `BookView`, `BookPage`, `BookCover`. The core's small text reader (`readText`) came with it |
 | 3. Text set in lines | Built: `layoutBook` sets every text with `@eventuras/ratio-ui-core/posters` (pinned), a text item has its `lines` and `font`, the reader draws those lines, and `validateBook` has `text-overflow`, `unmeasured-face` and `marks-not-set`. Marks inside a line wait for Ratio UI (see «Text and fonts») |
-| 4. PDF | Not started. The cover's layout is already in the core |
+| 4. PDF | Built, in `packages/scribo-book-pdf`: `renderPdf` gives the inside and the cover as two files, with page boxes, embedded fonts and the photos as the files they are; sRGB, or text in CMYK, an output intent where the host gives a profile, and PDF/X-4 on request. Not yet through a printer's preflight |
 | 5. Editor, and Los Office moved to this repository | Not started |
 | 6. Agent surface | Not started. The operations and validation an agent uses are in phase 1 |
 
@@ -53,7 +53,7 @@ document. Its text is: every text in a book is written in a Lexical editor built
 | --- | --- | --- |
 | `@eventuras/scribo-book-core` | The book model, the operations on it, validation, templates and the layout in millimetres. Plain TypeScript: no React, no Lexical, no DOM. | `@eventuras/ratio-ui-core`, at an exact version (it is beta and says to pin), for setting text. It has no dependencies of its own and no React, DOM or CSS. |
 | `@eventuras/scribo-book-react` | The reader at `./reader` (`BookView` for pages, `BookFlow` for the book as one column), with no Lexical, and the editing surface for one spread at `./surface`. Plain elements with `scribo-book-` class names, as `scribo-react` does it. | book-core; for the surface also `scribo-core` and `lexical`, pinned as every Scribo package pins them |
-| `@eventuras/scribo-book-pdf` | A layout in, PDF bytes out: the inside pages as one file and the cover as another. | book-core, a PDF writer (`pdf-lib` is the candidate) |
+| `@eventuras/scribo-book-pdf` | A book in, PDF bytes out: the inside pages as one file and the cover as another. | book-core, `pdf-lib` and its `fontkit` |
 
 `scribo-book-core` runs in a browser, on a server and in an agent's tool, which is what makes
 the agent side cheap: an agent's tool is a thin wrapper round functions that already exist.
@@ -543,8 +543,18 @@ embedded as the JPEGs they are (no recompression). The host hands in `imageBytes
 the font files. The cover is a second file: one page, back, spine and front, with marks or
 boxes for the two folds where the printer wants them.
 
-Colour is sRGB in the first version. Whether a printer wants PDF/X, an output intent or CMYK
-decides how much more this package must do, and is the first open question below.
+Colour is sRGB unless the host asks for CMYK, and then only the text and the paper's colour
+are written in CMYK, black as black ink alone. A photo is never converted in this package:
+that takes a profile and a colour engine, and is done where the photos are kept, on a server,
+which hands in CMYK JPEGs that go in as they are. The host may give an ICC profile, written
+into both files as their output intent.
+
+With `standard: 'pdfx4'` the files are written as PDF/X-4, the standard printers ask for
+today: the output intent is required, text follows its profile's colours, an RGB photo is
+tagged with its profile (sRGB, built in) and left for the printer to convert, every font
+must be embedded, and the file carries the standard's metadata. The result says whether the
+files `conforms`; one that falls short is made without the claim. No preflight tool has
+checked this yet, and a printer's own check has the last word.
 
 ## The printer profile
 
@@ -780,9 +790,11 @@ and in Historia the host API for documents, the photo library with its limit, an
 1. **Which printer?** It sets the formats, the bleed, the page counts, the spine, and whether
    sRGB PDF is enough. Best answered before phase 4, and it may move work into or out of
    `scribo-book-pdf`.
-2. **Is `pdf-lib` enough?** It sets the page boxes and embeds fonts and JPEGs; PDF/X and an
-   output intent would need its low-level API or another writer. To be checked against the
-   printer's requirements.
+2. **Is `pdf-lib` enough?** So far, yes: it sets the page boxes, embeds fonts as subsets and
+   JPEGs as they are (CMYK ones too), and its low-level API writes the output intent, the
+   photos' profiles and the metadata PDF/X-4 asks for. It has had no release since 2021, it
+   always writes a 1.7 header (put right after saving), and its subsetter fails on WOFF2. The
+   PDF/X-4 files are to be checked in a preflight tool and against the printer's requirements.
 3. **Decided: the core depends on `@eventuras/ratio-ui-core`** and sets text with its
    `wrapText` and `fitText`. Still open beside it: whether a page should one day be laid out
    by `layoutPoster` itself, extended in Ratio UI, so posters and pages are one thing.

@@ -9,6 +9,7 @@ const chords = resolve(import.meta.dirname, 'packages/scribo-chords/src');
 const notation = resolve(import.meta.dirname, 'packages/scribo-notation/src');
 const bookCore = resolve(import.meta.dirname, 'packages/scribo-book-core/src');
 const bookReact = resolve(import.meta.dirname, 'packages/scribo-book-react/src');
+const bookPdf = resolve(import.meta.dirname, 'packages/scribo-book-pdf/src');
 
 /**
  * Resolves the workspace's own packages to their source, for tests and the
@@ -37,6 +38,7 @@ export const workspaceSourceAliases: Alias[] = process.env.SCRIBO_TEST_BUILT_PAC
         find: /^@eventuras\/scribo-music-core\/(score|song)$/,
         replacement: `${musicCore}/$1/index.ts`,
       },
+      { find: /^@eventuras\/scribo-book-pdf$/, replacement: `${bookPdf}/index.ts` },
       { find: /^@eventuras\/scribo-book-core$/, replacement: `${bookCore}/index.ts` },
       {
         find: /^@eventuras\/scribo-book-core\/(book|templates|layout|validate)$/,
