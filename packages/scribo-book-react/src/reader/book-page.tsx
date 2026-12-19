@@ -1,10 +1,4 @@
-import {
-  type Book,
-  type Box,
-  placeKey,
-  type SlotRef,
-  type TextStyle,
-} from '@eventuras/scribo-book-core/book';
+import { type Book, type Box, placeKey, type SlotRef } from '@eventuras/scribo-book-core/book';
 import type {
   CoverLayout,
   Item,
@@ -15,7 +9,6 @@ import type {
 import { type CSSProperties, createElement, type ReactNode } from 'react';
 import { type ImageUrl, imageSources } from './images.js';
 import { type BookLabels, labelsWith } from './labels.js';
-import { Inline, Paragraphs } from './text.js';
 
 const MM_PER_POINT = 25.4 / 72;
 const percent = (part: number, whole: number) => `${+((part / whole) * 100).toFixed(4)}%`;
@@ -89,59 +82,77 @@ function Items({
   };
 
   const text = (item: TextItem) => {
-    const style: TextStyle | undefined = book.theme.text[item.style] ?? book.theme.text[item.role];
-    const asked = style ? (typeof style.size === 'number' ? style.size : style.size.max) : 11;
-    // A turned text is one line down a spine, never larger than the spine takes.
-    const points = item.turn ? Math.min(asked, (item.box.width * 0.7) / MM_PER_POINT) : asked;
+    const share = (mm: number) => `${+((mm / frame.width) * 100).toFixed(4)}cqw`;
+    const { font } = item;
     const css: CSSProperties = {
       ...placed(item.box, frame),
       margin: 0,
       padding: 0,
-      overflow: 'hidden',
-      fontFamily: `"${book.theme.fonts[style?.font ?? 'body']}", ${
-        style?.font === 'display' ? 'serif' : 'sans-serif'
-      }`,
+      fontFamily: `"${font.family}", ${font.generic}`,
       // Points on paper, as a share of the frame's width: the text scales with the page.
-      fontSize: `${+(((points * MM_PER_POINT) / frame.width) * 100).toFixed(4)}cqw`,
-      fontWeight: style?.weight === 'bold' ? 700 : 400,
-      lineHeight: style?.lineHeight ?? 1.4,
-      textAlign: style?.align ?? 'start',
+      fontSize: share(font.size * MM_PER_POINT),
+      fontWeight: font.weight === 'bold' ? 700 : 400,
+      lineHeight: share(font.size * font.lineHeight * MM_PER_POINT),
+      textAlign: font.align,
+      // The layout broke the lines; the browser must not break them again.
+      whiteSpace: 'nowrap',
       ...(item.turn
         ? {
             writingMode: 'vertical-rl',
-            whiteSpace: 'nowrap',
-            textAlign: 'center',
-            // The line is as tall as the spine is wide, so the text sits in its middle.
-            lineHeight: `${+((item.box.width / frame.width) * 100).toFixed(4)}cqw`,
             ...(item.turn === -90 ? { transform: 'rotate(180deg)' } : {}),
           }
         : {}),
+    };
+    // Each line where the layout put it, from the box's top (a turned box's leading side).
+    const line = (index: number) => {
+      const one = item.lines[index];
+      if (!one) return null;
+      return (
+        <span
+          key={index}
+          className="scribo-book-line"
+          style={{
+            position: 'absolute',
+            display: 'block',
+            insetBlockStart: share(one.y),
+            insetInlineStart: 0,
+            inlineSize: '100%',
+          }}
+        >
+          {one.text}{' '}
+        </span>
+      );
+    };
+    const all = item.lines.map((_, index) => line(index));
+    const paragraphs = () => {
+      const groups = new Map<number, number[]>();
+      item.lines.forEach((one, index) => {
+        groups.set(one.paragraph, [...(groups.get(one.paragraph) ?? []), index]);
+      });
+      return [...groups].map(([paragraph, indexes]) => (
+        <p key={paragraph} style={{ margin: 0 }}>
+          {indexes.map(line)}
+        </p>
+      ));
     };
     const props = {
       key: `text:${slotKey(item.at)}`,
       className: `scribo-book-text scribo-book-text-${item.role}`,
       'data-slot': item.at.slot,
+      ...(item.overflow ? { 'data-overflow': '' } : {}),
       style: css,
     };
     switch (item.role) {
       case 'title':
-        return createElement(level(headingLevel), props, <Inline markdown={item.markdown} />);
+        return createElement(level(headingLevel), props, all);
       case 'heading':
-        return createElement(level(headingLevel + 1), props, <Inline markdown={item.markdown} />);
+        return createElement(level(headingLevel + 1), props, all);
       case 'quote':
-        return createElement(
-          'blockquote',
-          props,
-          <Paragraphs markdown={item.markdown} spaced={true} />
-        );
+        return createElement('blockquote', props, paragraphs());
       case 'caption':
-        return createElement(
-          item.figure ? 'figcaption' : 'p',
-          props,
-          <Inline markdown={item.markdown} />
-        );
+        return createElement(item.figure ? 'figcaption' : 'p', props, all);
       default:
-        return createElement('div', props, <Paragraphs markdown={item.markdown} spaced={true} />);
+        return createElement('div', props, paragraphs());
     }
   };
 

@@ -2,7 +2,7 @@
 
 A reader for the books of [`@eventuras/scribo-book-core`](https://github.com/losol/scribo/blob/main/packages/scribo-book-core/README.md), in React. It draws a stored book two ways: as one column of plain elements, and as pages and spreads laid out as printed. No editor, no Lexical, no stylesheet.
 
-**Early.** This is the second part of a larger design, in [`docs/spec.md`](https://github.com/losol/scribo/blob/main/packages/scribo-book-core/docs/spec.md). Text on a page is placed in its box and broken by the browser; the lines a printer gets come with the core's text layout. The editing surface comes later, at `./surface`. Pin a version.
+**Early.** This is the second part of a larger design, in [`docs/spec.md`](https://github.com/losol/scribo/blob/main/packages/scribo-book-core/docs/spec.md). The editing surface comes later, at `./surface`. Pin a version.
 
 ```bash
 pnpm add @eventuras/scribo-book-react @eventuras/scribo-book-core react
@@ -52,13 +52,15 @@ The front cover, page 1, the spreads, the last page and the back cover, one stop
 - **Nothing moves** when a page turns. A host that wants a transition adds it on `data-at`, and leaves it out under `prefers-reduced-motion`.
 - **A photo across the fold** is drawn on both pages, each showing its half, and named to a screen reader once.
 
+A text's lines are `scribo-book-line` spans inside its element, and a text that was cut to fit carries `data-overflow`.
+
 The same elements as in the flow, each in its place: a page is a `<section>` named by its number, a photo and its caption are one `<figure>`, a `title` text is a heading (`headingLevel`, 2 when not said) and a `heading` text one below it.
 
 `BookPage` and `BookCover` draw one page and the cover (`panel="front"`, `"back"`, or `"sheet"` for the whole cover laid flat, with the spine) on their own, for a thumbnail or a preview. Both take a layout from `layoutBook(book, { target: "screen" })`.
 
 ### What the page view needs from the app
 
-- **The fonts.** A page names the theme's faces (`Source Serif 4` and `Source Sans 3` in the default theme) and falls back to `serif` and `sans-serif`. The app loads the font files.
+- **The fonts.** The lines of a text come from the layout, which breaks them by the widths of the theme's faces; each is drawn where the layout put it and never broken again. So load the faces the theme names: in a fallback face the lines keep their breaks but run a little short or long. A page names the theme's faces (`Source Serif 4` and `Source Sans 3` in the default theme) and falls back to `serif` and `sans-serif`. The app loads the font files.
 - **Styles for the controls** and anything round the book: `scribo-book-view`, `-stage`, `-page`, `-cover`, `-blank`, `-controls`, `-previous`, `-next`, `-position`. The view carries `data-pages` (`spread` or `single`) and `data-at`.
 - **A shadow, if any, on the pages** (`box-shadow` on `.scribo-book-page` and `.scribo-book-cover`), not as a `filter` on the stage: in Chromium a filter there lets a cropped photo catch clicks outside its page.
 
@@ -85,6 +87,6 @@ The reader's own words (the names of pages and covers, the two buttons, the posi
 
 ## Not here yet
 
-- Text set in lines as a printer gets it, and text that shrinks to fit its slot: a text with a size range is drawn at its largest and cut off at its box.
+- Bold, italic and links inside a text on a page: the core sets a text in one weight, in its words alone. The one-column view draws them.
 - The editing surface, the PDF.
 - Page-turn animation, zoom, a full-screen mode: the host's, round the view.

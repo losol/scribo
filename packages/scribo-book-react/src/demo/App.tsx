@@ -63,8 +63,9 @@ export function App() {
           />
           <p className="demo-note">
             Click the book and use the arrow keys, Home and End. In a narrow window it shows one
-            page at a time. Text is placed in its box and broken by the browser; the lines a printer
-            gets come with the text layout.
+            page at a time. The lines of a text are broken by the layout, from the fonts' own
+            widths, so the screen and a print break them alike; the demo loads no font files, so the
+            letters here are the browser's own.
           </p>
         </>
       ) : null}
@@ -89,7 +90,7 @@ export function App() {
           </div>
           <p className="demo-note">
             The cover is one sheet: back, spine and front. With no printer's profile the spine has a
-            nominal width.
+            nominal width, and a book this thin has no room for a title on it.
           </p>
         </>
       ) : null}

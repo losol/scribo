@@ -68,7 +68,7 @@ export function demoBook(): Book {
       op: 'setText',
       at: { spread: 'home', side: 'right', slot: 'body' },
       markdown:
-        'It rained on the last day, and we did not mind.\n\nThe boat was pulled up, the house was swept, and the key went back under the **third** stone.',
+        'It rained on the last day, and we did not mind. We sat on the steps under the eaves with the last of the coffee and watched the sea go from grey to white and back again.\n\nThe boat was pulled up, the house was swept, and the key went back under the **third** stone. On the road south nobody said much. We were already counting the weeks.',
     },
 
     { op: 'setTemplate', at: { page: 'closing' }, template: 'full-bleed' },

@@ -3,7 +3,7 @@ import { defineVanillaLibConfig } from '@eventuras/vite-config/vanilla-lib';
 /**
  * Builds the package as plain ES modules, one file per source module, so an
  * app that imports `./book` loads none of the layout and the other way
- * round. The package has no dependencies to leave external.
+ * round. Its one dependency, the text setter, is left external.
  */
 export default defineVanillaLibConfig({
   entry: {

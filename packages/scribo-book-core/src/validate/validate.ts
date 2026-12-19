@@ -3,8 +3,10 @@
 // says the rest, and also checks a book that came from somewhere else.
 
 import { allPlaces, assetUse, fillAt, scopeOf } from '../book/places.js';
+import { hasMarks } from '../book/text.js';
 import { type Book, type Place, pageCount, type SlotRef } from '../book/types.js';
 import { layoutBook, type PhotoItem, type PrinterProfile } from '../layout/layout.js';
+import { isMeasured, type Typefaces } from '../layout/set-text.js';
 import { slotOf, templateIndex } from '../templates/builtin.js';
 import type { Template } from '../templates/types.js';
 
@@ -37,6 +39,15 @@ export type IssueCode =
   | 'spine-unknown'
   /** Text on the front or the back within the safe distance of the spine. */
   | 'text-near-fold'
+  /** A text does not fit its slot at its smallest size, and is cut. `data`: `size`. */
+  | 'text-overflow'
+  /**
+   * The theme names a family the core has no widths for and the host gave
+   * none, so its lines are measured as another face's. `data`: `family`.
+   */
+  | 'unmeasured-face'
+  /** A text has marks (bold, italic, a link) that a page does not set yet: it is set plain. */
+  | 'marks-not-set'
   /** A photo with no `alt`: nobody has said what it shows. */
   | 'missing-alt'
   /** An asset no slot shows. `data`: `asset`. */
@@ -59,6 +70,8 @@ export interface ValidateOptions {
   printer?: PrinterProfile;
   /** `print` also asks for what only a print needs: a known spine. */
   for?: 'screen' | 'print';
+  /** The host's own faces, as the layout is given them. */
+  typefaces?: Typefaces;
 }
 
 const DEFAULT_PPI = 300;
@@ -141,7 +154,22 @@ export function validateBook(book: Book, options: ValidateOptions = {}): Issue[]
       target: 'print',
       ...(options.templates ? { templates: options.templates } : {}),
       ...(printer ? { printer } : {}),
+      ...(options.typefaces ? { typefaces: options.typefaces } : {}),
     });
+    for (const item of [...layout.cover.items, ...layout.pages.flatMap((page) => page.items)]) {
+      if (item.kind !== 'text') continue;
+      if (item.overflow) {
+        issues.push({
+          severity: 'error',
+          code: 'text-overflow',
+          at: item.at,
+          data: { size: item.font.size },
+        });
+      }
+      if (hasMarks(item.markdown)) {
+        issues.push({ severity: 'info', code: 'marks-not-set', at: item.at });
+      }
+    }
     const wanted = printer?.minPpi ?? DEFAULT_PPI;
     const { format } = book;
     const lowSeen = new Set<string>();
@@ -220,6 +248,12 @@ export function validateBook(book: Book, options: ValidateOptions = {}): Issue[]
           }
         }
       }
+    }
+  }
+
+  for (const family of new Set([book.theme.fonts.display, book.theme.fonts.body])) {
+    if (!isMeasured(family, options.typefaces)) {
+      issues.push({ severity: 'warning', code: 'unmeasured-face', data: { family } });
     }
   }
 

@@ -104,6 +104,10 @@ importers:
         version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0)(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/scribo-book-core:
+    dependencies:
+      '@eventuras/ratio-ui-core':
+        specifier: 0.11.0
+        version: 0.11.0
     devDependencies:
       '@biomejs/biome':
         specifier: ^2.6.11

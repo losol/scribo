@@ -2,7 +2,7 @@
 
 Books made of pages, photo books first, in plain TypeScript: no React, no Lexical, no DOM. A book is data; this package holds the model, the operations that change it, the templates a page is made from, the book as a document, a layout in millimetres and validation. It runs the same in a browser, on a server and in an agent's tool.
 
-**Early.** This is the first part of a larger design, in [`docs/spec.md`](https://github.com/losol/scribo/blob/main/packages/scribo-book-core/docs/spec.md): text set in lines, a PDF and an editor come after it; the reader is `@eventuras/scribo-book-react`. The model may still change; pin a version.
+**Early.** This is the first part of a larger design, in [`docs/spec.md`](https://github.com/losol/scribo/blob/main/packages/scribo-book-core/docs/spec.md): a PDF and an editor come after it; the reader is `@eventuras/scribo-book-react`. The model may still change; pin a version.
 
 ```bash
 pnpm add @eventuras/scribo-book-core
@@ -93,7 +93,7 @@ A slot's text is Markdown. `readText(markdown)` gives it as paragraphs of runs (
 `layoutBook(book, { target })` places everything. Out come the cover and every page, blank ones too, each with its `trim`, its `bleed` and its items in reading order:
 
 - a **photo** has its `clip` (what is seen), its `image` (where the whole photo lies, larger where it is cropped), where its focus point lies and its `ppi` as printed;
-- a **text** has its box, role and style. Its lines are not set yet: that comes with the text layout;
+- a **text** has its box, its `lines` and the `font` it was set in (see «Text» below);
 - a photo across a spread is two items, one a page, cut at the fold (`across`);
 - `slots` lists every slot's box, filled or not, for an editor to drop into.
 
@@ -101,9 +101,34 @@ A page's coordinates start at the top left of the page as cut. A page has bleed 
 
 The cover is one sheet with `back`, `spine` and `front`. The spine's width comes from a `PrinterProfile` (`spineWidth(pages)`); with none it is a guess, and `spineKnown` is false. A photo across the sheet is not cut at the folds. Text on the spine is turned a quarter (`turn`), and left out where the spine is thinner than the printer's `minSpineForText`.
 
+## Text
+
+The layout sets every text in lines, once, so the screen, a server and a PDF break the same lines. A text item has `lines` (each with its `text`, its left edge `x`, its top `y`, its `baseline`, its `width` and which `paragraph` it is in, in millimetres from the top left of the item's `box`) and `font` (the family, the size in points, the weight, the line height and the alignment). For a turned text, on a spine, the lines are placed in the box turned back upright, and stand in the middle of the spine's width.
+
+It is set with [`@eventuras/ratio-ui-core`](https://www.npmjs.com/package/@eventuras/ratio-ui-core)'s poster code, the package's one dependency, pinned at an exact version. Text is measured from tables of advance widths read from the font files, not in a browser. What follows from that:
+
+- **A text style with a size range shrinks to fit.** `size: { max, min }` is set at the largest size, to half a point, that fits the slot. A text that does not fit at its smallest size is cut after the last line that fits, with an ellipsis, and the item says `overflow`.
+- **A text is set in one weight, in its words alone.** Marks in the Markdown (bold, italic, a link) are kept in the book and in the item's `markdown`, and not set on a page yet. A slot is regular or bold as a whole, by its style.
+- **Four families have tables:** Source Sans 3, Source Serif 4, Fira Sans and Fira Sans Condensed (`MEASURED_FAMILIES`). Another family is set in its own name but measured as Source Sans 3, so its lines may run short or long. Give its widths in `typefaces` to set it exactly:
+
+  ```ts
+  import { tableMeasure } from "@eventuras/ratio-ui-core/posters";
+
+  layoutBook(book, {
+    target: "print",
+    typefaces: { "Playfair Display": { ascent: 1.08, descent: 0.25, measure: tableMeasure(chars, widths) } },
+  });
+  ```
+
+- **The tables cover Latin with Nordic and Western European letters.** Another character is measured at the average width.
+- **No hyphenation and no justification.** Lines break at spaces; a word wider than the box is split.
+- Between two paragraphs there is half a line.
+
+On a spine whose width is a guess (no printer's profile), a text too large for it is left out and nothing is reported: the spine is not known yet.
+
 ## Validation
 
-`validateBook(book, { printer, for })` returns issues as codes, errors first: the host writes the sentences.
+`validateBook(book, { printer, for, typefaces })` returns issues as codes, errors first: the host writes the sentences.
 
 | Code | When |
 | --- | --- |
@@ -112,4 +137,7 @@ The cover is one sheet with `back`, `spine` and `front`. The spine's width comes
 | `focus-in-gutter`, `focus-on-spine` | A photo crosses a fold, and the focus point someone gave it is in the fold. |
 | `empty-slot`, `caption-without-photo` | |
 | `page-count`, `spine-too-thin`, `spine-unknown`, `text-near-fold` | Against the printer. `spine-unknown` only with `for: "print"`. |
+| `text-overflow` | A text does not fit its slot at its smallest size, and is cut. An error. |
+| `unmeasured-face` | The theme names a family with no width table, and the host gave none in `typefaces`. A warning. |
+| `marks-not-set` | A text has marks that a page sets plain. A note. |
 | `missing-alt`, `unused-asset`, `repeated-photo` | Notes. |
