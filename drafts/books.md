@@ -5,7 +5,7 @@ the globs of `docs.config.ts`, so it is not on the docs site.
 
 ## What it is
 
-Books in Los Office: an editor for books made of pages, photo books first, built in Scribo as
+Books in Los Office, a Losol product: an editor for books made of pages, photo books first, built in Scribo as
 notes and songs are. In it a person or an AI agent puts photos and
 short texts on spreads, and the same book is read on the web and sent to a printer as PDF.
 
@@ -22,8 +22,8 @@ document. Its text is: every text in a book is written in a Lexical editor built
 - A book made without care still looks right: templates, not free coordinates.
 - A book on the web is a web document: headings, figures with captions and a reading order,
   not pictures of pages. See «Semantics» below.
-- Scribo keeps no files. Photos, storage, accounts and ordering are the host's: Los Office
-  and whoever serves it. See «In Los Office».
+- The packages keep no files. Photos, storage, accounts and ordering are the host's:
+  Historia, on losol.no. See «The product».
 
 ### Not in the first version
 
@@ -627,40 +627,60 @@ An agent that cannot look at the photos still has `alt`, `takenAt`, the pixel si
 Scribo ships the functions and the schemas. The server that exposes them, and who may call
 it, are the host's.
 
-## In Los Office
+## The product
 
-Los Office (`apps/office` in Civitas, on the Scribo packages from npm) keeps what a citizen
-writes on two shelves, Notater and Sangboka. A book is a third kind of document on a third
-shelf. What that gives, and what it asks:
+Decided by the owner: the photo book is a Losol product, not a part of Civitas.
+
+| Part | Where | What it does |
+| --- | --- | --- |
+| The book packages | This repository, `packages/scribo-book-*` | Model, layout, reader, editing surface, PDF |
+| Los Office, the app | This repository, moved here from Civitas' `apps/office` | The editor people use: a book is a third kind of document beside notes and songs |
+| The host | Historia, on losol.no | Serves Los Office, keeps the books and the photos, knows who is signed in, takes orders for print |
+| Signing in | Keycloak, which the site uses | One person, one id: the owner of books and photos |
+
+Civitas stays a host of Los Office for notes and songs, as today, through the same contract
+(`los-office:api` and the rest, in the app's `host.ts`). Whether it offers books too is
+Civitas' choice later; nothing here depends on it.
+
+### What Los Office already gives a book
 
 | Already there | Used for a book |
 | --- | --- |
 | The envelope: `schema`, `kind`, `title`, `body`, `revision`, `updatedAt` | `kind: 'book'`, the `Book` as the body. The envelope's title is the title; `Book.title` follows it, as a song's does. |
 | Autosave with a revision check, drafts in the browser, «Lagrer …» and «Lagret» | Each op saves as any change does. |
-| Sharing with a family or by a public link, and `ReadOnlyDocument` | A shared book is read in `BookView` and `BookFlow`: the web reader of this draft is the page a link opens. |
+| Sharing and a public link, where the host offers them, and `ReadOnlyDocument` | A shared book is read in `BookView` and `BookFlow`: the web reader of this draft is the page a link opens. |
 | Export and «Last ned alt» | A book as JSON, and as PDF. |
 | Ratio UI, and words in nb and en | The editor's chrome, and the sentences for `validateBook`'s codes. |
 
-What is new, and the larger part of the work outside Scribo:
+Its move here is the checklist in its own README («Movability»): the folder is copied and
+only tooling changes. Here it can use the workspace's packages directly, so a change to the
+book core and to the editor is one PR.
 
+### What is new
+
+- **Historia as a host of Los Office.** Today only Civitas' web is one. Historia gets the
+  same API for documents (list, read, save with a revision, share), for people signed in
+  through Keycloak, and serves the app's build on losol.no.
 - **Photos.** `OfficeStore` holds documents as JSON; a book needs files. The store gets a
-  second part, for a document's assets: put a file and get an `Asset` back, an address for an
-  asset at a width, the original's bytes for the PDF. The host behind it (Civitas' web,
-  `apps/web/app/features/office`) keeps the files, makes the scaled copies and checks who asks.
+  second part, for assets: put a file and get an `Asset` back, an address for an asset at a
+  width, the original's bytes for the PDF. Historia keeps the files, makes the scaled copies
+  and checks who asks.
 - **No host, no photos in localStorage.** On its own, Los Office keeps documents in the
-  browser's localStorage, which has no room for photos. Either books need a host, or the
-  browser's store for them is IndexedDB or the origin's private files.
+  browser's localStorage, which has no room for photos. Books need a host, unless the
+  browser's store for them becomes IndexedDB or the origin's private files.
 - **A public link opens the photos too.** The link's token reads one document today; for a
   book it must read that document's photos and nothing else.
-- **Agents come in through the host.** Los Office is a static page; an agent's tools are the
-  host's API, running the same `scribo-book-core` on the server.
+- **Ordering a printed book.** Historia has products, carts, orders, shipments and Vipps
+  (collections of those names and `packages/vipps`; not read closely for this draft). An order
+  for a book would carry the two PDFs, made on the server by `scribo-book-pdf`, to the printer.
+- **Agents come in through the host.** Los Office is a static page; an agent's tools are
+  Historia's API, running the same `scribo-book-core` on the server, as the person signed in.
 - **PDF in the browser or on the server.** In the browser first, where the editor is; on the
   server when an agent or an order needs it. `scribo-book-pdf` runs in both.
 
 ### Historia as the store for photos
 
-A candidate, checked against `losol/historia` (the Payload CMS Civitas already reads its shop
-and notices from). Its `media` collection has much of what a book's photos need:
+Checked against `losol/historia`, a Payload CMS. Its `media` collection has much of what a book's photos need:
 
 | Has | Where |
 | --- | --- |
@@ -672,13 +692,12 @@ and notices from). Its `media` collection has much of what a book's photos need:
 What does not fit as it is, so the photos would be a new collection in Historia, not `media`:
 
 - **`media` is public and editors-only.** Anyone may read it, and only admins and site
-  editors may add to it. A citizen's photos are private, and citizens add them. A collection
-  of their own, with an owner and no public read, reached by Civitas' web on the citizen's
-  behalf; Los Office never talks to Historia itself, only to its host.
+  editors may add to it. A person's photos are private, and people add their own. So a
+  collection of its own, with an owner and no public read.
 - **Its sizes are crops.** `square`, `landscape`, `banner` and the rest are cut to a fixed
   shape. A book wants the whole picture at several widths (say 480, 960, 1920) and the
   original untouched for print.
-- **The CMS is the editors' room.** Family photos among the notice board's pictures would be
+- **The CMS is the editors' room.** People's own photos among a site's editorial pictures would be
   in the way, in the admin and in backups; a collection apart, hidden from editors, at least.
 
 On cropping: the book needs none done by the store. A slot's `focus` and `zoom` become a clip
@@ -690,15 +709,13 @@ The model does not change either way: an asset has an id and no address, and
 
 What that brief would ask for, as far as this draft has thought it through:
 
-- **A library per person.** Each photo has an owner (the identity provider's subject, the
-  same person in Civitas and in Historia) and may be in albums of that owner. It outlives a
+- **A library per person.** Each photo has an owner (the person's id in Keycloak) and may be in albums of that owner. It outlives a
   book: the same photo can be in two books and a note.
 - **Two kinds of sharing, kept apart.** A shared book must show its photos, so whoever may
   read a book may read the photos in it, with nothing for the owner to do. Sharing an album,
   so that others may put its photos in books of their own, is the owner's choice.
-- **Historia grants, the app says who.** A grant is to an audience Historia does not
-  interpret: a person, a group id, a link's token. Who is in which family stays in Civitas,
-  which tells Historia the reader's subject and groups when it asks.
+- **Grants.** A grant is to a person, to a group or to a link's token. Whether Historia has
+  groups of people of its own (a family, a club), or takes them from Keycloak, is for the brief.
 - **A limit per person**, in bytes of originals, with a default for the site and a value per
   person (a membership could raise it). Also a largest file and a largest picture in pixels,
   and the kinds of file taken. Over the limit an upload is refused with a code; nothing is
@@ -709,8 +726,8 @@ What that brief would ask for, as far as this draft has thought it through:
 - **Removal.** A photo in use in a book is not silently gone: removing it says where it is
   used. A person can take all of theirs out, and have all of theirs removed.
 
-Los Office takes only published packages, pinned exactly (its rule for moving out of
-Civitas), so every phase below that Los Office uses ends in a release to npm.
+Historia takes the packages from npm, so what its server uses (the core, the PDF) is
+released before Historia can use it.
 
 ## Phases
 
@@ -724,8 +741,8 @@ Civitas), so every phase below that Los Office uses ends in a release to npm.
 Each phase is a PR with a changeset; the first three publish nothing a printer sees, so they
 can ship as `0.x` and change freely.
 
-Beside them, in Civitas: the book as a document kind and a shelf in Los Office (after phase
-2, read-only at first), then assets in `OfficeStore` and the host (before phase 5).
+Beside them: Los Office moved into this repository (before phase 5, and it can be first),
+and in Historia the host API for documents, the photo library with its limit, and later orders.
 
 ## Open questions
 
@@ -740,11 +757,11 @@ Beside them, in Civitas: the book as a document kind and a shelf in Los Office (
    by `layoutPoster` itself, extended in Ratio UI, so posters and pages are one thing.
 4. **Free placement:** one more template kind later («custom», with boxes stored in the
    spread), or never?
-5. **Decided: the packages are `@eventuras/scribo-book-*`, in this repository,** as the part
-   of Los Office that Scribo builds. Lexical is in the editing surface only.
-6. **Where photos are kept.** Historia, in a private collection of its own (see «Historia as
-   the store for photos»), or storage of Civitas' own beside the office documents: less to
-   build in Historia, but scaling, storage and picture metadata built a second time. And
-   what Los Office does with no host. To be answered before phase 5.
+5. **Decided: the packages are `@eventuras/scribo-book-*`, in this repository,** beside Los Office,
+   which moves here. Lexical is in the editing surface only.
+6. **Decided: Historia is the host,** for accounts (Keycloak), books, photos with a limit per
+   person, sharing and orders. Open beside it: what Los Office does about books with no host,
+   and whether Civitas and losol.no use the same Keycloak realm, which decides whether a
+   person has one library or two.
 7. **Chapters:** the draft derives them from `title` slots. If a book needs chapters with no
    title page, they become a field of their own on the spread.
