@@ -1,0 +1,113 @@
+# @eventuras/scribo-book-core
+
+Books made of pages, photo books first, in plain TypeScript: no React, no Lexical, no DOM. A book is data; this package holds the model, the operations that change it, the templates a page is made from, the book as a document, a layout in millimetres and validation. It runs the same in a browser, on a server and in an agent's tool.
+
+**Early.** This is the first part of a larger design, in [`docs/spec.md`](https://github.com/losol/scribo/blob/main/packages/scribo-book-core/docs/spec.md): a reader, text set in lines, a PDF and an editor come after it. The model may still change; pin a version.
+
+```bash
+pnpm add @eventuras/scribo-book-core
+```
+
+## A book in a few lines
+
+```ts
+import { applyOps, createBook, flowBook, layoutBook, validateBook } from "@eventuras/scribo-book-core";
+
+let book = createBook({ title: "Summer" });
+
+book = applyOps(book, [
+  { op: "addAsset", asset: { id: "sea", width: 6000, height: 4000, alt: "The sea at dusk" } },
+  { op: "addSpread", spread: { id: "s1", kind: "spread", template: "spread-full", slots: {} } },
+  { op: "placePhoto", at: { spread: "s1", slot: "photo" }, asset: "sea", focus: { x: 0.3, y: 0.5 } },
+]);
+
+validateBook(book); // what is wrong or unwise, as codes
+flowBook(book); // the book as a document: chapters, headings, figures
+layoutBook(book, { target: "print" }); // every photo and text placed, in millimetres
+```
+
+## The entries
+
+| Import | What it is |
+| --- | --- |
+| `@eventuras/scribo-book-core` | Everything below, from one place. |
+| `@eventuras/scribo-book-core/book` | The model, `applyOp` and `applyOps`, `flowBook` and `outlineBook`. Loads no layout. |
+| `@eventuras/scribo-book-core/templates` | The built-in templates and the `Template` type. |
+| `@eventuras/scribo-book-core/layout` | `layoutBook` and `PrinterProfile`. |
+| `@eventuras/scribo-book-core/validate` | `validateBook`. It lays the book out to measure it, so it loads the layout. |
+
+The package is built as one ES module per source file and has `"sideEffects": false`.
+
+## The model
+
+Lengths are millimetres, a photo's own size is pixels, and a place inside a photo or a template is a fraction from 0 to 1. The stored form is the `Book` as JSON.
+
+- A **book** has a format (the page as cut, bleed, safe distance, gutter), a theme, a cover, an opening page, spreads, a closing page, and its assets.
+- The **opening page** is page 1, a right-hand page, alone; the **closing page** is the last. Every **spread** between them is whole, so it can be moved anywhere. A book has `2 × spreads + 2` pages.
+- A spread is one template across both pages (`kind: "spread"`), or a template for each page (`kind: "pages"`). A side left out is blank.
+- The **cover** is one sheet of back, spine and front: one template across it (`kind: "sheet"`), or one for each panel (`kind: "panels"`).
+- A **slot** of a template holds a photo (an asset, a focus point, a zoom) or a text (Markdown).
+- An **asset** is a photo's id, its size in pixels and what is known of it (`alt`, `takenAt`, `meta`). It has no address: the host resolves an id to a file.
+
+`createBook` gives an empty book of 210 × 210 mm; `FORMATS` and `DEFAULT_THEME` are what it starts from.
+
+## Templates
+
+A template is data: named slots, each a box given as fractions of the area it covers, inside the margins. An edge listed in `bleeds` runs to the paper's edge. The order of the slots is the reading order.
+
+| Scope | Built in |
+| --- | --- |
+| `page` | `full-bleed`, `photo`, `photo-caption`, `two-up`, `two-stacked`, `three-up`, `grid-4`, `text`, `title` |
+| `spread` | `spread-full`, `spread-photo-text` |
+| `cover` | `cover-wrap`, `cover-wrap-blurb` |
+| `spine` | `spine-title` |
+
+A text slot has a `role` (`title`, `heading`, `body`, `caption`, `quote`), which says what the text is. A caption names the photo slots it is the caption of (`captionOf`); together they are one figure. A slot of a cover template says which `panel` its box is a fraction of, so a title on the front stays on the front whatever the spine's width.
+
+Every function that reads templates takes `templates`, an app's own beside the built-in ones.
+
+## Operations
+
+Every change is a plain object, applied by a pure function: `applyOp(book, op)` gives a new book and leaves the old one as it was, and `applyOps` applies all of a list or none. An editor's buttons and an agent's tool calls make the same objects.
+
+| Op | What it does |
+| --- | --- |
+| `setTitle`, `setLanguage`, `setFormat`, `setTheme` | The book's own. `setTheme` merges, text styles by name. |
+| `addAsset`, `updateAsset`, `removeAsset` | A photo's facts. An asset a slot shows is not removed. |
+| `addSpread`, `moveSpread`, `removeSpread` | `before` names the spread to go in front of; without it, last. |
+| `setTemplate`, `clearPlace` | A template at a place: a spread or one side of it, the opening or closing page, the cover's sheet or a panel. |
+| `placePhoto`, `setText`, `clearSlot` | A slot's content. |
+
+`setTemplate` keeps what the new template can take: a slot of the same name and kind keeps its content, and what is left fills the slots still empty, kind by kind. A photo that finds no slot is still among the assets; a text that finds none is dropped.
+
+What cannot be is refused with a `BookOpError` and its `code`: `unknown-slot`, `wrong-kind`, `wrong-scope`, `asset-in-use` and so on. What is allowed but unwise is validation's.
+
+## The book as a document
+
+`flowBook(book)` gives the book with no positions in it, in reading order: a `chapter` for each place with a `title` slot (what follows belongs to it), `heading`, `paragraph`, `quote`, `figure` (one or more photos and their caption) and `page-break`. A reader draws it as `<section>`, `<h2>`, `<figure>` and `<figcaption>`; an agent reads it as text. `outlineBook` lists the chapters with their pages.
+
+## Layout
+
+`layoutBook(book, { target })` places everything. Out come the cover and every page, blank ones too, each with its `trim`, its `bleed` and its items in reading order:
+
+- a **photo** has its `clip` (what is seen), its `image` (where the whole photo lies, larger where it is cropped), where its focus point lies and its `ppi` as printed;
+- a **text** has its box, role and style. Its lines are not set yet: that comes with the text layout;
+- a photo across a spread is two items, one a page, cut at the fold (`across`);
+- `slots` lists every slot's box, filled or not, for an editor to drop into.
+
+A page's coordinates start at the top left of the page as cut. A page has bleed on its outer edges and none at the fold. `target: "screen"` clips at the trim and crops each photo exactly as the print does.
+
+The cover is one sheet with `back`, `spine` and `front`. The spine's width comes from a `PrinterProfile` (`spineWidth(pages)`); with none it is a guess, and `spineKnown` is false. A photo across the sheet is not cut at the folds. Text on the spine is turned a quarter (`turn`), and left out where the spine is thinner than the printer's `minSpineForText`.
+
+## Validation
+
+`validateBook(book, { printer, for })` returns issues as codes, errors first: the host writes the sentences.
+
+| Code | When |
+| --- | --- |
+| `missing-asset`, `unknown-template`, `unknown-slot`, `wrong-kind`, `wrong-scope` | The book points at what is not there. Errors. |
+| `low-resolution` | A photo has fewer pixels per inch as printed than the printer wants (300 with no printer). An error under half. |
+| `focus-in-gutter`, `focus-on-spine` | A photo crosses a fold, and the focus point someone gave it is in the fold. |
+| `empty-slot`, `caption-without-photo` | |
+| `page-count`, `spine-too-thin`, `spine-unknown`, `text-near-fold` | Against the printer. `spine-unknown` only with `for: "print"`. |
+| `missing-alt`, `unused-asset`, `repeated-photo` | Notes. |

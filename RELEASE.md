@@ -13,6 +13,7 @@ and the one-time setup that lives outside this repository.
 | `@eventuras/scribo-music-core` | `packages/scribo-music-core` |
 | `@eventuras/scribo-chords`     | `packages/scribo-chords`     |
 | `@eventuras/scribo-notation`   | `packages/scribo-notation`   |
+| `@eventuras/scribo-book-core`  | `packages/scribo-book-core`  |
 | `@eventuras/scribo`            | `packages/scribo`            |
 
 `@eventuras/scribo` is the editor's old name, deprecated since 0.11.0. It only
@@ -155,6 +156,7 @@ pnpm --dir packages/scribo-code-prism publish --access public
 pnpm --dir packages/scribo-music-core publish --access public
 pnpm --dir packages/scribo-chords publish --access public
 pnpm --dir packages/scribo-notation publish --access public
+pnpm --dir packages/scribo-book-core publish --access public
 pnpm --dir packages/scribo-markdown publish --access public
 pnpm --dir packages/scribo publish --access public
 ```

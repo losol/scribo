@@ -85,6 +85,12 @@ jobs:
             dist/markdown.js dist/markdown.d.ts \
             dist/react/index.js dist/react/index.d.ts \
             dist/style.css
+          check packages/scribo-book-core \
+            dist/index.js dist/index.d.ts \
+            dist/book/index.js dist/book/index.d.ts \
+            dist/templates/index.js dist/templates/index.d.ts \
+            dist/layout/index.js dist/layout/index.d.ts \
+            dist/validate/index.js dist/validate/index.d.ts
           check packages/scribo \
             index.js index.d.ts dist/scribo.css \
             plugins/schedule.js plugins/schedule.d.ts \

@@ -12,6 +12,20 @@ import { MarkdownEditor as DeprecatedEditor } from '@eventuras/scribo';
 import { calloutPlugin as deprecatedCallout } from '@eventuras/scribo/plugins/callout';
 import { schedulePlugin as deprecatedSchedule } from '@eventuras/scribo/plugins/schedule';
 import {
+  applyOp,
+  type Book,
+  createBook,
+  layoutBook,
+  validateBook,
+} from '@eventuras/scribo-book-core';
+import { type BookOp, flowBook } from '@eventuras/scribo-book-core/book';
+import { coverImage, type PrinterProfile } from '@eventuras/scribo-book-core/layout';
+import { BUILTIN_TEMPLATES, type Template } from '@eventuras/scribo-book-core/templates';
+import {
+  type Issue,
+  validateBook as validateBookEntry,
+} from '@eventuras/scribo-book-core/validate';
+import {
   $createChordNode,
   $transformChordText,
   CHORDS_NODES,
@@ -171,6 +185,14 @@ const values = {
   sanitizeLinkUrl,
   Toolbar,
   useToolbar,
+  applyOp,
+  createBook,
+  layoutBook,
+  validateBook,
+  flowBook,
+  coverImage,
+  BUILTIN_TEMPLATES,
+  validateBookEntry,
   DeprecatedEditor,
   deprecatedCallout,
   deprecatedSchedule,
@@ -182,6 +204,11 @@ const values = {
 
 /** Every type imported above, under its local name. */
 interface Types {
+  Book: Book;
+  BookOp: BookOp;
+  PrinterProfile: PrinterProfile;
+  Template: Template;
+  Issue: Issue;
   SerializedSongNode: SerializedSongNode;
   ChordsLabels: ChordsLabels;
   ToolbarItem: ToolbarItem;
