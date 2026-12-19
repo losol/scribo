@@ -688,6 +688,27 @@ original. A crop made on the server is a later saving (a smaller print file), no
 The model does not change either way: an asset has an id and no address, and
 `Asset.meta` can carry Historia's id. What Historia needs is a brief for that repository.
 
+What that brief would ask for, as far as this draft has thought it through:
+
+- **A library per person.** Each photo has an owner (the identity provider's subject, the
+  same person in Civitas and in Historia) and may be in albums of that owner. It outlives a
+  book: the same photo can be in two books and a note.
+- **Two kinds of sharing, kept apart.** A shared book must show its photos, so whoever may
+  read a book may read the photos in it, with nothing for the owner to do. Sharing an album,
+  so that others may put its photos in books of their own, is the owner's choice.
+- **Historia grants, the app says who.** A grant is to an audience Historia does not
+  interpret: a person, a group id, a link's token. Who is in which family stays in Civitas,
+  which tells Historia the reader's subject and groups when it asks.
+- **A limit per person**, in bytes of originals, with a default for the site and a value per
+  person (a membership could raise it). Also a largest file and a largest picture in pixels,
+  and the kinds of file taken. Over the limit an upload is refused with a code; nothing is
+  removed. A shared photo counts for its owner only.
+- **Private files stay private.** No public address in the bucket: a file is read through
+  Historia's access check or a short-lived signed address. Scaled copies carry no position
+  from the camera's EXIF.
+- **Removal.** A photo in use in a book is not silently gone: removing it says where it is
+  used. A person can take all of theirs out, and have all of theirs removed.
+
 Los Office takes only published packages, pinned exactly (its rule for moving out of
 Civitas), so every phase below that Los Office uses ends in a release to npm.
 
