@@ -2,7 +2,7 @@
 
 Books made of pages, photo books first, in plain TypeScript: no React, no Lexical, no DOM. A book is data; this package holds the model, the operations that change it, the templates a page is made from, the book as a document, a layout in millimetres and validation. It runs the same in a browser, on a server and in an agent's tool.
 
-**Early.** This is the first part of a larger design, in [`docs/spec.md`](https://github.com/losol/scribo/blob/main/packages/scribo-book-core/docs/spec.md): a reader, text set in lines, a PDF and an editor come after it. The model may still change; pin a version.
+**Early.** This is the first part of a larger design, in [`docs/spec.md`](https://github.com/losol/scribo/blob/main/packages/scribo-book-core/docs/spec.md): text set in lines, a PDF and an editor come after it; the reader is `@eventuras/scribo-book-react`. The model may still change; pin a version.
 
 ```bash
 pnpm add @eventuras/scribo-book-core
@@ -85,6 +85,8 @@ What cannot be is refused with a `BookOpError` and its `code`: `unknown-slot`, `
 ## The book as a document
 
 `flowBook(book)` gives the book with no positions in it, in reading order: a `chapter` for each place with a `title` slot (what follows belongs to it), `heading`, `paragraph`, `quote`, `figure` (one or more photos and their caption) and `page-break`. A reader draws it as `<section>`, `<h2>`, `<figure>` and `<figcaption>`; an agent reads it as text. `outlineBook` lists the chapters with their pages.
+
+A slot's text is Markdown. `readText(markdown)` gives it as paragraphs of runs (plain, bold, italic, code, a link, a line break), which is what a renderer sets; `plainText` and `oneLine` give its words alone. None of them is a Markdown parser: a slot's role says what the text is, so block marks stay as written. [`@eventuras/scribo-book-react`](https://github.com/losol/scribo/blob/main/packages/scribo-book-react/README.md) is the reader built on these.
 
 ## Layout
 

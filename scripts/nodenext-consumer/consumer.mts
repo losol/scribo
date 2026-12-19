@@ -26,6 +26,12 @@ import {
   validateBook as validateBookEntry,
 } from '@eventuras/scribo-book-core/validate';
 import {
+  BookFlow,
+  type BookViewProps,
+  bookStops,
+  type ImageUrl,
+} from '@eventuras/scribo-book-react/reader';
+import {
   $createChordNode,
   $transformChordText,
   CHORDS_NODES,
@@ -193,6 +199,8 @@ const values = {
   coverImage,
   BUILTIN_TEMPLATES,
   validateBookEntry,
+  BookFlow,
+  bookStops,
   DeprecatedEditor,
   deprecatedCallout,
   deprecatedSchedule,
@@ -209,6 +217,8 @@ interface Types {
   PrinterProfile: PrinterProfile;
   Template: Template;
   Issue: Issue;
+  BookViewProps: BookViewProps;
+  ImageUrl: ImageUrl;
   SerializedSongNode: SerializedSongNode;
   ChordsLabels: ChordsLabels;
   ToolbarItem: ToolbarItem;

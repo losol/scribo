@@ -12,6 +12,7 @@ export const DEMOS = [
   { name: 'markdown', package: 'packages/scribo-markdown', path: '/demo/markdown/' },
   { name: 'chords', package: 'packages/scribo-chords', path: '/demo/chords/' },
   { name: 'notation', package: 'packages/scribo-notation', path: '/demo/notation/' },
+  { name: 'books', package: 'packages/scribo-book-react', path: '/demo/books/' },
 ];
 
 /** Runs a command and stops the script if it fails. */

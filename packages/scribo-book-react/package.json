@@ -1,0 +1,67 @@
+{
+  "name": "@eventuras/scribo-book-react",
+  "version": "0.0.0",
+  "description": "A reader for Scribo's books in React: the book as one column of plain elements, and as pages and spreads laid out as printed",
+  "license": "MIT",
+  "homepage": "https://scribo.losol.no/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/losol/scribo.git",
+    "directory": "packages/scribo-book-react"
+  },
+  "bugs": {
+    "url": "https://github.com/losol/scribo/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./reader": {
+      "types": "./dist/reader/index.d.ts",
+      "default": "./dist/reader/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "build:site": "vite build --config vite.config.site.ts",
+    "dev": "vite --config vite.config.site.ts",
+    "preview": "vite preview --config vite.config.site.ts",
+    "lint": "biome check .",
+    "test": "vitest run",
+    "format": "biome format --write .",
+    "format:check": "biome format ."
+  },
+  "dependencies": {
+    "@eventuras/scribo-book-core": "workspace:^"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@eventuras/typescript-config": "^1.1.1",
+    "@eventuras/vite-config": "^0.5.1",
+    "@testing-library/react": "^16.3.2",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@typescript/typescript6": "^6.0.2",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

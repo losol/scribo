@@ -9,7 +9,7 @@ what exists, and this is right about where it is going. It is not on the docs si
 | Phase | State |
 | --- | --- |
 | 1. Core: model, operations, templates, the book as a document, layout of photos, validation | Built, in `packages/scribo-book-core` |
-| 2. Reader | Not started |
+| 2. Reader | Built, in `packages/scribo-book-react` at `./reader`: `BookFlow`, `BookOutline`, `BookView`, `BookPage`, `BookCover`. Text on a page is placed in its box and broken by the browser until phase 3. The core's small text reader (`readText`) came with it |
 | 3. Text set in lines | Not started. `@eventuras/ratio-ui-core` becomes a dependency of the core here; until then it has none |
 | 4. PDF | Not started. The cover's layout is already in the core |
 | 5. Editor, and Los Office moved to this repository | Not started |
