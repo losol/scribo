@@ -59,7 +59,7 @@ export interface SuggestRequest {
   /** In reading order. At most 16. */
   photos?: readonly (AssetId | SuggestPhoto)[];
   texts?: readonly SuggestText[];
-  /** How many suggestions at most. 6 when not said. */
+  /** How many suggestions at most. 4 when not said. */
   count?: number;
   /** The fewest pixels per inch a photo should have: a layout that blows one up past it scores lower. */
   minPpi?: number;
@@ -67,8 +67,12 @@ export interface SuggestRequest {
   typefaces?: Typefaces;
 }
 
-/** How a suggestion's photos are arranged. `text` is one with no photos. */
-export type Arrangement = 'rows' | 'columns' | 'hero' | 'text';
+/**
+ * How a suggestion's photos are arranged: in rows, in columns, in a grid
+ * whose lines run through, or one large with the rest beside it. `text` is
+ * one with no photos.
+ */
+export type Arrangement = 'rows' | 'columns' | 'grid' | 'hero' | 'text';
 
 export interface Suggestion {
   /** A template of the book's own to be: its id is made from its slots. */
@@ -85,6 +89,8 @@ export interface Suggestion {
     balance: number;
     /** How much of the area the photos fill. */
     cover: number;
+    /** How few lines the photos' edges make: 1 for a grid, less the more they are staggered. */
+    lines: number;
     /** On a spread: 1 unless a photo's focus point, or a sliver of it, is at the fold. */
     fold: number;
     /** The share of the photos that keep `minPpi`; 1 when none was asked. */
@@ -117,8 +123,12 @@ interface Photo {
 const MAX_PHOTOS = 16;
 const MAX_IN_ROW = 4;
 const MAX_ROWS = 4;
-/** The fewest cells a photo is given, each way. */
+/** The fewest cells a photo is ever given, each way. */
 const MIN_CELLS = 2;
+/** The fewest it is given while the page is not crowded: a quarter of the page's width. */
+const ROOMY_CELLS = 3;
+/** A photo that keeps less of itself than this is cut too hard. */
+const HARD_CROP = 0.55;
 
 const FALLBACK_STYLE: TextStyle = {
   font: 'body',
@@ -162,25 +172,55 @@ export function suggestLayouts(book: Book, request: SuggestRequest): Suggestion[
   const maker = new Maker(book, request, photos, texts);
   const candidates = maker.candidates();
   candidates.sort((a, b) => b.score - a.score || a.template.id.localeCompare(b.template.id));
-  return pick(candidates, request.count ?? 6);
+  return pick(candidates, request.count ?? 4);
 }
 
-/** The best first, but no more than two of a kind while other kinds are left. */
+/** How far under the best a suggestion may score and still be shown. */
+const NEAR_BEST = 0.15;
+
+/** Two suggestions whose slots are all within a cell of each other: one layout, to the eye. */
+function alike(a: Suggestion, b: Suggestion): boolean {
+  if (a.bleed !== b.bleed || a.template.slots.length !== b.template.slots.length) return false;
+  const near = (one: number, other: number) => Math.abs(one - other) < 0.09;
+  return a.template.slots.every((slot, index) => {
+    const other = b.template.slots[index];
+    return (
+      other !== undefined &&
+      slot.kind === other.kind &&
+      near(slot.box.x, other.box.x) &&
+      near(slot.box.y, other.box.y) &&
+      near(slot.box.width, other.box.width) &&
+      near(slot.box.height, other.box.height)
+    );
+  });
+}
+
+/**
+ * The best first: one of each kind while other kinds are left, none that
+ * looks like one already chosen, and none far under the best. Few and good
+ * rather than many.
+ */
 function pick(sorted: readonly Suggestion[], count: number): Suggestion[] {
+  const best = sorted[0]?.score ?? 0;
+  const good = sorted.filter((one) => one.score >= best - NEAR_BEST);
   const chosen: Suggestion[] = [];
-  const kinds = new Map<string, number>();
+  const kinds = new Set<string>();
   const later: Suggestion[] = [];
-  for (const one of sorted) {
+  for (const one of good) {
+    if (chosen.length >= count) break;
+    if (chosen.some((other) => alike(one, other))) continue;
     const kind = `${one.arrangement}/${one.text ?? ''}/${one.bleed}`;
-    const had = kinds.get(kind) ?? 0;
-    if (had >= 2) later.push(one);
+    if (kinds.has(kind)) later.push(one);
     else {
-      kinds.set(kind, had + 1);
+      kinds.add(kind);
       chosen.push(one);
     }
-    if (chosen.length >= count) return chosen;
   }
-  return [...chosen, ...later].slice(0, Math.max(0, count));
+  for (const one of later) {
+    if (chosen.length >= count) break;
+    if (!chosen.some((other) => alike(one, other))) chosen.push(one);
+  }
+  return chosen.slice(0, Math.max(0, count));
 }
 
 /** What a place holds now, as a request: its photos and texts in reading order. */
@@ -301,7 +341,14 @@ function apportion(shares: readonly number[], total: number, least: number): num
     given[index] = (given[index] ?? 0) + 1;
     left -= 1;
   }
-  return given.map((value) => (value + min) * STEP);
+  const cells = given.map((value) => value + min);
+  // Shares that are all but equal are made equal: one line less to look at.
+  const most = Math.max(...cells);
+  const fewest = Math.min(...cells);
+  if (most - fewest === 1 && units % cells.length === 0) {
+    return cells.map(() => (units / cells.length) * STEP);
+  }
+  return cells.map((value) => value * STEP);
 }
 
 /** Every way to cut `n` in order into runs of 1 to 4, in at most 4 runs. */
@@ -362,6 +409,8 @@ class Maker {
   private readonly captions: SuggestText[];
   private readonly main: SuggestText[];
   private readonly seen = new Set<string>();
+  /** The fewest cells a photo gets here, each way. */
+  private readonly least: number;
 
   constructor(
     private readonly book: Book,
@@ -370,6 +419,7 @@ class Maker {
     texts: SuggestText[]
   ) {
     this.grid = request.scope === 'spread' ? SPREAD_GRID : PAGE_GRID;
+    this.least = photos.length <= 6 ? ROOMY_CELLS : MIN_CELLS;
     const { area, paper } = templateArea(book.format, request.scope, request.side ?? 'right');
     this.area = area;
     this.paper = paper;
@@ -388,7 +438,9 @@ class Maker {
         if (made) out.push(made);
         continue;
       }
-      for (const bleed of [false, true]) {
+      // Photos with captions stay inside the margins: a caption cannot follow one to the paper's edge.
+      const captioned = plan.caption !== undefined || this.photos.some((one) => one.caption);
+      for (const bleed of captioned ? [false] : [false, true]) {
         const region = this.withCaption(plan);
         if (!region) continue;
         for (const { arrangement, rects } of this.arrangements(region.photos)) {
@@ -468,21 +520,22 @@ class Maker {
     };
 
     if (this.photos.length === 0) {
-      // Texts alone: a column, from the top or in the middle of the height.
+      // Texts alone: a column from the left margin, full or at a narrower
+      // measure, standing at the head of the page or at its foot.
       const columns = spread
         ? [
-            { x: 1, w: 10 },
-            { x: 13, w: 10 },
+            { x: 0, w: 10 },
+            { x: 12, w: 10 },
           ]
         : [
             { x: 0, w: 12 },
-            { x: 2, w: 8 },
+            { x: 0, w: 8 },
           ];
       for (const { x, w } of columns) {
         const top = this.stack(x, 0, w, R);
         if (!top) continue;
         plans.push({ texts: top });
-        const down = Math.floor(((R - height(top)) / 2) * 2) / 2;
+        const down = Math.floor((R - height(top)) * 2) / 2;
         if (down >= 1) {
           plans.push({
             texts: top.map((one) => ({ ...one, rect: { ...one.rect, y: one.rect.y + down } })),
@@ -595,7 +648,7 @@ class Maker {
           return Math.sqrt(mean) / group.reduce((sum, one) => sum + wide(one, mean), 0);
         }),
         region.h,
-        MIN_CELLS
+        this.least
       );
       if (heights) {
         const rects: Rect[] = [];
@@ -606,7 +659,7 @@ class Maker {
           const widths = apportion(
             group.map((one) => wide(one, mean)),
             region.w,
-            MIN_CELLS
+            this.least
           );
           const h = heights[index] ?? 0;
           if (!widths) ok = false;
@@ -620,6 +673,31 @@ class Maker {
           y += h;
         });
         if (ok) out.push({ arrangement: 'rows', rects });
+
+        // A grid: rows of the same number share their columns, so every line runs through.
+        const across = parts[0] ?? 0;
+        if (groups.length > 1 && across > 1 && parts.every((size) => size === across)) {
+          const shares = Array.from({ length: across }, (_, column) =>
+            groups.reduce((sum, group) => {
+              const one = group[column];
+              return one ? sum + wide(one, meanOf(group)) : sum;
+            }, 0)
+          );
+          const widths = apportion(shares, region.w, this.least);
+          if (widths) {
+            const grid: Rect[] = [];
+            let top = region.y;
+            for (const h of heights) {
+              let x = region.x;
+              for (const w of widths) {
+                grid.push({ x, y: top, w, h });
+                x += w;
+              }
+              top += h;
+            }
+            out.push({ arrangement: 'grid', rects: grid });
+          }
+        }
       }
 
       // Columns: the same, turned.
@@ -630,7 +708,7 @@ class Maker {
           return Math.sqrt(mean) / group.reduce((sum, one) => sum + tall(one, mean), 0);
         }),
         region.w,
-        MIN_CELLS
+        this.least
       );
       if (widths && n > 1) {
         const rects: Rect[] = [];
@@ -641,7 +719,7 @@ class Maker {
           const heightsIn = apportion(
             group.map((one) => tall(one, mean)),
             region.h,
-            MIN_CELLS
+            this.least
           );
           const w = widths[index] ?? 0;
           if (!heightsIn) ok = false;
@@ -671,11 +749,11 @@ class Maker {
           const total = across ? region.w : region.h;
           const big = Math.round(total * share * 2) / 2;
           const small = total - big;
-          if (big < MIN_CELLS || small < MIN_CELLS) continue;
+          if (big < this.least || small < this.least) continue;
           const line = apportion(
             rest.map((one) => (across ? 1 / one.aspect : one.aspect)),
             across ? region.h : region.w,
-            MIN_CELLS
+            this.least
           );
           if (!line) continue;
           const first = where === 'left' || where === 'top';
@@ -806,15 +884,20 @@ class Maker {
     if (this.seen.has(signature)) return undefined;
     this.seen.add(signature);
 
-    const parts = this.score(photoSlots);
+    const { parts, penalty } = this.score(photoSlots);
     const score =
       this.photos.length === 0
         ? 0.5
-        : 0.4 * parts.crop +
-          0.2 * parts.balance +
-          0.2 * parts.cover +
-          0.1 * parts.fold +
-          0.1 * parts.ppi;
+        : Math.max(
+            0,
+            0.35 * parts.crop +
+              0.15 * parts.balance +
+              0.15 * parts.cover +
+              0.15 * parts.lines +
+              0.1 * parts.fold +
+              0.1 * parts.ppi -
+              penalty
+          );
     return {
       template: { id: nameOf(this.request.scope, all), scope: this.request.scope, slots: all },
       slots,
@@ -828,9 +911,10 @@ class Maker {
 
   /**
    * Room for the photos' own captions: each is taken off the foot of its
-   * photo's rectangle. Photos that stand side by side, at the same height,
-   * all stop at the same line, so their captions start level. Undefined when
-   * a caption leaves its photo too little.
+   * photo's rectangle. Every photo that ends on the same line as a captioned
+   * one, with a caption or without, ends as much higher: the line stays
+   * straight across the page, and the captions start level. Undefined when a
+   * caption leaves a photo too little.
    */
   private ownCaptions(rects: readonly Rect[]): { shown: Rect; caption?: Rect }[] | undefined {
     const { columns: C } = this.grid;
@@ -846,7 +930,7 @@ class Maker {
     for (const [index, rect] of rects.entries()) {
       const level = rects.reduce(
         (most, other, at) =>
-          Math.abs(other.y - rect.y) < 1e-9 && Math.abs(other.h - rect.h) < 1e-9
+          Math.abs(other.y + other.h - (rect.y + rect.h)) < 1e-9
             ? Math.max(most, need[at] ?? 0)
             : most,
         0
@@ -866,9 +950,11 @@ class Maker {
     return out;
   }
 
-  private score(photoSlots: readonly SlotSpec[]): Suggestion['parts'] {
+  private score(photoSlots: readonly SlotSpec[]): { parts: Suggestion['parts']; penalty: number } {
     const { photos, area, paper } = this;
-    if (photos.length === 0) return { crop: 1, balance: 1, cover: 0, fold: 1, ppi: 1 };
+    if (photos.length === 0) {
+      return { parts: { crop: 1, balance: 1, cover: 0, lines: 1, fold: 1, ppi: 1 }, penalty: 0 };
+    }
     const { format, theme } = this.book;
     const fold = format.width;
     const near = format.gutter + format.safe;
@@ -881,11 +967,15 @@ class Maker {
     let off = 0;
     let folds = 0;
     let sharp = 0;
+    let hard = false;
+    let slivers = false;
     photos.forEach((photo, index) => {
       const box = boxes[index];
       if (!box || box.width <= 0 || box.height <= 0) return;
       const shape = box.width / box.height;
-      crop += (photo.weight / weights) * Math.min(shape / photo.aspect, photo.aspect / shape);
+      const kept = Math.min(shape / photo.aspect, photo.aspect / shape);
+      if (kept < HARD_CROP) hard = true;
+      crop += (photo.weight / weights) * kept;
       off += Math.abs((areas[index] ?? 0) / total - photo.weight / weights);
       const placed = coverImage(box, photo.pixels, photo.content);
       if (this.request.minPpi === undefined || placed.ppi >= this.request.minPpi) sharp += 1;
@@ -894,16 +984,32 @@ class Maker {
       if (!crosses) folds += 1;
       else if (Math.abs(placed.focus.x - fold) < near) folds += 0.3;
       else {
+        // Over the fold goes a large photo, with a good part of it on each page.
         const sliver = Math.min(fold - box.x, box.x + box.width - fold) / box.width;
-        folds += sliver < 0.15 ? 0.6 : 1;
+        const poor = sliver < 0.25 || box.width < fold * 0.6;
+        if (poor) slivers = true;
+        folds += poor ? 0.5 : 1;
       }
     });
+    // Straight lines: the fewer places an edge is at, the calmer the page. A
+    // grid of the photos has the fewest there can be.
+    const edges = (values: number[]) =>
+      new Set(values.map((value) => Math.round(value * 1e4))).size;
+    const lines =
+      edges(photoSlots.flatMap(({ box }) => [box.x, box.x + box.width])) +
+      edges(photoSlots.flatMap(({ box }) => [box.y, box.y + box.height]));
+    const fewest = Math.ceil(2 * Math.sqrt(photos.length)) + 2;
     return {
-      crop: round(crop),
-      balance: round(1 - off / 2),
-      cover: round(Math.min(1, total / (area.width * area.height))),
-      fold: round(folds / photos.length),
-      ppi: round(sharp / photos.length),
+      parts: {
+        crop: round(crop),
+        balance: round(1 - off / 2),
+        cover: round(Math.min(1, total / (area.width * area.height))),
+        lines: round(Math.min(1, fewest / lines)),
+        fold: round(folds / photos.length),
+        ppi: round(sharp / photos.length),
+      },
+      // What no good layout does: cut a photo hard, or leave a sliver of one over the fold.
+      penalty: (hard ? 0.2 : 0) + (slivers ? 0.2 : 0),
     };
   }
 }

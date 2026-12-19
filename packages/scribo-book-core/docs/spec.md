@@ -268,12 +268,18 @@ Such a template is made in one of two ways, both in the core:
   not what is stored: what comes out is slots with boxes in fractions, like any template.
 - **Suggested** (`suggestLayouts`, at `./suggest`): the photos and texts of one page or one
   spread in, several ranked layouts out, each a template with its slots filled. Photos are
-  seated in rows, columns, or one large with the rest beside it. A photo may have a caption
-  of its own, which goes right under it; a title and a description go in a column or a band
+  seated in rows, columns, a grid, or one large with the rest beside it. A photo may have a
+  caption of its own, which goes right under it; a title and a description go in a column or a band
   sized to what they need, the title close over the text it heads, or the title above the
   photos and the rest below. A suggestion is scored on crop, on how each photo's area matches
-  its `weight`, on how much of the page the photos fill, on the fold, and on resolution.
-  Nothing is random: the same content gives the same list.
+  its `weight`, on how much of the page the photos fill, on how few lines their edges make,
+  on the fold, and on resolution. Nothing is random: the same content gives the same list.
+- **The rules of a suggested layout.** Text starts at the left; nothing is centred, and the
+  standard theme centres no style. Lines are straight: a photo that ends on the same line as
+  a captioned one stops as much higher, with a caption of its own or without, and a grid
+  whose lines run through scores over staggered rows. Photos with captions stay inside the
+  margins. Over the fold goes only a large photo with a good part on each page. The list is
+  short, four unless more are asked for, with no two alike and none far under the best.
 
 A photo's `weight` in a request is how a person's preference reaches the layout: stars on a
 photo, one to five, become weights, and a photo with more gets more of the page. Where the

@@ -116,13 +116,15 @@ const suggestions = suggestLayouts(book, {
 book = applyOps(book, suggestionOps({ spread: "s1", side: "right" }, suggestions[0]));
 ```
 
-- **Photos** are seated in rows, in columns, or one large with the rest beside it, on the grid, in the order given: slot `photo-2` holds the second photo. Up to 16.
+- **Photos** are seated in rows, in columns, in a grid, or one large with the rest beside it, on the grid, in the order given: slot `photo-2` holds the second photo. Up to 16.
+- **Straight lines:** the fewer places the photos' edges are at, the better a layout scores, so a grid whose lines run through beats staggered rows. Shares that are all but equal are made equal. While the page is not crowded (six photos or fewer), no photo is narrower or lower than a quarter of the page.
 - **`weight`** says how much a photo matters beside the others: one with 3 is given about three times the area of one with 1. This is where a person's stars on a photo go.
-- **Captions:** a photo's own `caption` goes right under that photo, and the two are one figure. Any of the photos may have one: one, some or all. Photos standing side by side stop at one line, so their captions start level. A text with the role `caption` is one caption for all the photos, and goes under them.
+- **Captions:** a photo's own `caption` goes right under that photo, and the two are one figure. Any of the photos may have one: one, some or all. Every photo that ends on the same line as a captioned one stops as much higher, with a caption or without: the line stays straight across the page, and the captions start level. Photos with captions stay inside the margins. A text with the role `caption` is one caption for all the photos, and goes under them.
 - **A title and a description:** texts that are not captions go in a column beside the photos, or a band above or below, sized to what they need at their style's size, so none is cut. A title or a heading stands close over the text it heads: nothing is put between them. With a title and more, one arrangement puts the title above the photos and the rest below (`text: 'around'`).
-- **Bleed:** each arrangement is tried inside the margins and with the photos run to the paper's edge.
-- **The score** (0 to 1) weighs how little the photos are cropped, how well each one's area matches its weight, how much of the page they fill, whether a focus point or a sliver of a photo lands at the fold of a spread, and, with `minPpi`, whether each has the pixels for its size. `parts` has each number.
-- **The same content gives the same suggestions**, in the same order: nothing is random. The list holds no more than two of a kind while other kinds are left, so the first six differ.
+- **Text starts at the left.** Nothing is centred: a title and a description stand at the left margin or at the photos' edge, and texts alone make a column from the left margin, at the head of the page or at its foot.
+- **Bleed:** each arrangement is tried inside the margins and, when no photo has a caption, with the photos run to the paper's edge.
+- **The score** (0 to 1) weighs how little the photos are cropped, how well each one's area matches its weight, how much of the page they fill, how few lines the photos' edges make, whether a focus point, a sliver of a photo or a small photo lands at the fold of a spread, and, with `minPpi`, whether each has the pixels for its size. `parts` has each number. A layout that keeps less than 55 % of a photo, or leaves a sliver over the fold, is marked down hard.
+- **The same content gives the same suggestions**, in the same order: nothing is random. **Few and good:** four at most unless `count` asks for more, one of each kind while other kinds are left, none that looks like one already in the list, and none that scores far under the best. A page may get fewer than four.
 
 `suggestFor(book, place)` suggests other layouts for what a page or a spread already holds: the button that shuffles a page. A caption stays with its photo. `suggestionOps(place, suggestion)` gives the operations that set one: the template goes into the book's own, is set, and filled.
 

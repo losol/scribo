@@ -28,7 +28,7 @@ const boxesOverlap = (a: { x: number; y: number; width: number; height: number }
 describe('suggestLayouts', () => {
   it('gives several layouts, best first, each a template with its slots filled', () => {
     const list = suggestLayouts(album(), { scope: 'page', photos: ['w1', 't1', 'w2'] });
-    expect(list).toHaveLength(6);
+    expect(list).toHaveLength(4);
     for (const one of list) {
       expect(one.template.scope).toBe('page');
       expect(one.template.id).toMatch(/^auto-[0-9a-z]+$/);
@@ -45,7 +45,7 @@ describe('suggestLayouts', () => {
     }
     const scores = list.map((one) => one.score);
     expect(scores).toEqual([...scores].sort((a, b) => b - a));
-    expect(new Set(list.map((one) => one.template.id)).size).toBe(6);
+    expect(new Set(list.map((one) => one.template.id)).size).toBe(list.length);
   });
 
   it('gives the same suggestions for the same content', () => {
@@ -133,7 +133,7 @@ describe('suggestLayouts', () => {
       photos: ['w1', { asset: 't1', caption: 'Ida on the pier.' }, 'w2'],
       count: 30,
     });
-    expect(list.length).toBeGreaterThan(5);
+    expect(list.length).toBeGreaterThan(2);
     for (const { template, slots } of list) {
       expect(template.slots.map((slot) => slot.name)).toEqual([
         'photo-1',
@@ -150,23 +150,6 @@ describe('suggestLayouts', () => {
       expect(caption.box.x).toBeCloseTo(photo.box.x, 5);
       expect(caption.box.width).toBeLessThanOrEqual(photo.box.width + 1e-6);
       expect(photo.bleeds ?? []).not.toContain('bottom');
-    }
-  });
-
-  it('lets photos side by side stop at one line when one of them has a caption', () => {
-    const list = suggestLayouts(album(), {
-      scope: 'page',
-      photos: [{ asset: 'w1', caption: 'The quay.' }, 'w2'],
-      count: 30,
-    });
-    const beside = list.filter(({ template }) => {
-      const [a, , b] = template.slots;
-      return a && b && Math.abs(a.box.y - b.box.y) < 1e-6 && a.box.x !== b.box.x;
-    });
-    expect(beside.length).toBeGreaterThan(0);
-    for (const { template } of beside) {
-      const [a, , b] = template.slots;
-      expect(a!.box.height).toBeCloseTo(b!.box.height, 5);
     }
   });
 
@@ -308,7 +291,7 @@ describe('suggestLayouts', () => {
       photos: ['w1', 't1', 'w2', 't2'],
       count: 20,
     });
-    expect(list.length).toBeGreaterThan(5);
+    expect(list.length).toBeGreaterThan(1);
     for (const one of list) {
       expect(one.template.scope).toBe('spread');
       expect(one.parts.fold).toBeGreaterThan(0);
@@ -317,6 +300,95 @@ describe('suggestLayouts', () => {
     // A focus point at the fold costs.
     const centred = suggestLayouts(album(), { scope: 'spread', photos: ['w1'] });
     expect(centred[0]?.parts.fold).toBeLessThan(1);
+  });
+
+  it('keeps a line straight across photos with a caption and without', () => {
+    const list = suggestLayouts(album(), {
+      scope: 'page',
+      photos: ['w1', { asset: 't1', caption: 'Ida on the pier.' }, 'w2', 't2'],
+      count: 40,
+    });
+    expect(list.length).toBeGreaterThan(0);
+    for (const { template } of list) {
+      const photos = template.slots.filter((slot) => slot.kind === 'photo');
+      const captioned = photos.find((slot) => slot.name === 'photo-2');
+      const caption = template.slots.find((slot) => slot.captionOf?.includes('photo-2'));
+      expect(captioned && caption).toBeTruthy();
+      const foot = captioned!.box.y + captioned!.box.height;
+      // No photo ends in the caption's band: one that would have, ends where the captioned one does.
+      const end = caption!.box.y + caption!.box.height;
+      for (const photo of photos) {
+        const at = photo.box.y + photo.box.height;
+        expect(at > foot + 1e-5 && at < end + 1e-5).toBe(false);
+      }
+    }
+  });
+
+  it('keeps photos with captions inside the margins', () => {
+    const list = suggestLayouts(album(), {
+      scope: 'page',
+      photos: [{ asset: 'w1', caption: 'The quay.' }, 'w2', 't1'],
+      count: 40,
+    });
+    expect(list.every((one) => !one.bleed)).toBe(true);
+    const plain = suggestLayouts(album(), { scope: 'page', photos: ['w1', 'w2', 't1'], count: 40 });
+    expect(plain.some((one) => one.bleed)).toBe(true);
+  });
+
+  it('seats four photos in a grid whose lines run through', () => {
+    const list = suggestLayouts(album(), {
+      scope: 'page',
+      photos: ['w1', 'w2', 'w3', 't1'],
+      count: 40,
+    });
+    const grid = list.find((one) => one.arrangement === 'grid' && !one.bleed);
+    expect(grid).toBeDefined();
+    const [a, b, c, d] = grid!.template.slots.map((slot) => slot.box);
+    expect(c!.x).toBeCloseTo(a!.x, 5);
+    expect(c!.width).toBeCloseTo(a!.width, 5);
+    expect(d!.x).toBeCloseTo(b!.x, 5);
+    expect(b!.y).toBeCloseTo(a!.y, 5);
+    expect(d!.y).toBeCloseTo(c!.y, 5);
+    expect(grid!.parts.lines).toBe(1);
+  });
+
+  it('gives few, and no two that look alike', () => {
+    const near = (a: number, b: number) => Math.abs(a - b) < 0.09;
+    for (const photos of [['w1'], ['w1', 't1'], ['w1', 't1', 'w2', 't2', 'w3', 't3']]) {
+      const list = suggestLayouts(album(), { scope: 'page', photos });
+      expect(list.length).toBeGreaterThan(0);
+      expect(list.length).toBeLessThanOrEqual(4);
+      expect(list.every((one) => one.score >= list[0]!.score - 0.15)).toBe(true);
+      list.forEach((one, index) => {
+        for (const other of list.slice(index + 1)) {
+          const same =
+            one.bleed === other.bleed &&
+            one.template.slots.every((slot, at) => {
+              const box = other.template.slots[at]!.box;
+              return (
+                near(slot.box.x, box.x) &&
+                near(slot.box.y, box.y) &&
+                near(slot.box.width, box.width) &&
+                near(slot.box.height, box.height)
+              );
+            });
+          expect(same).toBe(false);
+        }
+      });
+    }
+  });
+
+  it('centres no text: every style of the standard theme starts at the left', () => {
+    const styles = Object.values(createBook({ title: 'Album' }).theme.text);
+    expect(styles.length).toBeGreaterThan(0);
+    expect(styles.every((style) => style.align === 'start')).toBe(true);
+    const list = suggestLayouts(album(), {
+      scope: 'page',
+      texts: [{ role: 'title', markdown: 'Summer' }, { markdown: 'Six weeks by the water.' }],
+    });
+    for (const { template } of list) {
+      expect(template.slots.every((slot) => slot.box.x < 1e-6)).toBe(true);
+    }
   });
 
   it('lays out texts alone', () => {
