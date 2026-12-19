@@ -319,7 +319,7 @@ function layoutBook(book: Book, options: {
   templates?: Template[];
   /** Screen: no bleed, clipped at the trim. Print: with bleed. */
   target: 'screen' | 'print';
-  fonts: FontMetrics; // see below
+  measure: MeasureText; // see below
 }): BookLayout;
 
 interface BookLayout {
@@ -361,21 +361,28 @@ shows single pages and one that shows spreads use the same layout. Items are in 
 ### Text and fonts
 
 The one hard part of «plain TypeScript, no DOM» is text: breaking lines needs glyph widths.
-The layout takes them in:
+The layout takes a function that measures:
 
 ```ts
-interface FontMetrics {
-  /** The width of a run of text at size 1, for a font name and weight. */
-  advance(text: string, font: string, weight: number): number;
-  ascent(font: string): number;
-  descent(font: string): number;
-}
+/** The width of a run of text, in the unit of `font.size`. */
+type MeasureText = (
+  text: string,
+  font: { family: string; size: number; weight: 'regular' | 'bold'; letterSpacing: number },
+) => number;
 ```
 
+This is the shape `@eventuras/ratio-ui-core/posters` already uses, on purpose. Ratio UI's
+posters solve the same problem: `tableMeasure` measures from tables of advance widths read
+from the font files of the faces its themes ship (Source Sans 3, Source Serif 4, Fira Sans,
+Fira Sans Condensed; Latin with Nordic and Western European letters), with each face's ascent
+and descent, and `wrapText` and `fitText` set lines with it. A host on Ratio UI hands that
+measure in and the book is set in the theme's faces, the same on a server, in a browser and
+in a PDF, with no font library.
+
 The core breaks the lines once, and both renderers draw those lines, so a caption does not
-wrap differently on the web and in print. The host makes `FontMetrics` from the font files it
-uses (in the browser with canvas, on a server with a font library). Photo books have little
-text; this is good enough for captions and a page of prose, not for typography.
+wrap differently on the web and in print. Photo books have little text; this is good enough
+for captions and a page of prose, not for typography. Whether the core calls Ratio UI's
+`wrapText` or has its own is open question 3.
 
 ## Renderers
 
@@ -448,13 +455,47 @@ Where Ratio UI comes in, and where it does not:
 | `BookFlow`, the one-column view | The site's, so Ratio UI's typography where the site uses it |
 | The pages themselves, on screen and in print | The book's `theme`, in fixed values: a PDF reads no CSS variables, and a page must not change with the site's dark mode |
 
-A book theme can still be made from Ratio UI's tokens (its type scale, its colours), by a
-function in the host or in `scribo-book-editor` that reads the tokens once and writes fixed
-values into `theme`. The core never sees a token.
+### What Ratio UI already has
 
-What the editor needs that Ratio UI lacks (a reorderable strip and a drop target are the
-likely ones) goes to Ratio UI as a brief, not into Scribo. This draft was written without
-Ratio UI's source at hand, so which components exist is not checked.
+Checked against `losol/ratio-ui` at `@eventuras/ratio-ui` 2.45.0 and
+`@eventuras/ratio-ui-core` 0.11.0 (the core is marked beta):
+
+| Need | In Ratio UI |
+| --- | --- |
+| A tray of photos to put into slots | `Shelf` with `useShelfSurface` (`@eventuras/ratio-ui/shelf`): a tile goes onto a surface by drag, by tap or from the keyboard, all three equal, with a live region reading out what happened. A slot is a surface; the tray is a shelf of photo tiles. |
+| A book theme in fixed values | `resolveTheme` in `ratio-ui-core`: a theme (Bureau, Tabula) as sRGB strings, sizes in points and font names, made for «a renderer without a CSS engine». `bookTheme(resolveTheme(bureau))` in `scribo-book-editor` writes them into the book's `theme`. |
+| Text measured without a DOM | `tableMeasure`, `wrapText`, `fitText` and the face tables in `ratio-ui-core/posters`, as above. |
+| A figure with its caption | `Image` (`core/Image`): `caption` wraps the picture in `<figure>` with `<figcaption>`, `renderer` lets the host draw the picture, `expandable` opens it full size. |
+| Headings, quotes, the outline | `Heading`, `Blockquote`, `TableOfContents`, `SectionNav`, `SkipLink`. |
+| Adding photos | `FileUpload` (beta): picker and drop zone with previews and progress; the app does the upload. |
+| The rest of the chrome | `Dialog`, `Drawer`, `Menu`, `SplitButton`, `Tabs`, `ToggleButtonGroup`, `ActionBar`, `SaveStatus`, `ErrorSummary`, `Pagination`. |
+
+So `BookFlow` takes its elements as a prop:
+
+```tsx
+<BookFlow book={book} components={{ figure: RatioFigure, heading: Heading, quote: Blockquote }} />
+```
+
+With none given it draws plain `<figure>`, `<h2>` and so on; `scribo-book-editor` exports a
+`components` set made of Ratio UI's.
+
+Not found: a strip of thumbnails to reorder by dragging. Ratio UI reorders in a tree
+(`useSortableTree`) and in `RowTable`, not in a row of tiles. That is the one brief for Ratio
+UI this draft knows of; until then the strip moves a spread with buttons and the arrow keys.
+
+### A page is nearly a poster
+
+`ratio-ui-core/posters` is the same idea as a page of this book, already built: a template
+with named `text` and `image` slots in boxes, content by slot name, `layoutPoster` giving
+placed layers, drawn as one SVG, and `posterToBlob` making a PNG of it in the browser.
+
+What a book adds: spreads and a fold, millimetres with bleed and a safe area, slots as
+fractions so one template serves every format, a photo's focus and zoom, roles and figures,
+operations and validation. What a poster has that this draft lacked: text that shrinks to fit
+its box (`size: { max, min }`), and a drawing as SVG, which also answers how an agent sees a
+spread without a headless browser.
+
+Two ways to use that, in open question 3 below: build on it, or learn from it.
 
 ## For agents
 
@@ -485,7 +526,7 @@ Office's documents (`apps/web/app/features/office`), as a third shelf or as an a
 
 1. **Core, no text layout:** model, ops, validation, templates, roles and `flowBook`, layout of photos. Tests only.
 2. **Reader:** `BookFlow` first (it needs no layout of text), then `BookView`, with a sample book on the demo site.
-3. **Text:** the Markdown subset, `FontMetrics`, line breaking, `text-overflow`.
+3. **Text:** the Markdown subset, `MeasureText`, line breaking, `text-overflow`.
 4. **PDF:** inside pages, then the cover with a spine.
 5. **Editor:** the surface, then `BookEditor` on Ratio UI.
 6. **Agent surface:** `describeBook`, the schemas, `draftBook`.
@@ -501,8 +542,14 @@ can ship as `0.x` and change freely.
 2. **Is `pdf-lib` enough?** It sets the page boxes and embeds fonts and JPEGs; PDF/X and an
    output intent would need its low-level API or another writer. To be checked against the
    printer's requirements.
-3. **Font metrics from the host, or font files read in the core?** The draft says the host,
-   to keep the core free of dependencies.
+3. **How close to Ratio UI's posters?** (a) The book core stays free of dependencies, takes
+   a `MeasureText` in and has its own line breaking, and a host on Ratio UI hands in
+   `tableMeasure`. (b) The book core depends on `@eventuras/ratio-ui-core` and uses
+   `wrapText`, `fitText` and the face tables directly. (c) Pages are laid out by
+   `layoutPoster` itself, extended in Ratio UI with what a page needs. The draft says (a):
+   Scribo has no dependency on Ratio UI today, and `ratio-ui-core` is beta. (b) is less code
+   and one behaviour for text; it is worth it if the posters' text setting is to be the one
+   place text is set.
 4. **Free placement:** one more template kind later («custom», with boxes stored in the
    spread), or never?
 5. **Names:** `scribo-book-*`, or `scribo-photobook-*` if books of prose are not coming.
