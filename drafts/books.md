@@ -445,8 +445,26 @@ What follows from using it, to be known before building:
 | No hyphenation, no justification | Lines break at spaces; a word wider than the box is split. Fine for captions, plain for a page of prose. |
 
 Mixed weights in a line, italics and hyphenation are changes to `wrapText`, so they go to
-Ratio UI as briefs and reach posters and books together. The `text` field can become
-Markdown the day `wrapText` sets runs; `version` is there for that.
+Ratio UI as briefs and reach posters and books together.
+
+### Where Lexical comes in later
+
+Probably twice, and both times as the tool a person edits with, never as what the core reads:
+
+1. **Marks inside a slot's text.** Once `wrapText` sets runs of different weights, a slot's
+   `text` becomes `markdown`, and the surface edits it in place with an inline editor built on
+   `scribo-core`. The core reads Markdown, which `scribo-core` already writes; it never loads
+   Lexical or its JSON.
+2. **A book with prose.** A note in Los Office is a Lexical document kept as Markdown. A
+   chapter of a book could be such a note, written in the note editor and poured over pages
+   by the book's layout: headings, paragraphs, lists and pictures in the text, across as many
+   pages as it takes. That needs what this draft leaves out (text that flows from one frame
+   to the next, page breaks, widows), and it is where a photo book becomes a book.
+
+What keeps both open now, at no cost: text content is its own kind of slot content with a
+`version` on the book, the roles already name what a text is, and `flowBook`'s tree is the
+same shape a Markdown document has. So the first is a new field and the second a new kind of
+spread (`kind: 'flow'`, with a source and a template for its pages), not a new model.
 
 ## Renderers
 
