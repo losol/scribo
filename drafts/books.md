@@ -657,6 +657,37 @@ What is new, and the larger part of the work outside Scribo:
 - **PDF in the browser or on the server.** In the browser first, where the editor is; on the
   server when an agent or an order needs it. `scribo-book-pdf` runs in both.
 
+### Historia as the store for photos
+
+A candidate, checked against `losol/historia` (the Payload CMS Civitas already reads its shop
+and notices from). Its `media` collection has much of what a book's photos need:
+
+| Has | Where |
+| --- | --- |
+| Files in S3-compatible storage, scaled with sharp at upload | `plugins.ts` (`s3Storage`), `payload.config.ts` |
+| A focal point per picture | `upload.focalPoint` on `media`: the same idea as a slot's `focus`, and a good default for it |
+| Title, description, licence, contributors, attribution, collections | `media`'s fields: what `Asset.alt` and a credits page are made of |
+| A client that reads a picture with its sizes | `@eventuras/historia-sdk` (`mapImage`) |
+
+What does not fit as it is, so the photos would be a new collection in Historia, not `media`:
+
+- **`media` is public and editors-only.** Anyone may read it, and only admins and site
+  editors may add to it. A citizen's photos are private, and citizens add them. A collection
+  of their own, with an owner and no public read, reached by Civitas' web on the citizen's
+  behalf; Los Office never talks to Historia itself, only to its host.
+- **Its sizes are crops.** `square`, `landscape`, `banner` and the rest are cut to a fixed
+  shape. A book wants the whole picture at several widths (say 480, 960, 1920) and the
+  original untouched for print.
+- **The CMS is the editors' room.** Family photos among the notice board's pictures would be
+  in the way, in the admin and in backups; a collection apart, hidden from editors, at least.
+
+On cropping: the book needs none done by the store. A slot's `focus` and `zoom` become a clip
+box and an image box in the layout; the browser crops with CSS and the PDF clips the
+original. A crop made on the server is a later saving (a smaller print file), not a need.
+
+The model does not change either way: an asset has an id and no address, and
+`Asset.meta` can carry Historia's id. What Historia needs is a brief for that repository.
+
 Los Office takes only published packages, pinned exactly (its rule for moving out of
 Civitas), so every phase below that Los Office uses ends in a release to npm.
 
@@ -690,7 +721,9 @@ Beside them, in Civitas: the book as a document kind and a shelf in Los Office (
    spread), or never?
 5. **Decided: the packages are `@eventuras/scribo-book-*`, in this repository,** as the part
    of Los Office that Scribo builds. Lexical is in the editing surface only.
-6. **Where photos are kept** when Los Office runs with no host, and how the host keeps them.
-   A question for Los Office and Civitas, to be answered before phase 5.
+6. **Where photos are kept.** Historia, in a private collection of its own (see «Historia as
+   the store for photos»), or storage of Civitas' own beside the office documents: less to
+   build in Historia, but scaling, storage and picture metadata built a second time. And
+   what Los Office does with no host. To be answered before phase 5.
 7. **Chapters:** the draft derives them from `title` slots. If a book needs chapters with no
    title page, they become a field of their own on the spread.
