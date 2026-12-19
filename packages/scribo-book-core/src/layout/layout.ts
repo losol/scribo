@@ -476,9 +476,11 @@ function layoutCover(
     for (const spec of template.slots) {
       const panel: CoverPanel = where === 'sheet' ? (spec.panel ?? 'sheet') : where;
       const { area, paper: reach } = panels[panel];
-      const full = resolveBox(spec, area, reach, book.theme.gap);
       const onSpine = panel === 'spine' && spec.kind === 'text';
       if (onSpine && spineTooThin) continue;
+      // A spine's text keeps the safe distance from the head and the foot.
+      const within = onSpine ? { ...area, y: area.y + safe, height: area.height - 2 * safe } : area;
+      const full = resolveBox(spec, within, reach, book.theme.gap);
       const turn = onSpine ? (spec.direction === 'up' ? -90 : 90) : undefined;
       place_(book, filled, template, spec, full, [target], text, turn);
     }

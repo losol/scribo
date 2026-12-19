@@ -88,5 +88,5 @@ The reader's own words (the names of pages and covers, the two buttons, the posi
 ## Not here yet
 
 - Bold, italic and links inside a text on a page: the core sets a text in one weight, in its words alone. The one-column view draws them.
-- The editing surface, the PDF.
+- The editing surface. The PDF is [`@eventuras/scribo-book-pdf`](https://github.com/losol/scribo/blob/main/packages/scribo-book-pdf/README.md).
 - Page-turn animation, zoom, a full-screen mode: the host's, round the view.

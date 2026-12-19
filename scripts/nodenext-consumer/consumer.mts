@@ -31,6 +31,7 @@ import {
   type Issue,
   validateBook as validateBookEntry,
 } from '@eventuras/scribo-book-core/validate';
+import { type PdfWarning, type RenderPdfOptions, renderPdf } from '@eventuras/scribo-book-pdf';
 import {
   BookFlow,
   type BookViewProps,
@@ -208,6 +209,7 @@ const values = {
   validateBookEntry,
   BookFlow,
   bookStops,
+  renderPdf,
   DeprecatedEditor,
   deprecatedCallout,
   deprecatedSchedule,
@@ -228,6 +230,8 @@ interface Types {
   Issue: Issue;
   BookViewProps: BookViewProps;
   ImageUrl: ImageUrl;
+  PdfWarning: PdfWarning;
+  RenderPdfOptions: RenderPdfOptions;
   SerializedSongNode: SerializedSongNode;
   ChordsLabels: ChordsLabels;
   ToolbarItem: ToolbarItem;

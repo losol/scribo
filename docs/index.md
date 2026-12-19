@@ -22,6 +22,7 @@ The Markdown editor is itself a preset over the core.
 | [`@eventuras/scribo-code-prism`](../packages/scribo-code-prism/README.md) | Prism as the syntax highlighter for the core's code blocks. |
 | [`@eventuras/scribo-book-core`](../packages/scribo-book-core/README.md) | Books made of pages, photo books first, in plain TypeScript: a model, operations, templates, a layout in millimetres and validation. Early. |
 | [`@eventuras/scribo-book-react`](../packages/scribo-book-react/README.md) | A reader for those books in React: the book as one column, and as pages and spreads. No editor yet. Early. |
+| [`@eventuras/scribo-book-pdf`](../packages/scribo-book-pdf/README.md) | A print file for those books: the inside pages and the cover as PDF, with bleed and embedded fonts. Early. |
 
 `@eventuras/scribo` is the old name of `@eventuras/scribo-markdown`. It is deprecated and only re-exports the new package.
 
