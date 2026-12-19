@@ -1,5 +1,6 @@
 packages:
   - 'packages/*'
+  - 'apps/*'
 
 # Allow-list of packages whose install scripts may run.
 allowBuilds:
