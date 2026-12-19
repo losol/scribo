@@ -5,7 +5,8 @@ the globs of `docs.config.ts`, so it is not on the docs site.
 
 ## What it is
 
-An editor for books made of pages, photo books first: a person or an AI agent puts photos and
+Books in Los Office: an editor for books made of pages, photo books first, built in Scribo as
+notes and songs are. In it a person or an AI agent puts photos and
 short texts on spreads, and the same book is read on the web and sent to a printer as PDF.
 
 It follows the shape written music already has in Scribo: a model in plain TypeScript with a
@@ -20,7 +21,8 @@ document, and in this draft no book package uses Lexical at all (see «Text and 
 - A book made without care still looks right: templates, not free coordinates.
 - A book on the web is a web document: headings, figures with captions and a reading order,
   not pictures of pages. See «Semantics» below.
-- Scribo keeps no files. Photos, storage, accounts and ordering are the host's.
+- Scribo keeps no files. Photos, storage, accounts and ordering are the host's: Los Office
+  and whoever serves it. See «In Los Office».
 
 ### Not in the first version
 
@@ -35,7 +37,6 @@ document, and in this draft no book package uses Lexical at all (see «Text and 
 | --- | --- | --- |
 | `@eventuras/scribo-book-core` | The book model, the operations on it, validation, templates and the layout in millimetres. Plain TypeScript: no React, no Lexical, no DOM. | `@eventuras/ratio-ui-core`, at an exact version (it is beta and says to pin), for setting text. It has no dependencies of its own and no React, DOM or CSS. |
 | `@eventuras/scribo-book-react` | The reader at `./reader` (`BookView` for pages, `BookFlow` for the book as one column), with no Lexical, and the editing surface for one spread at `./surface`. Plain elements with `scribo-book-` class names, as `scribo-react` does it. | book-core |
-| `@eventuras/scribo-book-editor` | `BookEditor`: the whole editor, dressed in Ratio UI. The only book package that knows Ratio UI. | book-react, `@eventuras/ratio-ui` as a peer |
 | `@eventuras/scribo-book-pdf` | A layout in, PDF bytes out: the inside pages as one file and the cover as another. | book-core, a PDF writer (`pdf-lib` is the candidate) |
 
 `scribo-book-core` runs in a browser, on a server and in an agent's tool, which is what makes
@@ -501,8 +502,9 @@ that unstyled means building a component library. So the book packages split in 
   take focus, a selected slot, drop targets, the focus point and zoom of a photo, and text
   edited in place in a plain text field laid over the slot, in the slot's own face and size.
   Unstyled, no Ratio UI components. An app with another design system builds its editor on this.
-- **`BookEditor`** (`scribo-book-editor`) is the whole editor, with Ratio UI as a peer
-  dependency, as `scribo-markdown` is the one package that knows eventuras' defaults:
+- **The book editor** is the whole editor, and it is Los Office's own, as its note and song
+  pages are: Los Office already has Ratio UI. No Scribo package gets Ratio UI's components as
+  a dependency. If a second app wants the same editor, it is lifted into a package then.
   - spreads in a strip along the bottom, to add, remove and reorder;
   - the open spread in the middle, on the surface;
   - a tray of photos not yet used; a photo goes into a slot by dragging, or by choosing the
@@ -529,7 +531,7 @@ Checked against `losol/ratio-ui` at `@eventuras/ratio-ui` 2.45.0 and
 | Need | In Ratio UI |
 | --- | --- |
 | A tray of photos to put into slots | `Shelf` with `useShelfSurface` (`@eventuras/ratio-ui/shelf`): a tile goes onto a surface by drag, by tap or from the keyboard, all three equal, with a live region reading out what happened. A slot is a surface; the tray is a shelf of photo tiles. |
-| A book theme in fixed values | `resolveTheme` in `ratio-ui-core`: a theme (Bureau, Tabula) as sRGB strings, sizes in points and font names, made for «a renderer without a CSS engine». `bookTheme(resolveTheme(bureau))` in `scribo-book-editor` writes them into the book's `theme`. |
+| A book theme in fixed values | `resolveTheme` in `ratio-ui-core`: a theme (Bureau, Tabula) as sRGB strings, sizes in points and font names, made for «a renderer without a CSS engine». `bookTheme(resolveTheme(bureau))` in `scribo-book-core` writes them into the book's `theme`. |
 | Text measured without a DOM | `tableMeasure`, `wrapText`, `fitText` and the face tables in `ratio-ui-core/posters`, as above. |
 | A figure with its caption | `Image` (`core/Image`): `caption` wraps the picture in `<figure>` with `<figcaption>`, `renderer` lets the host draw the picture, `expandable` opens it full size. |
 | Headings, quotes, the outline | `Heading`, `Blockquote`, `TableOfContents`, `SectionNav`, `SkipLink`. |
@@ -542,7 +544,7 @@ So `BookFlow` takes its elements as a prop:
 <BookFlow book={book} components={{ figure: RatioFigure, heading: Heading, quote: Blockquote }} />
 ```
 
-With none given it draws plain `<figure>`, `<h2>` and so on; `scribo-book-editor` exports a
+With none given it draws plain `<figure>`, `<h2>` and so on; Los Office hands in a
 `components` set made of Ratio UI's.
 
 Not found: a strip of thumbnails to reorder by dragging. Ratio UI reorders in a tree
@@ -582,12 +584,38 @@ An agent that cannot look at the photos still has `alt`, `takenAt`, the pixel si
 Scribo ships the functions and the schemas. The server that exposes them, and who may call
 it, are the host's.
 
-## What the host does
+## In Los Office
 
-Stores the book (JSON) and the photos, makes scaled copies, resolves asset ids, supplies
-fonts and the printer profile, shares a book for reading, sends the PDFs to a printer, and
-exposes the agent tools with its own access rules. In Civitas this would sit beside Los
-Office's documents (`apps/web/app/features/office`), as a third shelf or as an app of its own.
+Los Office (`apps/office` in Civitas, on the Scribo packages from npm) keeps what a citizen
+writes on two shelves, Notater and Sangboka. A book is a third kind of document on a third
+shelf. What that gives, and what it asks:
+
+| Already there | Used for a book |
+| --- | --- |
+| The envelope: `schema`, `kind`, `title`, `body`, `revision`, `updatedAt` | `kind: 'book'`, the `Book` as the body. The envelope's title is the title; `Book.title` follows it, as a song's does. |
+| Autosave with a revision check, drafts in the browser, «Lagrer …» and «Lagret» | Each op saves as any change does. |
+| Sharing with a family or by a public link, and `ReadOnlyDocument` | A shared book is read in `BookView` and `BookFlow`: the web reader of this draft is the page a link opens. |
+| Export and «Last ned alt» | A book as JSON, and as PDF. |
+| Ratio UI, and words in nb and en | The editor's chrome, and the sentences for `validateBook`'s codes. |
+
+What is new, and the larger part of the work outside Scribo:
+
+- **Photos.** `OfficeStore` holds documents as JSON; a book needs files. The store gets a
+  second part, for a document's assets: put a file and get an `Asset` back, an address for an
+  asset at a width, the original's bytes for the PDF. The host behind it (Civitas' web,
+  `apps/web/app/features/office`) keeps the files, makes the scaled copies and checks who asks.
+- **No host, no photos in localStorage.** On its own, Los Office keeps documents in the
+  browser's localStorage, which has no room for photos. Either books need a host, or the
+  browser's store for them is IndexedDB or the origin's private files.
+- **A public link opens the photos too.** The link's token reads one document today; for a
+  book it must read that document's photos and nothing else.
+- **Agents come in through the host.** Los Office is a static page; an agent's tools are the
+  host's API, running the same `scribo-book-core` on the server.
+- **PDF in the browser or on the server.** In the browser first, where the editor is; on the
+  server when an agent or an order needs it. `scribo-book-pdf` runs in both.
+
+Los Office takes only published packages, pinned exactly (its rule for moving out of
+Civitas), so every phase below that Los Office uses ends in a release to npm.
 
 ## Phases
 
@@ -595,11 +623,14 @@ Office's documents (`apps/web/app/features/office`), as a third shelf or as an a
 2. **Reader:** `BookFlow` first (it needs no layout of text), then `BookView`, with a sample book on the demo site.
 3. **Text:** text slots set with `wrapText` and `fitText`, `text-overflow`, `unmeasured-face`.
 4. **PDF:** inside pages, then the cover with a spine.
-5. **Editor:** the surface, then `BookEditor` on Ratio UI.
+5. **Editor:** the surface in Scribo; the editor round it in Los Office.
 6. **Agent surface:** `describeBook`, the schemas, `draftBook`.
 
 Each phase is a PR with a changeset; the first three publish nothing a printer sees, so they
 can ship as `0.x` and change freely.
+
+Beside them, in Civitas: the book as a document kind and a shelf in Los Office (after phase
+2, read-only at first), then assets in `OfficeStore` and the host (before phase 5).
 
 ## Open questions
 
@@ -614,11 +645,9 @@ can ship as `0.x` and change freely.
    by `layoutPoster` itself, extended in Ratio UI, so posters and pages are one thing.
 4. **Free placement:** one more template kind later («custom», with boxes stored in the
    spread), or never?
-5. **Names:** `scribo-book-*`, or `scribo-photobook-*` if books of prose are not coming.
-6. **Is this still Scribo?** With text set by Ratio UI and no Lexical, the book packages
-   share the repository and its habits with the rest of Scribo, and no code. They could as
-   well be `@eventuras/ratio-ui-book*` in Ratio UI's repository, next to the posters they
-   build on. Staying here keeps «things a person writes» in one place; moving keeps the
-   layout code and its briefs in one place.
+5. **Decided: the packages are `@eventuras/scribo-book-*`, in this repository,** as the part
+   of Los Office that Scribo builds. They use no Lexical; that is fine.
+6. **Where photos are kept** when Los Office runs with no host, and how the host keeps them.
+   A question for Los Office and Civitas, to be answered before phase 5.
 7. **Chapters:** the draft derives them from `title` slots. If a book needs chapters with no
    title page, they become a field of their own on the spread.
