@@ -1,0 +1,140 @@
+/* The demo page only. The package ships no stylesheet. */
+
+:root {
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f4efe2;
+  color: #1e2a2e;
+  font:
+    16px / 1.5 system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+}
+.demo-page {
+  max-width: 912px;
+  margin: 0 auto;
+  padding: 16px;
+}
+.demo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.demo-bar h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.demo-views {
+  display: flex;
+  gap: 4px;
+}
+button {
+  font: inherit;
+  padding: 6px 12px;
+  border: 1px solid #b9ae93;
+  border-radius: 6px;
+  background: #fffdf7;
+  color: inherit;
+  cursor: pointer;
+}
+button[aria-pressed="true"] {
+  background: #1e2a2e;
+  border-color: #1e2a2e;
+  color: #fffdf7;
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.demo-lede,
+.demo-note {
+  max-width: 60ch;
+  color: #4a5559;
+}
+.demo-note {
+  font-size: 0.9rem;
+}
+
+/* The page view: the book on a table. */
+.scribo-book-view {
+  outline-offset: 6px;
+  border-radius: 2px;
+}
+/* A shadow on each sheet. Not a `filter` on the stage: in Chromium that lets a
+   cropped photo catch clicks outside its page. */
+.scribo-book-page,
+.scribo-book-cover {
+  box-shadow: 0 6px 14px rgb(30 42 46 / 0.25);
+}
+.scribo-book-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+.scribo-book-position {
+  min-width: 14ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.scribo-book-cover .scribo-book-text {
+  color: #ffffff;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.45);
+}
+
+/* The outline. */
+.scribo-book-outline ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding: 0;
+  margin: 16px 0;
+  list-style: none;
+}
+.scribo-book-outline-page {
+  color: #6b7478;
+  font-size: 0.85em;
+}
+
+/* The one-column view takes the page's own typography. */
+.demo-flow {
+  max-width: 640px;
+  margin: 0 auto;
+}
+.scribo-book-flow img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+.scribo-book-figure {
+  margin: 24px 0;
+}
+.scribo-book-figure[data-photos="2"] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.scribo-book-figure figcaption {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  color: #4a5559;
+  font-size: 0.9rem;
+}
+.scribo-book-chapter-title {
+  margin-top: 40px;
+  font-family: "Source Serif 4", serif;
+}
+.scribo-book-title {
+  font-family: "Source Serif 4", serif;
+  font-size: 2.2rem;
+}

@@ -21,6 +21,7 @@ The Markdown editor is itself a preset over the core.
 | [`@eventuras/scribo-music-core`](../packages/scribo-music-core/README.md) | The music both build on, in plain TypeScript with no dependencies: a score engine with a short text format and a layout, and a song model with chords and ChordPro. |
 | [`@eventuras/scribo-code-prism`](../packages/scribo-code-prism/README.md) | Prism as the syntax highlighter for the core's code blocks. |
 | [`@eventuras/scribo-book-core`](../packages/scribo-book-core/README.md) | Books made of pages, photo books first, in plain TypeScript: a model, operations, templates, a layout in millimetres and validation. Early. |
+| [`@eventuras/scribo-book-react`](../packages/scribo-book-react/README.md) | A reader for those books in React: the book as one column, and as pages and spreads. No editor yet. Early. |
 
 `@eventuras/scribo` is the old name of `@eventuras/scribo-markdown`. It is deprecated and only re-exports the new package.
 
@@ -62,5 +63,6 @@ The docs site carries a build of the demos:
 - [The Markdown editor](demo/markdown/)
 - [The song editor, reader and play mode](demo/chords/)
 - [Notation blocks, and a score without an editor](demo/notation/)
+- [A book in the reader: pages, one column and the cover sheet](demo/books/)
 
-These links work on the built site only. To run a demo from a checkout, use `pnpm dev` for the Markdown editor, and `pnpm --filter @eventuras/scribo-chords dev` or `pnpm --filter @eventuras/scribo-notation dev` for the others. The Markdown editor is also at [scribo.losol.no](https://scribo.losol.no/).
+These links work on the built site only. To run a demo from a checkout, use `pnpm dev` for the Markdown editor, and `pnpm --filter @eventuras/scribo-chords dev`, `pnpm --filter @eventuras/scribo-notation dev` or `pnpm --filter @eventuras/scribo-book-react dev` for the others. The Markdown editor is also at [scribo.losol.no](https://scribo.losol.no/).

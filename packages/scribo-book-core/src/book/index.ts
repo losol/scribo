@@ -27,7 +27,14 @@ export {
   roleOf,
   scopeOf,
 } from './places.js';
-export { hasMarks, oneLine, plainText } from './text.js';
+export {
+  hasMarks,
+  oneLine,
+  plainText,
+  readText,
+  type TextParagraph,
+  type TextRun,
+} from './text.js';
 export {
   type Asset,
   type AssetId,
