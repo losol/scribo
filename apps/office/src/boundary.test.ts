@@ -109,18 +109,19 @@ describe('the import boundary', () => {
     expect(checked.flatMap((file) => violations(file, readFileSync(file, 'utf8')))).toEqual([]);
   });
 
-  it('depends on npm packages and the workspace scribo packages, with Lexical pinned exactly', () => {
+  it('bundles what it depends on: dev dependencies only, with Lexical pinned exactly', () => {
     const manifest = JSON.parse(readFileSync(join(APP, 'package.json'), 'utf8')) as {
-      dependencies: Record<string, string>;
+      dependencies?: Record<string, string>;
+      peerDependencies?: Record<string, string>;
       devDependencies: Record<string, string>;
     };
-    const all = { ...manifest.dependencies, ...manifest.devDependencies };
-    for (const [name, range] of Object.entries(all)) {
+    // The package ships the built app, so whoever installs it installs nothing else.
+    expect(manifest.dependencies).toBeUndefined();
+    expect(manifest.peerDependencies).toBeUndefined();
+    for (const [name, range] of Object.entries(manifest.devDependencies)) {
       expect(name.startsWith('@civitas/'), name).toBe(false);
       if (name.startsWith('@eventuras/scribo-')) expect(range, name).toBe('workspace:^');
       else expect(range, name).not.toMatch(/^(?:workspace|link|file|catalog):/);
-    }
-    for (const [name, range] of Object.entries(manifest.dependencies)) {
       if (name === 'lexical' || name.startsWith('@lexical/')) expect(range, name).toBe('0.50.0');
     }
   });

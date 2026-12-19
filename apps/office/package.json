@@ -1,10 +1,24 @@
 {
   "name": "@eventuras/los-office",
   "version": "0.0.0",
-  "description": "Los Office: notes and songs in the browser, a standalone single-page app on the Scribo packages",
+  "description": "Los Office: notes and songs in the browser. The built single-page app, on the Scribo packages, for a host to serve",
   "license": "MIT",
-  "private": true,
+  "homepage": "https://github.com/losol/scribo/tree/main/apps/office#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/losol/scribo.git",
+    "directory": "apps/office"
+  },
+  "bugs": {
+    "url": "https://github.com/losol/scribo/issues"
+  },
   "type": "module",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE.md",
+    "CHANGELOG.md"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -16,7 +30,8 @@
     "shots": "node scripts/e2e.cjs --shots",
     "format": "biome format --write ."
   },
-  "dependencies": {
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
     "@eventuras/ratio-ui": "^2.39.0",
     "@eventuras/scribo-chords": "workspace:^",
     "@eventuras/scribo-core": "workspace:^",
@@ -24,21 +39,21 @@
     "@eventuras/scribo-react": "workspace:^",
     "@lexical/markdown": "0.50.0",
     "@lexical/react": "0.50.0",
-    "lexical": "0.50.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^24.13.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "lexical": "0.50.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "engines": {
     "node": ">=24.0.0"

@@ -1,6 +1,6 @@
 # Releasing the Scribo packages
 
-The packages in `packages/` are released with [Changesets](https://github.com/changesets/changesets)
+The packages in `packages/`, and the Los Office app in `apps/office`, are released with [Changesets](https://github.com/changesets/changesets)
 and published to npm from GitHub Actions. This document covers the everyday flow
 and the one-time setup that lives outside this repository.
 
@@ -15,6 +15,7 @@ and the one-time setup that lives outside this repository.
 | `@eventuras/scribo-notation`   | `packages/scribo-notation`   |
 | `@eventuras/scribo-book-core`  | `packages/scribo-book-core`  |
 | `@eventuras/scribo`            | `packages/scribo`            |
+| `@eventuras/los-office`        | `apps/office`                |
 
 `@eventuras/scribo` is the editor's old name, deprecated since 0.11.0. It only
 re-exports `@eventuras/scribo-markdown`; see
@@ -89,6 +90,12 @@ apart, or if the tarball is missing the README, license or changelog.
 The other packages have their own `README.md` and `LICENSE.md`, with no copy
 elsewhere.
 
+`@eventuras/los-office` ships the built app, `dist/index.html` and
+`dist/assets/`, for a host to serve. Everything it is built with is a dev
+dependency and inside the bundle, so Changesets does not release it when a
+scribo package changes: to get a change in a package, or in Ratio UI, out to
+the hosts, add a changeset that bumps `@eventuras/los-office` too.
+
 Each `CHANGELOG.md` lives in its package directory, because that is where
 Changesets writes it.
 
@@ -159,6 +166,7 @@ pnpm --dir packages/scribo-notation publish --access public
 pnpm --dir packages/scribo-book-core publish --access public
 pnpm --dir packages/scribo-markdown publish --access public
 pnpm --dir packages/scribo publish --access public
+pnpm --dir apps/office publish --access public
 ```
 
 For a first publish of a new package, run only its line, from the version
