@@ -142,26 +142,58 @@ Points to note:
 
 ### The cover
 
+The cover is one sheet: back, spine and front, side by side, as it is printed and as it lies
+when the book is open face down. It is filled as a spread is, in one of two ways:
+
 ```ts
-interface Cover {
-  front: PageFill;
-  back?: PageFill;
-  /** Text along the spine; left out where the book is too thin for one. */
-  spine?: { text: string };
-}
+type Cover =
+  /** One template across the whole sheet: a photo that wraps from the back round the spine to the front. */
+  | { kind: 'sheet'; template: TemplateId; slots: Slots }
+  /** Each panel its own template. A panel left out is blank, in the theme's background. */
+  | { kind: 'panels'; front: PageFill; back?: PageFill; spine?: PageFill };
 ```
 
-The cover is laid out as one sheet: back, spine, front. The spine's width comes from the page
-count and the paper, which only the printer knows, so it is in the printer profile.
+A cover template has `scope: 'cover'` (the whole sheet) or `scope: 'spine'`; the front and the
+back take ordinary page templates. Three things make a cover more than a wide spread:
+
+- **The spine's width is not known when the book is made.** It comes from the page count and
+  the paper, which only the printer knows, so it is in the printer profile, and it changes as
+  spreads are added. A slot of a cover template therefore says which panel its box is a
+  fraction of: `panel: 'back' | 'spine' | 'front' | 'sheet'`. A title on the front stays on
+  the front, in the same place, whatever the spine does; only a `sheet` slot stretches.
+- **Text on the spine is turned.** A spine slot's text runs along the spine, top to bottom by
+  default (`direction: 'down' | 'up'`), on one line, set with `fitText` so it shrinks to the
+  spine. Where the spine is thinner than the profile's `minSpineForText`, the layout leaves
+  the text out and validation says so.
+- **Two folds, not one.** A `sheet` photo is not cut at the spine: the cover is one page in
+  the print file. The folds matter to validation instead.
+
+The first cover templates: `cover-wrap` (one photo over the whole sheet, title on the front,
+title on the spine), `cover-wrap-blurb` (the same with a text on the back), `spine-title`, and
+for the front and back the page templates (`full-bleed`, `title`, `photo-caption`, `text`).
+
+What validation adds for the cover:
+
+| Code | When |
+| --- | --- |
+| `focus-on-spine` | A photo across the sheet has its focus point on the spine or within the safe distance of a fold. |
+| `spine-too-thin` | There is spine text and the spine is under `minSpineForText`. Warning: the text is left out. |
+| `spine-unknown` | A cover is laid out for print with no printer profile, so with no spine width. Error for print, nothing on screen. |
+| `text-near-fold` | Text on the front or back within the safe distance of the spine. |
+
+On screen the reader shows the front alone before the first spread and the back alone after
+the last, each a clip of the same layout, and can show the whole sheet flat. With no profile
+it draws a spine of a nominal width. In the flow view the front's photo and title open the
+book; the spine is left out, since it repeats the title.
 
 ## Templates
 
-A template is data: named slots, each a box given as fractions of the page (or of the spread).
+A template is data: named slots, each a box given as fractions of the page (or of the spread, or of a panel of the cover).
 
 ```ts
 interface Template {
   id: TemplateId;
-  scope: 'page' | 'spread';
+  scope: 'page' | 'spread' | 'cover' | 'spine';
   slots: SlotSpec[];
 }
 
@@ -170,6 +202,10 @@ interface SlotSpec {
   kind: 'photo' | 'text';
   /** Fractions of the area inside the margins, unless an edge is listed in `bleeds`. */
   box: { x: number; y: number; width: number; height: number };
+  /** In a cover template: the panel the box is a fraction of. */
+  panel?: 'back' | 'spine' | 'front' | 'sheet';
+  /** In a spine template: which way the text runs. Down when not said. */
+  direction?: 'down' | 'up';
   /** Edges where the box runs to the paper's edge and on into the bleed. */
   bleeds?: ('top' | 'right' | 'bottom' | 'left')[];
   /**
@@ -258,13 +294,16 @@ type BookOp =
   | { op: 'addSpread'; spread: Spread; after?: SpreadId }
   | { op: 'removeSpread'; spread: SpreadId }
   | { op: 'moveSpread'; spread: SpreadId; after?: SpreadId }
+  /** On the cover, a template at 'sheet' makes it one sheet; one at a panel makes it panels. */
   | { op: 'setTemplate'; at: Place; template: TemplateId }
   | { op: 'placePhoto'; at: SlotRef; asset: AssetId; focus?: Point; zoom?: number }
   | { op: 'setText'; at: SlotRef; text: string; style?: string }
   | { op: 'clearSlot'; at: SlotRef };
 
-/** `side` is left out for a spread-wide template; 'front' and 'back' are the cover. */
-type Place = { spread: SpreadId; side?: 'left' | 'right' } | { cover: 'front' | 'back' };
+/** `side` is left out for a spread-wide template. On the cover, 'sheet' is a template across all of it. */
+type Place =
+  | { spread: SpreadId; side?: 'left' | 'right' }
+  | { cover: 'sheet' | 'front' | 'back' | 'spine' };
 type SlotRef = Place & { slot: SlotName };
 
 function applyOp(book: Book, op: BookOp): Book; // throws BookOpError naming the op and why
@@ -327,6 +366,18 @@ function layoutBook(book: Book, options: {
 interface BookLayout {
   pages: PageLayout[];
   cover: CoverLayout;
+}
+
+interface CoverLayout {
+  /** The whole sheet as cut, and with bleed (and the wrap, for a hardcover). */
+  trim: Box;
+  bleed: Box;
+  /** The three panels on the sheet; the folds are where they meet. */
+  back: Box;
+  spine: Box;
+  front: Box;
+  /** In reading order: front, then back. A spine's text item has `turn: 90 | -90`. */
+  items: Item[];
 }
 
 interface PageLayout {
@@ -414,7 +465,8 @@ Both take `imageUrl(asset, pixelsWide)` from the host and give each `<img>` a `s
 **`renderPdf`** (`scribo-book-pdf`) draws the same layout into a PDF with `target: 'print'`:
 one page per page at trim plus bleed, with TrimBox and BleedBox set, fonts embedded, photos
 embedded as the JPEGs they are (no recompression). The host hands in `imageBytes(asset)` and
-the font files. The cover is a second file: one page, back, spine and front.
+the font files. The cover is a second file: one page, back, spine and front, with marks or
+boxes for the two folds where the printer wants them.
 
 Colour is sRGB in the first version. Whether a printer wants PDF/X, an output intent or CMYK
 decides how much more this package must do, and is the first open question below.
@@ -431,6 +483,8 @@ interface PrinterProfile {
   pages: { min: number; max: number; multipleOf: number };
   /** Millimetres of spine for a page count. */
   spineWidth(pages: number): number;
+  /** The thinnest spine that takes text. */
+  minSpineForText: number;
   /** Extra round the cover for a hardcover's wrap. */
   coverWrap?: number;
 }
