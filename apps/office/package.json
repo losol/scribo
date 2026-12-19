@@ -17,14 +17,14 @@
     "format": "biome format --write ."
   },
   "dependencies": {
-    "@eventuras/ratio-ui": "^2.39.0",
+    "@eventuras/ratio-ui": "^2.45.0",
     "@eventuras/scribo-chords": "workspace:^",
     "@eventuras/scribo-core": "workspace:^",
     "@eventuras/scribo-music-core": "workspace:^",
     "@eventuras/scribo-react": "workspace:^",
-    "@lexical/markdown": "0.50.0",
-    "@lexical/react": "0.50.0",
-    "lexical": "0.50.0",
+    "@lexical/markdown": "0.54.0",
+    "@lexical/react": "0.54.0",
+    "lexical": "0.54.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
