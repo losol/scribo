@@ -18,6 +18,8 @@ document. Lexical is used only where a person edits the text of one frame.
 - One stored book gives both the web reader and the print file, and the two agree.
 - Everything the editor can do, an agent can do, through the same operations.
 - A book made without care still looks right: templates, not free coordinates.
+- A book on the web is a web document: headings, figures with captions and a reading order,
+  not pictures of pages. See «Semantics» below.
 - Scribo keeps no files. Photos, storage, accounts and ordering are the host's.
 
 ### Not in the first version
@@ -32,7 +34,8 @@ document. Lexical is used only where a person edits the text of one frame.
 | Package | What it is | Depends on |
 | --- | --- | --- |
 | `@eventuras/scribo-book-core` | The book model, the operations on it, validation, templates and the layout in millimetres. Plain TypeScript: no React, no Lexical, no DOM. | nothing |
-| `@eventuras/scribo-book-react` | `BookView` at `./reader`, which draws a layout and loads no Lexical, and `BookEditor` at `./editor`. | book-core, scribo-core and scribo-react (editor only) |
+| `@eventuras/scribo-book-react` | The reader at `./reader` (`BookView` for pages, `BookFlow` for the book as one column), with no Lexical, and the editing surface for one spread at `./surface`. Plain elements with `scribo-book-` class names, as `scribo-react` does it. | book-core, scribo-core and scribo-react (surface only) |
+| `@eventuras/scribo-book-editor` | `BookEditor`: the whole editor, dressed in Ratio UI. The only book package that knows Ratio UI. | book-react, `@eventuras/ratio-ui` as a peer |
 | `@eventuras/scribo-book-pdf` | A layout in, PDF bytes out: the inside pages as one file and the cover as another. | book-core, a PDF writer (`pdf-lib` is the candidate) |
 
 `scribo-book-core` runs in a browser, on a server and in an agent's tool, which is what makes
@@ -112,7 +115,10 @@ interface Asset {
   /** Pixels of the original, upright (after EXIF orientation). */
   width: number;
   height: number;
-  /** What the picture shows, for a reader who cannot see it and for an agent. */
+  /**
+   * What the picture shows, for a reader who cannot see it and for an agent.
+   * An empty string says the picture is decoration; left out, nobody has said.
+   */
   alt?: string;
   takenAt?: string; // ISO 8601
   /** The host's own: a file name, a place, people. Scribo passes it on untouched. */
@@ -166,10 +172,17 @@ interface SlotSpec {
   box: { x: number; y: number; width: number; height: number };
   /** Edges where the box runs to the paper's edge and on into the bleed. */
   bleeds?: ('top' | 'right' | 'bottom' | 'left')[];
-  /** For a text slot: the theme's text style when the content names none. */
-  style?: string;
+  /**
+   * For a text slot, what the text is. It decides the element on the web and,
+   * unless the content names another, the theme's text style of the same name.
+   */
+  role?: 'title' | 'heading' | 'body' | 'caption' | 'quote';
+  /** For a caption: the photo slots it is the caption of. Together they are one figure. */
+  captionOf?: SlotName[];
 }
 ```
+
+The order of `slots` is the reading order, whatever the boxes say.
 
 Since boxes are fractions, one template serves every format, and the theme's `gap` and the
 format's margins are applied by the layout, not written into each template.
@@ -181,6 +194,54 @@ A first set, about ten: `full-bleed`, `photo` (with margins), `photo-caption`, `
 Templates are why an agent can make a good book: it chooses «two portraits side by side»,
 not coordinates. They also keep the door open for a reader on a narrow screen to lay a spread
 out again, since a slot says what it is.
+
+## Semantics
+
+A template says where things are; the roles say what they are. From the roles the core builds
+the book as a document, with no positions in it:
+
+```ts
+function flowBook(book: Book, options?: { templates?: Template[] }): FlowNode[];
+
+type FlowNode =
+  /** A spread with a `title` slot opens a chapter; the spreads up to the next belong to it. */
+  | { kind: 'chapter'; id: SpreadId; title: string; children: FlowNode[] }
+  | { kind: 'heading'; markdown: string }
+  | { kind: 'paragraph'; markdown: string }
+  | { kind: 'quote'; markdown: string }
+  /** One or more photos and the caption a template ties to them. */
+  | { kind: 'figure'; photos: FlowPhoto[]; caption?: string }
+  /** Where a page ends, for a page number or a marker. */
+  | { kind: 'page-break'; page: number };
+
+function outlineBook(book: Book): { title: string; spread: SpreadId; page: number }[];
+```
+
+On the web that becomes:
+
+| In the book | Element |
+| --- | --- |
+| The book | `<article>`, its title `<h1>` |
+| A chapter | `<section>` labelled by its `<h2>` |
+| A `heading` slot | `<h3>` |
+| A photo, alone or with its caption | `<figure>` with `<img alt>` and `<figcaption>` |
+| A `body` slot, a `quote` slot | `<p>`s, `<blockquote>` |
+| The outline | `<nav>` with a list of links |
+
+Heading levels are worked out, never stored, so none can be skipped. A book with no `title`
+slots is one chapter. A photo with `alt: ''` is drawn with an empty `alt`, so a screen reader
+passes it by.
+
+The same tree serves more than the reader:
+
+- **`BookFlow`** draws it as one column: the book on a phone, and for anyone who wants text
+  that reflows and scales.
+- **`BookView`**, the page view, uses the same elements in the same order and then puts each
+  in its place. What a screen reader meets is the document; what the eye meets is the page.
+- **`describeBook`** for agents is this tree written as Markdown.
+- **Later:** bookmarks and tags in the PDF, and EPUB, both of which want this tree.
+
+One more issue code follows: `caption-without-photo`, a caption whose photo slots are empty.
 
 ## Operations
 
@@ -287,13 +348,15 @@ type Item =
       /** Pixels per inch as printed. */
       ppi: number;
       alt?: string;
+      /** Items with the same figure are one `<figure>`. */
+      figure?: string;
     }
-  | { kind: 'text'; box: Box; lines: TextLine[]; style: TextStyle };
+  | { kind: 'text'; box: Box; lines: TextLine[]; style: TextStyle; role: TextRole; figure?: string };
 ```
 
 As in the score: where a thing goes is decided here, and a renderer only draws. A photo
 across the fold becomes two items, one per page, each clipped at the fold, so a renderer that
-shows single pages and one that shows spreads use the same layout.
+shows single pages and one that shows spreads use the same layout. Items are in reading order.
 
 ### Text and fonts
 
@@ -316,12 +379,18 @@ text; this is good enough for captions and a page of prose, not for typography.
 
 ## Renderers
 
-**`BookView`** (`scribo-book-react/reader`) draws a `BookLayout` as HTML: an absolutely
-placed box per item, scaled to the width it is given. Spreads on a wide screen, single pages
-on a narrow one. For people: captions are real text, photos have their `alt`, pages turn with
-the arrow keys and are in reading order for a screen reader, each spread has an address, and
-page turns do not animate under `prefers-reduced-motion`. The host hands in
-`imageUrl(asset, pixelsWide)`.
+**`BookView`** (`scribo-book-react/reader`) draws a `BookLayout`: each page a `<section>`
+named by its page number, and in it the elements of «Semantics», each placed and scaled to the
+width given. Spreads on a wide screen, single pages on a narrower one. Pages turn with the
+arrow keys, each spread has an address, and page turns do not animate under
+`prefers-reduced-motion`. The pages look as printed: their colours and fonts are the book's
+theme, not the site's.
+
+**`BookFlow`** (same entry) draws `flowBook`'s tree as one column of plain elements. It has no
+look of its own: it takes the site's typography, colours and dark mode, as any article on the
+site does. This is the view for a phone.
+
+Both take `imageUrl(asset, pixelsWide)` from the host and give each `<img>` a `srcset`.
 
 **`renderPdf`** (`scribo-book-pdf`) draws the same layout into a PDF with `target: 'print'`:
 one page per page at trim plus bleed, with TrimBox and BleedBox set, fonts embedded, photos
@@ -348,20 +417,44 @@ interface PrinterProfile {
 }
 ```
 
-## The editor
+## The editor and Ratio UI
 
-`BookEditor` (`scribo-book-react/editor`) is thin, because the core does the work:
+Scribo has not depended on Ratio UI so far: `scribo-react` gives plain elements with
+`scribo-` class names and no CSS, and the app dresses them. That works for a toolbar. A book
+editor is mostly chrome (a strip of spreads, a tray, pickers, dialogs, menus), and building
+that unstyled means building a component library. So the book packages split in two:
 
-- spreads in a strip along the bottom, to add, remove and reorder;
-- the open spread in the middle, drawn by the same code as the reader;
-- a tray of photos not yet used; a photo goes into a slot by dragging, or by choosing the
-  slot and then the photo, so everything works from the keyboard;
-- a template picker for the page or the spread;
-- crop by moving the focus point and a zoom slider;
-- text edited in place with an editor built on `scribo-core` (inline marks only), stored as Markdown;
-- a list of `validateBook`'s issues, each leading to its slot.
+- **The surface** (`scribo-book-react/surface`) is one spread that can be edited: slots that
+  take focus, a selected slot, drop targets, the focus point and zoom of a photo, and text
+  edited in place with an editor built on `scribo-core` (inline marks only, stored as
+  Markdown). Unstyled, no Ratio UI. An app with another design system builds its editor on this.
+- **`BookEditor`** (`scribo-book-editor`) is the whole editor, with Ratio UI as a peer
+  dependency, as `scribo-markdown` is the one package that knows eventuras' defaults:
+  - spreads in a strip along the bottom, to add, remove and reorder;
+  - the open spread in the middle, on the surface;
+  - a tray of photos not yet used; a photo goes into a slot by dragging, or by choosing the
+    slot and then the photo, so everything works from the keyboard;
+  - a template picker for the page or the spread;
+  - a field for each photo's `alt`, beside its caption;
+  - a list of `validateBook`'s issues, each leading to its slot.
 
-It calls `onOp(op)` and is given the book; the host keeps the book, saves it and uploads photos.
+  It calls `onOp(op)` and is given the book; the host keeps the book, saves it and uploads photos.
+
+Where Ratio UI comes in, and where it does not:
+
+| Part | Look |
+| --- | --- |
+| The editor's chrome, the reader's controls (page turn, outline, view switch) | Ratio UI components and tokens |
+| `BookFlow`, the one-column view | The site's, so Ratio UI's typography where the site uses it |
+| The pages themselves, on screen and in print | The book's `theme`, in fixed values: a PDF reads no CSS variables, and a page must not change with the site's dark mode |
+
+A book theme can still be made from Ratio UI's tokens (its type scale, its colours), by a
+function in the host or in `scribo-book-editor` that reads the tokens once and writes fixed
+values into `theme`. The core never sees a token.
+
+What the editor needs that Ratio UI lacks (a reorderable strip and a drop target are the
+likely ones) goes to Ratio UI as a brief, not into Scribo. This draft was written without
+Ratio UI's source at hand, so which components exist is not checked.
 
 ## For agents
 
@@ -369,7 +462,7 @@ The agent's surface is the core, as functions a host wraps as tools (MCP, HTTP o
 
 | Tool | Core function |
 | --- | --- |
-| Read the book | `describeBook(book)`: an outline in text, spread by spread, with each slot's content, and the assets not used |
+| Read the book | `describeBook(book)`: the book as Markdown (the tree of «Semantics»), with each slot's address, and the assets not used |
 | List what can be done | The templates with their slots; JSON Schema for `Book` and `BookOp`, shipped with the package |
 | Change it | `applyOps` |
 | Check it | `validateBook` |
@@ -390,11 +483,11 @@ Office's documents (`apps/web/app/features/office`), as a third shelf or as an a
 
 ## Phases
 
-1. **Core, no text layout:** model, ops, validation, templates, layout of photos. Tests only.
-2. **Reader:** `BookView`, with a sample book on the demo site.
+1. **Core, no text layout:** model, ops, validation, templates, roles and `flowBook`, layout of photos. Tests only.
+2. **Reader:** `BookFlow` first (it needs no layout of text), then `BookView`, with a sample book on the demo site.
 3. **Text:** the Markdown subset, `FontMetrics`, line breaking, `text-overflow`.
 4. **PDF:** inside pages, then the cover with a spine.
-5. **Editor.**
+5. **Editor:** the surface, then `BookEditor` on Ratio UI.
 6. **Agent surface:** `describeBook`, the schemas, `draftBook`.
 
 Each phase is a PR with a changeset; the first three publish nothing a printer sees, so they
@@ -413,5 +506,7 @@ can ship as `0.x` and change freely.
 4. **Free placement:** one more template kind later («custom», with boxes stored in the
    spread), or never?
 5. **Names:** `scribo-book-*`, or `scribo-photobook-*` if books of prose are not coming.
-6. **A narrow screen:** scale the spread, show pages singly, or lay the slots out again in one
-   column? The draft says singly; the third is possible because slots say what they are.
+6. **Ratio UI as a peer of a Scribo package:** new for this repo. The other way is to keep
+   `BookEditor` out of Scribo, in the host or in Ratio UI's own repo.
+7. **Chapters:** the draft derives them from `title` slots. If a book needs chapters with no
+   title page, they become a field of their own on the spread.
