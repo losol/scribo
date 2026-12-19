@@ -11,7 +11,7 @@ what exists, and this is right about where it is going. It is not on the docs si
 | 1. Core: model, operations, templates, the book as a document, layout of photos, validation | Built, in `packages/scribo-book-core` |
 | 2. Reader | Built, in `packages/scribo-book-react` at `./reader`: `BookFlow`, `BookOutline`, `BookView`, `BookPage`, `BookCover`. The core's small text reader (`readText`) came with it |
 | 3. Text set in lines | Built: `layoutBook` sets every text with `@eventuras/ratio-ui-core/posters` (pinned), a text item has its `lines` and `font`, the reader draws those lines, and `validateBook` has `text-overflow`, `unmeasured-face` and `marks-not-set`. Marks inside a line wait for Ratio UI (see «Text and fonts») |
-| 4. PDF | Built, in `packages/scribo-book-pdf`: `renderPdf` gives the inside and the cover as two files, with page boxes, embedded fonts and the photos as the files they are; sRGB, or text in CMYK, and an output intent where the host gives a profile. Not yet through a printer's preflight |
+| 4. PDF | Built, in `packages/scribo-book-pdf`: `renderPdf` gives the inside and the cover as two files, with page boxes, embedded fonts and the photos as the files they are; sRGB, or text in CMYK, an output intent where the host gives a profile, and PDF/X-4 on request. Not yet through a printer's preflight |
 | 5. Editor, and Los Office moved to this repository | Not started |
 | 6. Agent surface | Not started. The operations and validation an agent uses are in phase 1 |
 
@@ -547,8 +547,14 @@ Colour is sRGB unless the host asks for CMYK, and then only the text and the pap
 are written in CMYK, black as black ink alone. A photo is never converted in this package:
 that takes a profile and a colour engine, and is done where the photos are kept, on a server,
 which hands in CMYK JPEGs that go in as they are. The host may give an ICC profile, written
-into both files as their output intent. The files do not claim to be PDF/X; what more a
-printer wants is the first open question below.
+into both files as their output intent.
+
+With `standard: 'pdfx4'` the files are written as PDF/X-4, the standard printers ask for
+today: the output intent is required, text follows its profile's colours, an RGB photo is
+tagged with its profile (sRGB, built in) and left for the printer to convert, every font
+must be embedded, and the file carries the standard's metadata. The result says whether the
+files `conforms`; one that falls short is made without the claim. No preflight tool has
+checked this yet, and a printer's own check has the last word.
 
 ## The printer profile
 
@@ -785,9 +791,10 @@ and in Historia the host API for documents, the photo library with its limit, an
    sRGB PDF is enough. Best answered before phase 4, and it may move work into or out of
    `scribo-book-pdf`.
 2. **Is `pdf-lib` enough?** So far, yes: it sets the page boxes, embeds fonts as subsets and
-   JPEGs as they are (CMYK ones too), and its low-level API writes an output intent. Full
-   PDF/X (its metadata and its bans) is not written, and `pdf-lib` has had no release since
-   2021. To be checked against the printer's requirements.
+   JPEGs as they are (CMYK ones too), and its low-level API writes the output intent, the
+   photos' profiles and the metadata PDF/X-4 asks for. It has had no release since 2021, it
+   always writes a 1.7 header (put right after saving), and its subsetter fails on WOFF2. The
+   PDF/X-4 files are to be checked in a preflight tool and against the printer's requirements.
 3. **Decided: the core depends on `@eventuras/ratio-ui-core`** and sets text with its
    `wrapText` and `fitText`. Still open beside it: whether a page should one day be laid out
    by `layoutPoster` itself, extended in Ratio UI, so posters and pages are one thing.

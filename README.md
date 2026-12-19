@@ -110,7 +110,7 @@ Scribo is a small monorepo. `@eventuras/scribo-markdown` is the Markdown editor 
 - **`@eventuras/scribo-notation`**: written music, as an extension for the core, on the score engine of `@eventuras/scribo-music-core`: a notation block drawn as a score and kept in Markdown as a fenced `notation` block, and `ScoreView` at `./react`, which draws a part with no editor.
 - **`@eventuras/scribo-book-core`**: books made of pages, photo books first, in plain TypeScript: a book model, operations on it, templates, the book as a document, a layout in millimetres and validation. No Lexical, no React, no DOM. Early: the first part of a larger design.
 - **`@eventuras/scribo-book-react`**: a reader for those books in React, at `./reader`: `BookFlow`, the book as one column of plain elements, and `BookView`, the book as pages and spreads laid out as printed. No Lexical and no stylesheet. Early: the editing surface comes later.
-- **`@eventuras/scribo-book-pdf`**: a print file for those books: the inside pages as one PDF and the cover as another, with bleed, embedded fonts and the photos as the files they are. sRGB, or text in CMYK with an output intent. Early: not yet through a printer's preflight.
+- **`@eventuras/scribo-book-pdf`**: a print file for those books: the inside pages as one PDF and the cover as another, with bleed, embedded fonts and the photos as the files they are. sRGB, or text in CMYK with an output intent, and PDF/X-4 on request. Early: not yet through a printer's preflight.
 - **`@eventuras/scribo`**: deprecated, the old name of `@eventuras/scribo-markdown`. It re-exports it and nothing else.
 
 Every package pins `lexical` and `@lexical/*` to the same exact version.

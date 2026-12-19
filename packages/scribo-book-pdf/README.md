@@ -2,7 +2,7 @@
 
 A print file for the books of [`@eventuras/scribo-book-core`](https://github.com/losol/scribo/blob/main/packages/scribo-book-core/README.md): the inside pages as one PDF and the cover as another, drawn from the core's layout. The same code runs in a browser and on a server; there is no DOM in it.
 
-**Early.** This is the fourth part of a larger design, in [`docs/spec.md`](https://github.com/losol/scribo/blob/main/packages/scribo-book-core/docs/spec.md). It has not been through a printer's preflight yet. Pin a version.
+**Early.** This is the fourth part of a larger design, in [`docs/spec.md`](https://github.com/losol/scribo/blob/main/packages/scribo-book-core/docs/spec.md). It writes PDF/X-4 on request, but has not been through a printer's preflight yet. Pin a version.
 
 ```bash
 pnpm add @eventuras/scribo-book-pdf @eventuras/scribo-book-core
@@ -62,9 +62,33 @@ await renderPdf(book, {
 });
 ```
 
-**Photos are never converted here.** Turning a photo into a press's CMYK takes an ICC profile and a colour engine, which belongs on a server (libvips and sharp do it). Hand the converted JPEGs to `imageBytes` and they stay CMYK. An RGB photo in a CMYK file gets a warning and is left for the printer to convert.
+**A photo's pixels are never converted here.** Turning a photo into a press's CMYK takes an ICC profile and a colour engine, which belongs on a server (libvips and sharp do it). Hand the converted JPEGs to `imageBytes` and they stay CMYK. An RGB photo in a CMYK file gets a warning and is left for the printer to convert.
 
-`outputIntent` writes an ICC profile and its name into both files as their output intent: the condition they are made for. That is one of the things PDF/X asks for. The files do not claim to be PDF/X: that takes more (its metadata, and no transparency or RGB where the standard forbids them), and waits for a printer's requirements.
+`outputIntent` writes an ICC profile and its name into both files as their output intent: the condition they are made for.
+
+## PDF/X-4
+
+PDF/X is the standard for a file handed to a printer. PDF/X-4 is the one printers ask for today: unlike the older PDF/X-1a it does not want everything in CMYK, and takes an RGB photo as long as the file says which RGB.
+
+```ts
+const { inside, cover, conforms, warnings } = await renderPdf(book, {
+  ...options,
+  standard: "pdfx4",
+  outputIntent: { profile: pressProfile, name: "PSO Coated v3" },
+});
+```
+
+With `standard: 'pdfx4'`:
+
+- **The output intent is required**, as an RGB or a CMYK profile: the press's own, or sRGB for a printer that takes sRGB.
+- **Text and the paper's colour follow the profile**: CMYK for a CMYK profile, RGB for an RGB one. `colour` is not asked; where it says otherwise there is a `colour-mismatch` warning.
+- **An RGB photo is tagged with its profile**: sRGB, built in, or `rgbProfile` where the photos are in another. Its pixels are untouched; the printer converts them. A CMYK photo is taken to be in the press's own colours, which holds only in a file with a CMYK output intent.
+- **Every font must be embedded**: a family drawn in Helvetica or Times breaks the standard.
+- The file is written as PDF 1.6, with an identifier, `Trapped` and metadata that says it is PDF/X-4.
+
+`conforms` is true when both files have all of this. A file that falls short is still made, without the line that says it is PDF/X-4, and each warning that kept it from the standard has `breaksStandard: true`.
+
+**`conforms` is not a preflight.** It says the package wrote what it knows the standard asks; it has not been checked by a preflight tool. Run the files through the printer's own check, or Acrobat's, before trusting them. A profile's content is not inspected either: only its header is read.
 
 ## Warnings
 
@@ -81,6 +105,9 @@ The files are always made. `warnings` says what they lack; each has a `code`, a 
 | `missing-bold` | No bold file; the regular face stands in. |
 | `missing-glyph` | Characters the font cannot draw. |
 | `bad-profile` | The output intent is not an ICC profile for RGB, CMYK or grey, and was left out. |
+| `no-output-intent` | PDF/X-4 was asked for with no output intent. |
+| `colour-mismatch` | With PDF/X-4: `colour` asks for other colours than the profile's; the profile's are written. |
+| `cmyk-image` | With PDF/X-4: a CMYK photo in a file made for RGB. |
 
 ## What is not here yet
 

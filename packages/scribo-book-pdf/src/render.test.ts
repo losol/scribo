@@ -4,6 +4,7 @@ import type { PrinterProfile } from '@eventuras/scribo-book-core/layout';
 import { decodePDFRawStream, PDFArray, PDFDocument, PDFName, PDFRawStream } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { type RenderPdfOptions, renderPdf } from './index.js';
+import { srgbProfile } from './srgb-profile.js';
 import { CMYK_JPEG, PICTURES, PNG, sampleFonts, WIDE_JPEG } from './testing/files.js';
 import { sampleBook } from './testing/sample.js';
 
@@ -291,5 +292,129 @@ describe('renderPdf', () => {
     const b = await renderPdf(sampleBook(), base());
     expect(Buffer.from(a.inside).equals(Buffer.from(b.inside))).toBe(true);
     expect(Buffer.from(a.cover).equals(Buffer.from(b.cover))).toBe(true);
+  });
+});
+
+describe('renderPdf as PDF/X-4', () => {
+  /** A stand-in for a press's profile: its header says CMYK, and no more is read here. */
+  const press = () => {
+    const profile = new Uint8Array(128);
+    profile.set(new TextEncoder().encode('CMYK'), 16);
+    return profile;
+  };
+  const x4 = (): RenderPdfOptions => ({
+    ...base(),
+    standard: 'pdfx4',
+    outputIntent: { profile: press(), name: 'FOGRA39' },
+  });
+  const metadataOf = (doc: PDFDocument) => {
+    const stream = doc.catalog.lookup(PDFName.of('Metadata'));
+    if (!(stream instanceof PDFRawStream)) throw new Error('No metadata');
+    // Not compressed: a tool reads it without opening the file.
+    expect(stream.dict.get(PDFName.of('Filter'))).toBeUndefined();
+    return new TextDecoder().decode(stream.contents);
+  };
+
+  it('says it conforms, in both files, when it has what the standard asks', async () => {
+    const out = await renderPdf(sampleBook(), x4());
+    expect(out.warnings).toEqual([]);
+    expect(out.conforms).toBe(true);
+    for (const file of [out.inside, out.cover]) {
+      expect(new TextDecoder('latin1').decode(file.subarray(0, 8))).toBe('%PDF-1.6');
+      const doc = await PDFDocument.load(file);
+      const metadata = metadataOf(doc);
+      expect(metadata).toContain('<pdfxid:GTS_PDFXVersion>PDF/X-4</pdfxid:GTS_PDFXVersion>');
+      expect(metadata).toContain('<xmp:CreateDate>2026-01-01T00:00:00Z</xmp:CreateDate>');
+      expect(doc.context.trailerInfo.ID).toBeDefined();
+      expect(objectsOf(doc)).toContain('/Trapped /False');
+      expect(doc.catalog.lookup(PDFName.of('OutputIntents'), PDFArray).size()).toBe(1);
+    }
+    expect(metadataOf(await PDFDocument.load(out.inside))).toContain('>Summer</rdf:li>');
+  });
+
+  it('says nothing of a standard when none is asked for', async () => {
+    const out = await renderPdf(sampleBook(), base());
+    expect(out.conforms).toBeUndefined();
+    const doc = await PDFDocument.load(out.inside);
+    expect(doc.catalog.get(PDFName.of('Metadata'))).toBeUndefined();
+  });
+
+  it('writes text in the profile’s colours, whatever `colour` says', async () => {
+    const cmyk = await renderPdf(sampleBook(), { ...x4(), colour: 'srgb' });
+    expect(cmyk.warnings.map((one) => one.code)).toEqual(['colour-mismatch']);
+    expect(cmyk.conforms).toBe(true);
+    const text = contentOf(await PDFDocument.load(cmyk.inside), 0);
+    expect(text).toMatch(/ k\b/);
+    expect(text).not.toMatch(/ rg\b/);
+
+    const rgb = await renderPdf(sampleBook(), {
+      ...x4(),
+      outputIntent: { profile: srgbProfile(), name: 'sRGB IEC61966-2.1' },
+    });
+    expect(rgb.conforms).toBe(true);
+    expect(contentOf(await PDFDocument.load(rgb.inside), 0)).toMatch(/ rg\b/);
+  });
+
+  it('tags an RGB photo with its profile, and leaves a CMYK one as the press’s own', async () => {
+    const out = await renderPdf(sampleBook(), {
+      ...x4(),
+      imageBytes: (asset) => (asset === 'boat' ? CMYK_JPEG : PICTURES[asset]),
+    });
+    expect(out.warnings).toEqual([]);
+    const objects = objectsOf(await PDFDocument.load(out.inside));
+    expect(objects).toMatch(/\/ColorSpace \[ \/ICCBased \d+ 0 R \]/);
+    expect(objects).toContain('/ColorSpace /DeviceCMYK');
+    expect(objects).not.toContain('/ColorSpace /DeviceRGB');
+    // One profile, shared by the three RGB photos.
+    expect(objects.match(/\/Alternate \/DeviceRGB/g)).toHaveLength(1);
+  });
+
+  it('does not conform with a CMYK photo in a file made for RGB', async () => {
+    const out = await renderPdf(sampleBook(), {
+      ...x4(),
+      outputIntent: { profile: srgbProfile(), name: 'sRGB IEC61966-2.1' },
+      imageBytes: (asset) => (asset === 'boat' ? CMYK_JPEG : PICTURES[asset]),
+    });
+    expect(out.conforms).toBe(false);
+    expect(out.warnings).toEqual([
+      expect.objectContaining({ code: 'cmyk-image', asset: 'boat', breaksStandard: true }),
+    ]);
+  });
+
+  it('does not conform, and does not say it does, without an output intent or a font', async () => {
+    const { outputIntent: _intent, ...bare } = x4();
+    const noIntent = await renderPdf(sampleBook(), bare);
+    expect(noIntent.conforms).toBe(false);
+    expect(noIntent.warnings).toEqual([
+      expect.objectContaining({ code: 'no-output-intent', breaksStandard: true }),
+    ]);
+    expect(metadataOf(await PDFDocument.load(noIntent.inside))).not.toContain('GTS_PDFXVersion');
+
+    const { fonts: _fonts, ...fontless } = x4();
+    const noFont = await renderPdf(sampleBook(), fontless);
+    expect(noFont.conforms).toBe(false);
+    expect(noFont.warnings.map((one) => [one.code, one.breaksStandard])).toEqual([
+      ['missing-font', true],
+      ['missing-font', true],
+    ]);
+    expect(metadataOf(await PDFDocument.load(noFont.cover))).not.toContain('GTS_PDFXVersion');
+  });
+
+  it('lets one file conform where only the other falls short', async () => {
+    // The boat is on an inside page alone.
+    const out = await renderPdf(sampleBook(), {
+      ...x4(),
+      outputIntent: { profile: srgbProfile(), name: 'sRGB IEC61966-2.1' },
+      imageBytes: (asset) => (asset === 'boat' ? CMYK_JPEG : PICTURES[asset]),
+    });
+    expect(out.conforms).toBe(false);
+    expect(metadataOf(await PDFDocument.load(out.inside))).not.toContain('GTS_PDFXVersion');
+    expect(metadataOf(await PDFDocument.load(out.cover))).toContain('GTS_PDFXVersion');
+  });
+
+  it('does not mark a missing font as breaking where no standard is asked for', async () => {
+    const { fonts: _fonts, ...rest } = base();
+    const out = await renderPdf(sampleBook(), rest);
+    expect(out.warnings.every((one) => one.breaksStandard === undefined)).toBe(true);
   });
 });
