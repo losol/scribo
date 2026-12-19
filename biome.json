@@ -95,6 +95,16 @@
           }
         }
       }
+    },
+    {
+      "includes": ["apps/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "useImportExtensions": "off"
+          }
+        }
+      }
     }
   ]
 }

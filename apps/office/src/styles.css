@@ -1,0 +1,770 @@
+@import "tailwindcss";
+/* Ratio UI ships compiled CSS (tokens and component styles). It colours the
+   page from <html data-theme data-color-scheme>, set in index.html. */
+@import "@eventuras/ratio-ui/ratio-ui.css";
+@import "@eventuras/ratio-ui/themes/tabula.css";
+@import "@eventuras/ratio-ui/themes/tabula-fonts.css";
+/* The song in the editor, the reader and play mode. */
+@import "@eventuras/scribo-chords/style.css";
+
+/* The chords package takes its colours and fonts from variables: Ratio UI's. */
+:root {
+  --scribo-chords-text: var(--text);
+  --scribo-chords-muted: var(--text-muted);
+  --scribo-chords-subtle: var(--text-subtle);
+  --scribo-chords-surface: var(--card);
+  --scribo-chords-rule: var(--border-1);
+  --scribo-chords-primary: var(--primary);
+  --scribo-chords-on-primary: var(--text-on-primary);
+  --scribo-chords-tint: var(--secondary);
+  --scribo-chords-chord: var(--primary);
+}
+
+body {
+  overflow-wrap: break-word;
+}
+
+.office-page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.office-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 10px 16px;
+  background: var(--primary);
+  color: var(--text-on-primary);
+}
+.office-brand {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: none;
+}
+.office-private {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid currentcolor;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.office-home {
+  color: inherit;
+  font-size: 0.85rem;
+  text-underline-offset: 4px;
+}
+.office-locales {
+  display: inline-flex;
+}
+.office-locales button {
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  opacity: 0.75;
+}
+.office-locales button[aria-pressed="true"] {
+  opacity: 1;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.office-main {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 20px 16px 64px;
+}
+
+/* ---- the list */
+.office-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.office-intro h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  line-height: 1.1;
+}
+.office-tagline {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+}
+.office-local {
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border-left: 6px solid var(--primary);
+  background: var(--secondary);
+  font-size: 0.95rem;
+}
+.office-warning {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border: 2px solid var(--error-border, #b3261e);
+  background: var(--error-bg, #fdecea);
+  color: var(--error-text, #7a1410);
+}
+.office-shelves {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 24px;
+}
+@media (min-width: 860px) {
+  .office-shelves {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+.office-shelf {
+  border: 3px solid var(--primary);
+  background: var(--card);
+  padding: 14px;
+}
+.office-shelf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.office-shelf-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+}
+.office-shelf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.office-documents {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.office-documents li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-top: 1px solid var(--border-1);
+}
+.office-document-link {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 4px;
+  color: inherit;
+  text-decoration: none;
+}
+.office-document-link:hover .office-document-title {
+  text-decoration: underline;
+}
+.office-document-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.office-document-when {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+.office-document-actions {
+  display: flex;
+  flex-shrink: 0;
+}
+.office-document-actions button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.office-document-actions button:hover {
+  background: var(--secondary);
+  color: var(--primary);
+}
+.office-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+}
+.office-field input,
+.office-key input {
+  padding: 8px 10px;
+  border: 2px solid var(--border-1);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+}
+
+/* ---- a document */
+.office-document-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+.office-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+.office-back:hover {
+  text-decoration: underline;
+}
+.office-title {
+  width: 100%;
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.office-title:hover,
+.office-title:focus {
+  outline: none;
+  border-bottom-color: var(--border-1);
+}
+.office-conflict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 2px solid var(--warning-border, #8a6408);
+  background: var(--warning-bg, #fbf1d5);
+}
+.office-conflict p {
+  margin: 2px 0 0;
+}
+.office-conflict-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.office-sheet {
+  position: relative;
+  margin-top: 12px;
+  padding: 18px 16px 48px;
+  border: 3px solid var(--primary);
+  background: var(--card);
+}
+@media (min-width: 700px) {
+  .office-sheet {
+    padding: 28px 36px 64px;
+  }
+}
+.office-placeholder {
+  position: absolute;
+  top: 18px;
+  left: 16px;
+  color: var(--text-subtle);
+  font-size: 1.1rem;
+  pointer-events: none;
+}
+@media (min-width: 700px) {
+  .office-placeholder {
+    top: 28px;
+    left: 36px;
+  }
+}
+
+/* ---- the toolbar, drawn from the core's items */
+.office-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 12px;
+}
+.office-toolbar-group {
+  display: inline-flex;
+  gap: 2px;
+}
+.office-toolbar button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.office-toolbar button:hover:not(:disabled),
+.office-toolbar button[aria-pressed="true"] {
+  background: var(--secondary);
+  color: var(--primary);
+}
+.office-toolbar button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ---- a note */
+.office-note {
+  min-height: 50vh;
+  outline: none;
+  font-size: 1.1rem;
+  line-height: 1.6;
+  caret-color: var(--primary);
+}
+.office-note > :first-child {
+  margin-top: 0;
+}
+.office-note p {
+  margin: 0 0 0.6em;
+}
+.office-note h1,
+.office-note h2 {
+  margin: 1em 0 0.3em;
+  font-family: var(--font-display);
+  line-height: 1.2;
+}
+.office-note h1 {
+  font-size: 1.7rem;
+}
+.office-note h2 {
+  font-size: 1.35rem;
+}
+.office-note ul,
+.office-note ol {
+  margin: 0 0 0.6em;
+  padding-left: 1.6em;
+}
+.office-note ul {
+  list-style: disc;
+}
+.office-note ol {
+  list-style: decimal;
+}
+.office-note blockquote {
+  margin: 0 0 0.6em;
+  padding-left: 12px;
+  border-left: 4px solid var(--border-1);
+  color: var(--text-muted);
+}
+/* A checklist. Lexical draws no box: it is the item's ::before, in the
+   leading edge of the item, which is where a click or a tap ticks it. */
+.office-note ul.office-checklist {
+  list-style: none;
+  padding-left: 0;
+}
+.office-note .office-checked,
+.office-note .office-unchecked {
+  position: relative;
+  padding-left: 1.9em;
+  list-style: none;
+  outline: none;
+}
+.office-note .office-checked::before,
+.office-note .office-unchecked::before {
+  content: "";
+  position: absolute;
+  top: 0.22em;
+  left: 0;
+  width: 1.2em;
+  height: 1.2em;
+  border: 2px solid var(--primary);
+  background: var(--card, #fff);
+  cursor: pointer;
+}
+.office-note .office-checked::before {
+  background: var(--primary);
+}
+.office-note .office-checked::after {
+  content: "";
+  position: absolute;
+  top: 0.38em;
+  left: 0.42em;
+  width: 0.4em;
+  height: 0.7em;
+  border: solid var(--text-on-primary, #fff);
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.office-note .office-checked {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+.office-note .office-checked:focus-visible::before,
+.office-note .office-unchecked:focus-visible::before {
+  outline: 3px solid var(--focus-ring, var(--primary));
+  outline-offset: 2px;
+}
+/* A checklist inside an item: the item that only holds it has no box of its own. */
+.office-note li:has(> ul.office-checklist)::before,
+.office-note li:has(> ul.office-checklist)::after {
+  display: none;
+}
+
+/* The link editor (scribo-react's LinkEditor): the address of the link the
+   caret is in, or the field that asks for one. It ships no styles. */
+.office-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border: 2px solid var(--primary);
+  background: var(--secondary);
+  font-size: 0.95rem;
+}
+.office-link .scribo-link-editor-label {
+  font-weight: 600;
+}
+.office-link .scribo-link-editor-input {
+  flex: 1 1 14em;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 2px solid var(--border-strong, var(--primary));
+  background: var(--card, #fff);
+  color: inherit;
+  font: inherit;
+}
+.office-link .scribo-link-editor-url {
+  flex: 1 1 10em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--primary);
+}
+.office-link button {
+  padding: 5px 10px;
+  border: 2px solid var(--primary);
+  background: var(--card, #fff);
+  color: var(--primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.office-link .scribo-link-editor-save {
+  background: var(--primary);
+  color: var(--text-on-primary, #fff);
+}
+.office-link .scribo-link-editor-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--danger, #a12020);
+  font-weight: 600;
+}
+
+.office-note a {
+  color: var(--primary);
+  text-decoration: underline;
+}
+.office-note code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.92em;
+  background: var(--secondary);
+  padding: 0 3px;
+}
+
+/* ---- a song */
+.office-song-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+}
+.office-tabs {
+  display: inline-flex;
+  border: 2px solid var(--primary);
+}
+.office-tabs button {
+  padding: 6px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.office-tabs button[aria-selected="true"] {
+  background: var(--primary);
+  color: var(--text-on-primary);
+}
+.office-view {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin-top: 12px;
+}
+.office-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.office-key input {
+  width: 4.5em;
+  padding: 4px 8px;
+}
+.office-key input[aria-invalid="true"] {
+  border-color: var(--error-border, #b3261e);
+}
+.office-shown-key {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.office-song-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 12px;
+}
+.office-song-tools .office-toolbar {
+  margin-top: 0;
+}
+.office-song {
+  min-height: 40vh;
+  outline: none;
+  font-size: 1.15rem;
+  caret-color: var(--primary);
+}
+.office-sheet .scribo-chords-reader {
+  font-size: 1.15rem;
+}
+.office-hint {
+  margin: 10px 0 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+/* ---- sharing */
+/* The signs on one's own document that it is shared, after when it changed. */
+.office-share-signs {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: 8px;
+  vertical-align: -2px;
+  color: var(--primary);
+}
+.office-share-sign {
+  display: inline-flex;
+  align-items: center;
+}
+/* What others shared with one: a full-width shelf under the two. */
+@media (min-width: 860px) {
+  .office-shared-shelf {
+    grid-column: 1 / -1;
+  }
+}
+.office-shared-shelf .office-document-title svg {
+  display: inline;
+  vertical-align: -2px;
+  color: var(--text-muted);
+}
+/* «Who sees this?» in a document's head. */
+.office-who-sees {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 8px;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+.office-who-sees svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+/* The share dialog's parts and rows. */
+.office-share {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.office-share-part h3 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.office-share-groups {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.office-share-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  cursor: pointer;
+}
+.office-share-group input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--primary);
+}
+.office-share-note {
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.office-share-problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+/* A document to read: its title as a heading, the sheet with no caret. */
+.office-read-title {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.office-read-sheet .office-note {
+  cursor: default;
+}
+/* The share dialog's link: its address to copy, and the buttons for the link. */
+.office-share-made {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0 0 10px;
+}
+.office-share-address {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.office-share-address input {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--border-1);
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+}
+.office-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+
+/* ---- ChordPro: the split buttons, a row's menu, the paste dialog */
+.office-split {
+  display: inline-flex;
+  max-width: 100%;
+}
+/* A row's ChordPro menu: the song's icon and a small arrow, as wide as it needs. */
+.office-document-actions .office-row-menu {
+  width: auto;
+  min-width: 40px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+.office-document-actions .office-row-menu[aria-expanded="true"] {
+  background: var(--secondary);
+  color: var(--primary);
+}
+.office-row-menu:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--primary));
+  outline-offset: -2px;
+}
+.office-paste-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.office-paste-field label {
+  font-weight: 600;
+}
+.office-paste-field textarea {
+  width: 100%;
+  min-height: 10rem;
+  padding: 8px 10px;
+  border: 2px solid var(--border-1);
+  background: var(--card);
+  color: var(--text);
+  /* Chords over lyrics are lined up by column. */
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  resize: vertical;
+}
+.office-paste-question {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--warning, var(--primary));
+  background: var(--secondary);
+}
+.office-paste-question p {
+  margin: 4px 0 8px;
+}
+.office-paste-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.office-paste-preview-label {
+  margin: 14px 0 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.office-paste-title {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+}
+.office-paste-sheet {
+  margin-top: 8px;
+  padding: 12px 14px 16px;
+  border-width: 2px;
+}
+.office-paste-sheet .scribo-chords-reader {
+  font-size: 1rem;
+}
