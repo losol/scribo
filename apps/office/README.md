@@ -318,7 +318,8 @@ knows no host. So:
    `index.html`. `src/boundary.test.ts` scans them all and fails otherwise. `vite.config.ts` may
    read one file outside: the workspace's `vite.workspace.ts`, for the source aliases.
 2. **Dependencies**: the scribo packages as `workspace:^`, everything else from npm, Lexical
-   pinned exactly. The same test checks it.
+   pinned exactly; all of them dev dependencies, since the build bundles them. The same test
+   checks it.
 3. **`OfficeStore` is the only way to documents.** Components get it from `useStore()`. The
    drafts above are the one exception, and are the browser's own in any setup.
 4. **Its own config**: `vite.config.ts` (Vitest's too), `tsconfig.json` (extends nothing),
@@ -327,9 +328,26 @@ knows no host. So:
    the folder; the test checks that as well.
 5. **Its own words**: the message catalogs are local.
 
-The package is private: nothing publishes the build yet. Until something does, civitas keeps its
-own copy of the app (`apps/office` there) and serves that; the two are to be one when this
-package's `dist/` is published for hosts to copy.
+## The package
+
+`@eventuras/los-office` on npm is the built app and nothing else: `dist/` (an `index.html` and
+`assets/`), with relative paths, so it can be served from any folder. It has no entry point to
+import and no dependencies; what it was built with is inside the bundle. A host installs it,
+finds the folder and copies or serves it:
+
+```js
+import { createRequire } from 'node:module';
+import path from 'node:path';
+
+const require = createRequire(import.meta.url);
+const dist = path.join(path.dirname(require.resolve('@eventuras/los-office/package.json')), 'dist');
+```
+
+Then it serves `index.html` with the `los-office:*` meta tags described above. A version of the
+package holds the versions of the scribo packages, Ratio UI and Lexical it was built with; a
+change in one of them reaches hosts only with a new release of this package, which takes a
+changeset of its own (see `RELEASE.md` at the root). The fonts in `assets/` are Ratio UI's, under
+the SIL Open Font License.
 
 ## How civitas serves it
 

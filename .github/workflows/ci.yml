@@ -45,7 +45,7 @@ jobs:
       # would ship. @eventuras/scribo-markdown publishes source with types
       # from dist; @eventuras/scribo, its deprecated old name, publishes the
       # re-exports and a copy of its stylesheet; the other packages publish
-      # built files only.
+      # built files only, and @eventuras/los-office the built app.
       - name: Verify the publishable tarballs
         run: |
           set -euo pipefail
@@ -95,6 +95,12 @@ jobs:
             index.js index.d.ts dist/scribo.css \
             plugins/schedule.js plugins/schedule.d.ts \
             plugins/callout.js plugins/callout.d.ts
+          # Los Office ships the built app. Its assets carry a hash in their
+          # names, so look for the page and for one script and one stylesheet.
+          check apps/office dist/index.html
+          grep -Eq ' dist/assets/index-[^ ]+\.js$' /tmp/pack.log || { echo "::error::no script in the apps/office tarball"; exit 1; }
+          grep -Eq ' dist/assets/index-[^ ]+\.css$' /tmp/pack.log || { echo "::error::no stylesheet in the apps/office tarball"; exit 1; }
+          if grep -Eq ' (src|scripts)/' /tmp/pack.log; then echo "::error::the apps/office tarball holds source"; exit 1; fi
 
       # README and LICENSE of @eventuras/scribo-markdown exist twice: the copy in the
       # repository root is what GitHub renders, the copy in the package is what

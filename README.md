@@ -156,7 +156,7 @@ const editor = defineExtension({
 
 See [packages/scribo-core](https://github.com/losol/scribo/blob/main/packages/scribo-core/README.md), [packages/scribo-react](https://github.com/losol/scribo/blob/main/packages/scribo-react/README.md), [packages/scribo-code-prism](https://github.com/losol/scribo/blob/main/packages/scribo-code-prism/README.md), [packages/scribo-music-core](https://github.com/losol/scribo/blob/main/packages/scribo-music-core/README.md), [packages/scribo-chords](https://github.com/losol/scribo/blob/main/packages/scribo-chords/README.md) and [packages/scribo-notation](https://github.com/losol/scribo/blob/main/packages/scribo-notation/README.md).
 
-The repository also holds **Los Office** (`apps/office`), a standalone single-page app built on these packages: notes and songs today, books later. It is private and not published; see its README.
+The repository also holds **Los Office** (`apps/office`), a standalone single-page app built on these packages: notes and songs today, books later. Its build is published as `@eventuras/los-office`, for a host to serve; see [its README](https://github.com/losol/scribo/blob/main/apps/office/README.md).
 
 ## Develop
 
