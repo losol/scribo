@@ -19,6 +19,7 @@ import {
   validateBook,
 } from '@eventuras/scribo-book-core';
 import { type BookOp, flowBook } from '@eventuras/scribo-book-core/book';
+import { type Block, gridTemplate } from '@eventuras/scribo-book-core/grid';
 import {
   coverImage,
   isMeasured,
@@ -26,6 +27,7 @@ import {
   type TextLine,
   type Typefaces,
 } from '@eventuras/scribo-book-core/layout';
+import { type Suggestion, suggestLayouts } from '@eventuras/scribo-book-core/suggest';
 import { BUILTIN_TEMPLATES, type Template } from '@eventuras/scribo-book-core/templates';
 import {
   type Issue,
@@ -207,6 +209,8 @@ const values = {
   isMeasured,
   BUILTIN_TEMPLATES,
   validateBookEntry,
+  gridTemplate,
+  suggestLayouts,
   BookFlow,
   bookStops,
   renderPdf,
@@ -228,6 +232,8 @@ interface Types {
   Typefaces: Typefaces;
   Template: Template;
   Issue: Issue;
+  Block: Block;
+  Suggestion: Suggestion;
   BookViewProps: BookViewProps;
   ImageUrl: ImageUrl;
   PdfWarning: PdfWarning;

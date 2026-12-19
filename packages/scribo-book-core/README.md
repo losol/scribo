@@ -33,8 +33,10 @@ layoutBook(book, { target: "print" }); // every photo and text placed, in millim
 | `@eventuras/scribo-book-core` | Everything below, from one place. |
 | `@eventuras/scribo-book-core/book` | The model, `applyOp` and `applyOps`, `flowBook` and `outlineBook`. Loads no layout. |
 | `@eventuras/scribo-book-core/templates` | The built-in templates and the `Template` type. |
+| `@eventuras/scribo-book-core/grid` | `gridTemplate`: a template made from blocks on a grid. Loads no layout. |
 | `@eventuras/scribo-book-core/layout` | `layoutBook` and `PrinterProfile`. |
 | `@eventuras/scribo-book-core/validate` | `validateBook`. It lays the book out to measure it, so it loads the layout. |
+| `@eventuras/scribo-book-core/suggest` | `suggestLayouts`, `suggestFor` and `suggestionOps`: layouts suggested for a page's content. Loads the layout. |
 
 The package is built as one ES module per source file and has `"sideEffects": false`.
 
@@ -66,6 +68,62 @@ A text slot has a `role` (`title`, `heading`, `body`, `caption`, `quote`), which
 
 Every function that reads templates takes `templates`, an app's own beside the built-in ones.
 
+A book can also carry templates of its own, in `book.templates`: a layout made for one page of this book. They travel with the book, so it is drawn the same wherever it is opened, and every function reads them without being told. Of two templates with the same id, the book's wins over the app's, and the app's over a built-in one.
+
+## A grid and blocks
+
+A template's boxes are fractions, which nobody wants to count. `gridTemplate` makes a template from blocks on a grid instead: the area inside the margins cut into 12 columns and 12 rows (24 columns for a spread, so the fold is a grid line).
+
+```ts
+import { gridTemplate } from "@eventuras/scribo-book-core/grid";
+
+const template = gridTemplate({
+  id: "heading-and-three",
+  scope: "page",
+  blocks: [
+    { kind: "text", role: "heading", cells: { column: 0, row: 0, columns: 12, rows: 2 } },
+    { kind: "figure", cells: { column: 0, row: 2, columns: 12, rows: 6 } },
+    { kind: "matrix", cells: { column: 0, row: 8, columns: 12, rows: 4 }, rows: [3] },
+  ],
+});
+```
+
+| Block | What it becomes |
+| --- | --- |
+| `photo` | One photo slot. An edge in `bleeds` runs to the paper's edge. |
+| `text` | One text slot, with its `role`. |
+| `figure` | A photo with its caption below it, in the block's last row (`captionRows` for more). |
+| `matrix` | Photos in rows: `rows: [2, 3]` is two over three. With `captionRows`, one caption for them all. |
+
+Cells count from 0 at the top left, and halves are allowed. Slots are named `photo-1`, `text-1`, `caption-1` and on, counted through the template, unless a block gives a `name`. What comes out is an ordinary `Template`: set it with `addTemplate` and `setTemplate`, or hand it in as one of the app's.
+
+## Suggested layouts
+
+`suggestLayouts` takes the photos and texts for one page or one spread and returns several layouts, best first. Each is a template with its slots filled.
+
+```ts
+import { suggestLayouts, suggestionOps } from "@eventuras/scribo-book-core/suggest";
+
+const suggestions = suggestLayouts(book, {
+  scope: "page",
+  photos: ["boat", { asset: "ida", weight: 3 }, "ole"],
+  texts: [{ role: "heading", markdown: "The quay" }],
+});
+
+book = applyOps(book, suggestionOps({ spread: "s1", side: "right" }, suggestions[0]));
+```
+
+- **Photos** are seated in rows, in columns, or one large with the rest beside it, on the grid, in the order given: slot `photo-2` holds the second photo. Up to 16.
+- **`weight`** says how much a photo matters beside the others: one with 3 is given about three times the area of one with 1. This is where a person's stars on a photo go.
+- **Texts** go in a column beside the photos or a band above or below, sized to what the text needs at its style's size, so none is cut. A `caption` goes under the photos, as their caption.
+- **Bleed:** each arrangement is tried inside the margins and with the photos run to the paper's edge.
+- **The score** (0 to 1) weighs how little the photos are cropped, how well each one's area matches its weight, how much of the page they fill, whether a focus point or a sliver of a photo lands at the fold of a spread, and, with `minPpi`, whether each has the pixels for its size. `parts` has each number.
+- **The same content gives the same suggestions**, in the same order: nothing is random. The list holds no more than two of a kind while other kinds are left, so the first six differ.
+
+`suggestFor(book, place)` suggests other layouts for what a page or a spread already holds: the button that shuffles a page. `suggestionOps(place, suggestion)` gives the operations that set one: the template goes into the book's own, is set, and filled.
+
+The generator lays out one page or one spread. It does not yet spread a pile of photos over a whole book.
+
 ## Operations
 
 Every change is a plain object, applied by a pure function: `applyOp(book, op)` gives a new book and leaves the old one as it was, and `applyOps` applies all of a list or none. An editor's buttons and an agent's tool calls make the same objects.
@@ -77,6 +135,7 @@ Every change is a plain object, applied by a pure function: `applyOp(book, op)` 
 | `addSpread`, `moveSpread`, `removeSpread` | `before` names the spread to go in front of; without it, last. |
 | `setTemplate`, `clearPlace` | A template at a place: a spread or one side of it, the opening or closing page, the cover's sheet or a panel. |
 | `placePhoto`, `setText`, `clearSlot` | A slot's content. |
+| `addTemplate`, `removeTemplate` | A template of the book's own. Adding the same one again changes nothing; another under a taken id is refused, and one that is set is not removed. |
 
 `setTemplate` keeps what the new template can take: a slot of the same name and kind keeps its content, and what is left fills the slots still empty, kind by kind. A photo that finds no slot is still among the assets; a text that finds none is dropped.
 

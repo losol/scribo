@@ -10,7 +10,9 @@ export {
   type PhotoItem,
   type PrinterProfile,
   type SlotBox,
+  slotBox,
   type TextItem,
+  templateArea,
 } from './layout.js';
 export {
   isMeasured,

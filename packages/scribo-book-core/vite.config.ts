@@ -10,8 +10,10 @@ export default defineVanillaLibConfig({
     index: 'src/index.ts',
     'book/index': 'src/book/index.ts',
     'templates/index': 'src/templates/index.ts',
+    'grid/index': 'src/grid/index.ts',
     'layout/index': 'src/layout/index.ts',
     'validate/index': 'src/validate/index.ts',
+    'suggest/index': 'src/suggest/index.ts',
   },
   viteConfig: {
     build: {

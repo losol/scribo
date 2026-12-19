@@ -78,7 +78,7 @@ const DEFAULT_PPI = 300;
 
 /** Everything found, errors first, then in reading order. */
 export function validateBook(book: Book, options: ValidateOptions = {}): Issue[] {
-  const templates = templateIndex(options.templates);
+  const templates = templateIndex(options.templates, book.templates);
   const printer = options.printer;
   const issues: Issue[] = [];
   let structural = false;

@@ -1,7 +1,7 @@
 {
   "name": "@eventuras/scribo-book-core",
   "version": "0.0.0",
-  "description": "Books made of pages for Scribo, photo books first, in plain TypeScript: a book model, operations on it, templates, the book as a document, a layout in millimetres and validation",
+  "description": "Books made of pages for Scribo, photo books first, in plain TypeScript: a book model, operations on it, templates and a grid to make them on, the book as a document, a layout in millimetres, validation and suggested layouts",
   "license": "MIT",
   "homepage": "https://scribo.losol.no/",
   "repository": {
@@ -27,6 +27,10 @@
       "types": "./dist/templates/index.d.ts",
       "default": "./dist/templates/index.js"
     },
+    "./grid": {
+      "types": "./dist/grid/index.d.ts",
+      "default": "./dist/grid/index.js"
+    },
     "./layout": {
       "types": "./dist/layout/index.d.ts",
       "default": "./dist/layout/index.js"
@@ -34,6 +38,10 @@
     "./validate": {
       "types": "./dist/validate/index.d.ts",
       "default": "./dist/validate/index.js"
+    },
+    "./suggest": {
+      "types": "./dist/suggest/index.d.ts",
+      "default": "./dist/suggest/index.js"
     }
   },
   "files": [

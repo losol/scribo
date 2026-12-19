@@ -150,12 +150,11 @@ export interface BookLayout {
 const EDGE_EPSILON = 1e-6;
 
 export function layoutBook(book: Book, options: LayoutOptions): BookLayout {
-  const templates = templateIndex(options.templates);
+  const templates = templateIndex(options.templates, book.templates);
   const { format } = book;
   const print = options.target === 'print';
   const W = format.width;
   const H = format.height;
-  const bleed = format.bleed;
 
   const text: TextSetting = options.typefaces ? { typefaces: options.typefaces } : {};
   const pages: PageLayout[] = [];
@@ -199,13 +198,7 @@ export function layoutBook(book: Book, options: LayoutOptions): BookLayout {
     // One template across both pages, in the left page's coordinates.
     const left = pageAt(firstPage);
     const right = pageAt(firstPage + 1);
-    const area = {
-      x: format.safe,
-      y: format.safe,
-      width: 2 * W - 2 * format.safe,
-      height: H - 2 * format.safe,
-    };
-    const paper = { x: -bleed, y: -bleed, width: 2 * W + 2 * bleed, height: H + 2 * bleed };
+    const { area, paper } = templateArea(format, 'spread');
     const leftVisible = print ? left.bleed : left.trim;
     const rightVisible = print ? right.bleed : right.trim;
     for (const spec of template.slots) {
@@ -246,10 +239,32 @@ function pageArea(format: BookFormat, side: 'left' | 'right'): Box {
 }
 
 /**
+ * Where a template for a page or a spread lies, in the page's own
+ * millimetres (a spread's are its left page's): the area inside the margins
+ * that its fractions are of, and the paper a bleeding edge runs to.
+ */
+export function templateArea(
+  format: BookFormat,
+  scope: 'page' | 'spread',
+  side: 'left' | 'right' = 'right'
+): { area: Box; paper: Box } {
+  if (scope === 'page') return { area: pageArea(format, side), paper: pagePaper(format, side) };
+  const { width: W, height: H, bleed, safe } = format;
+  return {
+    area: { x: safe, y: safe, width: 2 * W - 2 * safe, height: H - 2 * safe },
+    paper: { x: -bleed, y: -bleed, width: 2 * W + 2 * bleed, height: H + 2 * bleed },
+  };
+}
+
+/**
  * A slot's box in millimetres: its fractions of the area, with half the gap
  * taken off each edge of a photo that meets another slot inside the area,
  * and each edge listed in `bleeds` run out to the paper's.
  */
+export function slotBox(spec: SlotSpec, area: Box, paper: Box, gap: number): Box {
+  return resolveBox(spec, area, paper, gap);
+}
+
 function resolveBox(spec: SlotSpec, area: Box, paper: Box, gap: number): Box {
   const inside = (fraction: number) => fraction > EDGE_EPSILON && fraction < 1 - EDGE_EPSILON;
   const half = spec.kind === 'photo' ? gap / 2 : 0;

@@ -12,6 +12,7 @@ what exists, and this is right about where it is going. It is not on the docs si
 | 2. Reader | Built, in `packages/scribo-book-react` at `./reader`: `BookFlow`, `BookOutline`, `BookView`, `BookPage`, `BookCover`. The core's small text reader (`readText`) came with it |
 | 3. Text set in lines | Built: `layoutBook` sets every text with `@eventuras/ratio-ui-core/posters` (pinned), a text item has its `lines` and `font`, the reader draws those lines, and `validateBook` has `text-overflow`, `unmeasured-face` and `marks-not-set`. Marks inside a line wait for Ratio UI (see «Text and fonts») |
 | 4. PDF | Built, in `packages/scribo-book-pdf`: `renderPdf` gives the inside and the cover as two files, with page boxes, embedded fonts and the photos as the files they are; sRGB, or text in CMYK, an output intent where the host gives a profile, and PDF/X-4 on request. Not yet through a printer's preflight |
+| 4b. Grid, blocks and suggested layouts | Built, in the core: `book.templates` (a book's own templates, with `addTemplate` and `removeTemplate`), `gridTemplate` at `./grid`, and `suggestLayouts`, `suggestFor` and `suggestionOps` at `./suggest`, for one page or one spread. Not built: spreading photos over a whole book |
 | 5. Editor, and Los Office moved to this repository | Not started |
 | 6. Agent surface | Not started. The operations and validation an agent uses are in phase 1 |
 
@@ -59,7 +60,8 @@ document. Its text is: every text in a book is written in a Lexical editor built
 the agent side cheap: an agent's tool is a thin wrapper round functions that already exist.
 
 Subpaths of the core, for the same reason as `./score` and `./song`: `./book` (the model,
-the operations and the book as a document), `./templates`, `./layout` and `./validate`.
+the operations and the book as a document), `./templates`, `./grid`, `./layout`, `./validate`
+and `./suggest`.
 Validation measures photos as they are printed, so it loads the layout; the other three do not.
 
 ## The model
@@ -252,6 +254,32 @@ A first set, about ten: `full-bleed`, `photo` (with margins), `photo-caption`, `
 `two-stacked`, `three-up`, `grid-4`, `text`, `title`, and for a spread `spread-full` and
 `spread-photo-text`. An app can hand in more; the core's are a default, not a closed list.
 
+### The book's own templates, the grid and suggestions
+
+A book carries templates of its own in `book.templates`, beside the built-in ones and the
+app's: a layout made for one page of this book. They are stored in the book so that it is
+drawn the same wherever it is opened. `addTemplate` and `removeTemplate` change them.
+
+Such a template is made in one of two ways, both in the core:
+
+- **On a grid, from blocks** (`gridTemplate`, at `./grid`). The area is 12 columns by 12 rows,
+  24 columns for a spread. A block takes a rectangle of cells: `photo`, `text`, `figure` (a
+  photo with its caption) or `matrix` (photos in rows). The grid is how a template is made,
+  not what is stored: what comes out is slots with boxes in fractions, like any template.
+- **Suggested** (`suggestLayouts`, at `./suggest`): the photos and texts of one page or one
+  spread in, several ranked layouts out, each a template with its slots filled. Photos are
+  seated in rows, columns, or one large with the rest beside it; texts in a column or a band
+  sized to what they need. A suggestion is scored on crop, on how each photo's area matches
+  its `weight`, on how much of the page the photos fill, on the fold, and on resolution.
+  Nothing is random: the same content gives the same list.
+
+A photo's `weight` in a request is how a person's preference reaches the layout: stars on a
+photo, one to five, become weights, and a photo with more gets more of the page. Where the
+stars are stored (on the asset, or on the photo where it is placed) is not decided.
+
+Not built yet: spreading a pile of photos over a whole book, which chooses how many go on
+each page and then asks this generator for each.
+
 Templates are why an agent can make a good book: it chooses «two portraits side by side»,
 not coordinates. They also keep the door open for a reader on a narrow screen to lay a spread
 out again, since a slot says what it is.
@@ -328,7 +356,10 @@ type BookOp =
   | { op: 'clearPlace'; at: Place }
   | { op: 'placePhoto'; at: SlotRef; asset: AssetId; focus?: Point; zoom?: number }
   | { op: 'setText'; at: SlotRef; markdown: string; style?: string }
-  | { op: 'clearSlot'; at: SlotRef };
+  | { op: 'clearSlot'; at: SlotRef }
+  /** A template of the book's own. The same one again changes nothing; one that is set is not removed. */
+  | { op: 'addTemplate'; template: Template }
+  | { op: 'removeTemplate'; template: TemplateId };
 
 type Place =
   /** `side` is left out for a template across the spread. */
@@ -660,6 +691,7 @@ The agent's surface is the core, as functions a host wraps as tools (MCP, HTTP o
 | List what can be done | The templates with their slots; JSON Schema for `Book` and `BookOp`, shipped with the package |
 | Change it | `applyOps` |
 | Check it | `validateBook` |
+| Lay a page out | `suggestLayouts` for content, `suggestFor` for a place as it is, then `suggestionOps` and `applyOps` |
 | See it | A PNG of a spread: the host's, by drawing `BookView` in a headless browser or rasterising the PDF |
 
 An agent that cannot look at the photos still has `alt`, `takenAt`, the pixel sizes and
@@ -798,8 +830,9 @@ and in Historia the host API for documents, the photo library with its limit, an
 3. **Decided: the core depends on `@eventuras/ratio-ui-core`** and sets text with its
    `wrapText` and `fitText`. Still open beside it: whether a page should one day be laid out
    by `layoutPoster` itself, extended in Ratio UI, so posters and pages are one thing.
-4. **Free placement:** one more template kind later («custom», with boxes stored in the
-   spread), or never?
+4. **Decided: free placement is a template of the book's own,** stored in `book.templates` and
+   made on the grid or by `suggestLayouts`. Still open: whether an editor lets a person drag a
+   slot's edges, which would write such a template.
 5. **Decided: the packages are `@eventuras/scribo-book-*`, in this repository,** beside Los Office,
    which moves here. Lexical is in the editing surface only.
 6. **Decided: Historia is the host,** for accounts (Keycloak), books, photos with a limit per

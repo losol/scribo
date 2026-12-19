@@ -3,14 +3,16 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as book from './book/index.js';
+import * as grid from './grid/index.js';
 import * as root from './index.js';
 import * as layout from './layout/index.js';
+import * as suggest from './suggest/index.js';
 import * as templates from './templates/index.js';
 import * as validate from './validate/index.js';
 
 const PACKAGE = resolve(import.meta.dirname, '..');
 const SRC = join(PACKAGE, 'src');
-const ENTRIES = ['book', 'templates', 'layout', 'validate'];
+const ENTRIES = ['book', 'templates', 'grid', 'layout', 'validate', 'suggest'];
 const TEXT_SETTER = '@eventuras/ratio-ui-core/posters';
 
 const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])([^'"\n]+)\1/g;
@@ -90,7 +92,7 @@ describe('a package in plain TypeScript', () => {
   });
 
   it('keeps the text setter out of the book and the templates', () => {
-    for (const entry of ['book', 'templates']) {
+    for (const entry of ['book', 'templates', 'grid']) {
       expect(reachOf(`src/${entry}/index.ts`).externals).toEqual([]);
     }
     expect(reachOf('src/layout/index.ts').externals).toEqual([TEXT_SETTER]);
@@ -106,7 +108,7 @@ describe('the entries', () => {
   });
 
   it('keeps the layout and validation out of the book and the templates', () => {
-    for (const entry of ['book', 'templates']) {
+    for (const entry of ['book', 'templates', 'grid']) {
       const files = reachOf(`src/${entry}/index.ts`).files;
       expect(files.filter((file) => /^src\/(layout|validate)\//.test(file))).toEqual([]);
     }
@@ -122,7 +124,7 @@ describe('the entries', () => {
   });
 
   it('has everything of every part in the root entry', () => {
-    const parts = [book, templates, layout, validate];
+    const parts = [book, templates, grid, layout, validate, suggest];
     expect(Object.keys(root).sort()).toEqual(
       [...new Set(parts.flatMap((part) => Object.keys(part)))].sort()
     );

@@ -40,7 +40,7 @@ export interface FlowOptions {
  * neither are the cover's texts, which repeat it, nor the spine and the back.
  */
 export function flowBook(book: Book, options: FlowOptions = {}): FlowNode[] {
-  const templates = templateIndex(options.templates);
+  const templates = templateIndex(options.templates, book.templates);
   const root: FlowNode[] = [];
   let into = root;
 

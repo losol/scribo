@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import type { Template } from '../templates/types.js';
 import { sampleBook, wide } from '../testing/sample.js';
 import { createBook } from './create.js';
 import { applyOp, applyOps, type BookOp, BookOpError, carrySlots } from './ops.js';
@@ -320,5 +321,81 @@ describe('applyOps', () => {
         applyOp(sampleBook(), { op: 'setTemplate', at: { page: 'closing' }, template: 'mine' })
       )
     ).toBe('unknown-template');
+  });
+});
+
+describe('templates of the book’s own', () => {
+  const half: Template = {
+    id: 'half',
+    scope: 'page',
+    slots: [{ name: 'photo', kind: 'photo', box: { x: 0, y: 0, width: 1, height: 0.5 } }],
+  };
+  const code = (run: () => unknown) => {
+    try {
+      run();
+    } catch (error) {
+      if (error instanceof BookOpError) return error.code;
+      throw error;
+    }
+    return undefined;
+  };
+
+  it('adds a template to the book, and sets it like any other', () => {
+    const book = applyOps(sampleBook(), [
+      { op: 'addTemplate', template: half },
+      { op: 'setTemplate', at: { spread: 's1', side: 'left' }, template: 'half' },
+    ]);
+    expect(book.templates).toEqual([half]);
+    expect(fillAt(book, { spread: 's1', side: 'left' })).toMatchObject({
+      template: 'half',
+      slots: { photo: { kind: 'photo', asset: 'boat' } },
+    });
+  });
+
+  it('changes nothing when the same template is added again', () => {
+    const once = applyOp(sampleBook(), { op: 'addTemplate', template: half });
+    expect(applyOp(once, { op: 'addTemplate', template: { ...half } })).toBe(once);
+  });
+
+  it('refuses another template under a taken id, the built-in ones too', () => {
+    const once = applyOp(sampleBook(), { op: 'addTemplate', template: half });
+    const other = { ...half, scope: 'spread' as const };
+    expect(code(() => applyOp(once, { op: 'addTemplate', template: other }))).toBe(
+      'template-exists'
+    );
+    expect(
+      code(() => applyOp(once, { op: 'addTemplate', template: { ...half, id: 'photo' } }))
+    ).toBe('template-exists');
+  });
+
+  it('refuses a template that cannot be drawn', () => {
+    const bad = (template: Template) =>
+      code(() => applyOp(sampleBook(), { op: 'addTemplate', template }));
+    expect(bad({ ...half, id: '' })).toBe('invalid-value');
+    const slot = half.slots[0]!;
+    expect(bad({ ...half, slots: [slot, slot] })).toBe('invalid-value');
+    expect(
+      bad({ ...half, slots: [{ ...slot, box: { x: 0.5, y: 0, width: 0.6, height: 1 } }] })
+    ).toBe('invalid-value');
+    expect(bad({ ...half, slots: [{ ...slot, box: { x: 0, y: 0, width: 0, height: 1 } }] })).toBe(
+      'invalid-value'
+    );
+  });
+
+  it('takes a template away, but not one that is set', () => {
+    const added = applyOp(sampleBook(), { op: 'addTemplate', template: half });
+    const removed = applyOp(added, { op: 'removeTemplate', template: 'half' });
+    expect(removed.templates).toBeUndefined();
+    const set = applyOp(added, {
+      op: 'setTemplate',
+      at: { spread: 's1', side: 'left' },
+      template: 'half',
+    });
+    expect(code(() => applyOp(set, { op: 'removeTemplate', template: 'half' }))).toBe(
+      'template-in-use'
+    );
+    expect(code(() => applyOp(added, { op: 'removeTemplate', template: 'photo' }))).toBe(
+      'unknown-template'
+    );
   });
 });

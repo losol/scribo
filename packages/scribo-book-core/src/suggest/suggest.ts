@@ -1,0 +1,786 @@
+// Layouts suggested for the photos and texts of one page or one spread:
+// several, ranked, each an ordinary template with its slots filled. The same
+// content gives the same suggestions, in the same order, every time: nothing
+// here is random, so an editor's button and an agent's tool agree.
+//
+// A suggestion is made on the grid: photos in rows, in columns, or one large
+// with the rest beside it, with the texts in a column or a band. Each is
+// then scored on what it does to the photos.
+
+import type { BookOp } from '../book/ops.js';
+import { fillAt, roleOf, scopeOf } from '../book/places.js';
+import type {
+  AssetId,
+  Book,
+  Box,
+  Place,
+  Point,
+  SlotContent,
+  Slots,
+  TextRole,
+  TextStyle,
+} from '../book/types.js';
+import { type Grid, PAGE_GRID, SPREAD_GRID } from '../grid/grid.js';
+import { coverImage, slotBox, templateArea } from '../layout/layout.js';
+import { MM_PER_POINT, setText, type Typefaces } from '../layout/set-text.js';
+import { templateIndex } from '../templates/builtin.js';
+import type { Edge, SlotSpec, Template } from '../templates/types.js';
+
+/** A photo to place. */
+export interface SuggestPhoto {
+  asset: AssetId;
+  /**
+   * How much the photo matters beside the others: one with 2 is given about
+   * twice the area of one with 1. 1 when not said.
+   */
+  weight?: number;
+  focus?: Point;
+  zoom?: number;
+}
+
+/** A text to place. A `caption` goes under the photos; anything else beside them. */
+export interface SuggestText {
+  markdown: string;
+  /** `body` when not said. */
+  role?: TextRole;
+  /** A text style of the theme, where the role's own is not wanted. */
+  style?: string;
+}
+
+export interface SuggestRequest {
+  scope: 'page' | 'spread';
+  /** For a page: which side of the fold it is on. `right` when not said. */
+  side?: 'left' | 'right';
+  /** In reading order. At most 16. */
+  photos?: readonly (AssetId | SuggestPhoto)[];
+  texts?: readonly SuggestText[];
+  /** How many suggestions at most. 6 when not said. */
+  count?: number;
+  /** The fewest pixels per inch a photo should have: a layout that blows one up past it scores lower. */
+  minPpi?: number;
+  /** The faces the layout measures with, as for `layoutBook`. */
+  typefaces?: Typefaces;
+}
+
+/** How a suggestion's photos are arranged. `text` is one with no photos. */
+export type Arrangement = 'rows' | 'columns' | 'hero' | 'text';
+
+export interface Suggestion {
+  /** A template of the book's own to be: its id is made from its slots. */
+  template: Template;
+  /** What fills it. */
+  slots: Slots;
+  /** 0 to 1; the list is sorted by it, best first. */
+  score: number;
+  /** What the score is made of, each 0 to 1. */
+  parts: {
+    /** How much of each photo is seen: 1 when none is cropped. */
+    crop: number;
+    /** How well each photo's share of the area matches its weight. */
+    balance: number;
+    /** How much of the area the photos fill. */
+    cover: number;
+    /** On a spread: 1 unless a photo's focus point, or a sliver of it, is at the fold. */
+    fold: number;
+    /** The share of the photos that keep `minPpi`; 1 when none was asked. */
+    ppi: number;
+  };
+  arrangement: Arrangement;
+  /** Where the texts are, beside the photos. */
+  text?: 'left' | 'right' | 'top' | 'bottom';
+  /** The photos run to the paper's edge. */
+  bleed: boolean;
+}
+
+/** A rectangle in grid cells; halves and quarters are used. */
+interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+interface Photo {
+  asset: AssetId;
+  weight: number;
+  aspect: number;
+  pixels: { width: number; height: number };
+  content: Pick<SuggestPhoto, 'focus' | 'zoom'>;
+}
+
+const MAX_PHOTOS = 16;
+const MAX_IN_ROW = 4;
+const MAX_ROWS = 4;
+/** The fewest cells a photo is given, each way. */
+const MIN_CELLS = 2;
+
+const FALLBACK_STYLE: TextStyle = {
+  font: 'body',
+  size: 11,
+  weight: 'regular',
+  lineHeight: 1.45,
+  align: 'start',
+};
+
+/**
+ * Layouts for a page or a spread of this book's format and theme, best
+ * first. Nothing in the book is changed: `suggestionOps` gives the
+ * operations that set one. Throws `RangeError` for an asset the book does
+ * not have, or more than 16 photos.
+ */
+export function suggestLayouts(book: Book, request: SuggestRequest): Suggestion[] {
+  const photos: Photo[] = (request.photos ?? []).map((given) => {
+    const one: SuggestPhoto = typeof given === 'string' ? { asset: given } : given;
+    const asset = book.assets[one.asset];
+    if (!asset) throw new RangeError(`No asset «${one.asset}».`);
+    return {
+      asset: asset.id,
+      weight: one.weight !== undefined && one.weight > 0 ? one.weight : 1,
+      aspect: asset.width / asset.height,
+      pixels: { width: asset.width, height: asset.height },
+      content: {
+        ...(one.focus ? { focus: one.focus } : {}),
+        ...(one.zoom !== undefined ? { zoom: one.zoom } : {}),
+      },
+    };
+  });
+  if (photos.length > MAX_PHOTOS) {
+    throw new RangeError(`A page takes at most ${MAX_PHOTOS} photos; ${photos.length} were given.`);
+  }
+  const texts = (request.texts ?? []).filter((text) => text.markdown.trim() !== '');
+  if (photos.length === 0 && texts.length === 0) return [];
+
+  const maker = new Maker(book, request, photos, texts);
+  const candidates = maker.candidates();
+  candidates.sort((a, b) => b.score - a.score || a.template.id.localeCompare(b.template.id));
+  return pick(candidates, request.count ?? 6);
+}
+
+/** The best first, but no more than two of a kind while other kinds are left. */
+function pick(sorted: readonly Suggestion[], count: number): Suggestion[] {
+  const chosen: Suggestion[] = [];
+  const kinds = new Map<string, number>();
+  const later: Suggestion[] = [];
+  for (const one of sorted) {
+    const kind = `${one.arrangement}/${one.text ?? ''}/${one.bleed}`;
+    const had = kinds.get(kind) ?? 0;
+    if (had >= 2) later.push(one);
+    else {
+      kinds.set(kind, had + 1);
+      chosen.push(one);
+    }
+    if (chosen.length >= count) return chosen;
+  }
+  return [...chosen, ...later].slice(0, Math.max(0, count));
+}
+
+/** What a place holds now, as a request: its photos and texts in reading order. */
+export function placeContent(
+  book: Book,
+  place: Place
+): Pick<SuggestRequest, 'photos' | 'texts'> | undefined {
+  const fill = fillAt(book, place);
+  if (!fill) return undefined;
+  const template = templateIndex([], book.templates).get(fill.template);
+  const names = template ? template.slots.map((slot) => slot.name) : Object.keys(fill.slots);
+  const photos: SuggestPhoto[] = [];
+  const texts: SuggestText[] = [];
+  for (const name of names) {
+    const content = fill.slots[name];
+    if (!content) continue;
+    if (content.kind === 'photo') {
+      photos.push({
+        asset: content.asset,
+        ...(content.focus ? { focus: content.focus } : {}),
+        ...(content.zoom !== undefined ? { zoom: content.zoom } : {}),
+      });
+    } else {
+      texts.push({
+        markdown: content.markdown,
+        role: template ? roleOf(template, name) : 'body',
+        ...(content.style ? { style: content.style } : {}),
+      });
+    }
+  }
+  return { photos, texts };
+}
+
+/**
+ * Other layouts for what a page or a spread already holds. A place that is
+ * blank, or is on the cover, gets none. Templates of the app's own are not
+ * known here: a place set in one is read by its slots' names alone.
+ */
+export function suggestFor(
+  book: Book,
+  place: Place,
+  options: Pick<SuggestRequest, 'count' | 'minPpi' | 'typefaces'> = {}
+): Suggestion[] {
+  if ('cover' in place) return [];
+  const content = placeContent(book, place);
+  if (!content) return [];
+  const scope = scopeOf(place) === 'spread' ? 'spread' : 'page';
+  const side =
+    'page' in place ? (place.page === 'opening' ? 'right' : 'left') : (place.side ?? 'right');
+  return suggestLayouts(book, { ...options, ...content, scope, side });
+}
+
+/**
+ * The operations that set a suggestion at a place: its template is added to
+ * the book's own, set, and filled.
+ */
+export function suggestionOps(at: Place, suggestion: Suggestion): BookOp[] {
+  const ops: BookOp[] = [
+    { op: 'addTemplate', template: suggestion.template },
+    { op: 'setTemplate', at, template: suggestion.template.id },
+  ];
+  for (const spec of suggestion.template.slots) {
+    const content = suggestion.slots[spec.name];
+    const slot = { ...at, slot: spec.name };
+    if (!content) ops.push({ op: 'clearSlot', at: slot });
+    else if (content.kind === 'photo') {
+      ops.push({
+        op: 'placePhoto',
+        at: slot,
+        asset: content.asset,
+        ...(content.focus ? { focus: content.focus } : {}),
+        ...(content.zoom !== undefined ? { zoom: content.zoom } : {}),
+      });
+    } else {
+      ops.push({
+        op: 'setText',
+        at: slot,
+        markdown: content.markdown,
+        ...(content.style ? { style: content.style } : {}),
+      });
+    }
+  }
+  return ops;
+}
+
+/** Whole and half cells that add up to `total`, as near the wanted shares as they can be. */
+function apportion(shares: readonly number[], total: number, least: number): number[] | undefined {
+  const STEP = 0.5;
+  const units = Math.round(total / STEP);
+  const min = Math.round(least / STEP);
+  if (shares.length * min > units) return undefined;
+  const sum = shares.reduce((a, b) => a + b, 0);
+  const free = units - shares.length * min;
+  const exact = shares.map((share) => (sum > 0 ? (share / sum) * units : units / shares.length));
+  // What each is owed above the least, scaled to what is free.
+  const above = exact.map((value) => Math.max(0, value - min));
+  const aboveSum = above.reduce((a, b) => a + b, 0);
+  const wanted = above.map((value) =>
+    aboveSum > 0 ? (value / aboveSum) * free : free / shares.length
+  );
+  const given = wanted.map((value) => Math.floor(value));
+  let left = free - given.reduce((a, b) => a + b, 0);
+  const order = wanted
+    .map((value, index) => ({ rest: value - Math.floor(value), index }))
+    .sort((a, b) => b.rest - a.rest || a.index - b.index);
+  for (const { index } of order) {
+    if (left <= 0) break;
+    given[index] = (given[index] ?? 0) + 1;
+    left -= 1;
+  }
+  return given.map((value) => (value + min) * STEP);
+}
+
+/** Every way to cut `n` in order into runs of 1 to 4, in at most 4 runs. */
+function compositions(n: number): number[][] {
+  const out: number[][] = [];
+  const walk = (left: number, parts: number[]) => {
+    if (left === 0) {
+      out.push(parts);
+      return;
+    }
+    if (parts.length >= MAX_ROWS) return;
+    for (let size = 1; size <= Math.min(MAX_IN_ROW, left); size++) {
+      walk(left - size, [...parts, size]);
+    }
+  };
+  walk(n, []);
+  return out;
+}
+
+/** A short name for a template made of these slots: the same slots, the same name. */
+function nameOf(scope: string, slots: readonly SlotSpec[]): string {
+  const text = `${scope}|${JSON.stringify(slots)}`;
+  let a = 0x811c9dc5;
+  let b = 0x01000193;
+  for (let index = 0; index < text.length; index++) {
+    const code = text.charCodeAt(index);
+    a = Math.imul(a ^ code, 0x01000193) >>> 0;
+    b = Math.imul(b + code, 0x85ebca6b) >>> 0;
+  }
+  return `auto-${a.toString(36)}${b.toString(36)}`;
+}
+
+const round = (value: number) => Math.round(value * 1e6) / 1e6;
+
+type TextSide = 'left' | 'right' | 'top' | 'bottom';
+
+/** A text with the slot it gets. */
+interface PlacedText {
+  rect: Rect;
+  role: TextRole;
+  text: SuggestText;
+}
+
+/** One way to seat the texts, and what is left for the photos. */
+interface TextPlan {
+  side?: TextSide;
+  texts: PlacedText[];
+  /** The caption under the photos, taken from the photos' rectangle when it is laid out. */
+  caption?: SuggestText;
+  photos?: Rect;
+}
+
+class Maker {
+  private readonly grid: Grid;
+  private readonly area: Box;
+  private readonly paper: Box;
+  private readonly cell: { w: number; h: number };
+  private readonly captions: SuggestText[];
+  private readonly main: SuggestText[];
+  private readonly seen = new Set<string>();
+
+  constructor(
+    private readonly book: Book,
+    private readonly request: SuggestRequest,
+    private readonly photos: Photo[],
+    texts: SuggestText[]
+  ) {
+    this.grid = request.scope === 'spread' ? SPREAD_GRID : PAGE_GRID;
+    const { area, paper } = templateArea(book.format, request.scope, request.side ?? 'right');
+    this.area = area;
+    this.paper = paper;
+    this.cell = { w: area.width / this.grid.columns, h: area.height / this.grid.rows };
+    // One caption goes under the photos; with no photos, or a second caption, it is a text like the others.
+    const caption = photos.length > 0 ? texts.find((text) => text.role === 'caption') : undefined;
+    this.captions = caption ? [caption] : [];
+    this.main = texts.filter((text) => text !== caption);
+  }
+
+  candidates(): Suggestion[] {
+    const out: Suggestion[] = [];
+    for (const plan of this.textPlans()) {
+      if (!plan.photos) {
+        const made = this.build('text', plan, [], false);
+        if (made) out.push(made);
+        continue;
+      }
+      for (const bleed of [false, true]) {
+        const region = this.withCaption(plan);
+        if (!region) continue;
+        for (const { arrangement, rects } of this.arrangements(region.photos)) {
+          const made = this.build(arrangement, { ...plan, texts: region.texts }, rects, bleed);
+          if (made) out.push(made);
+        }
+      }
+    }
+    return out;
+  }
+
+  /** How many rows a text needs at a width in cells, in half rows. */
+  private rowsFor(text: SuggestText, columns: number): number {
+    const style = this.style(text);
+    const set = setText(
+      text.markdown,
+      { width: columns * this.cell.w, height: 100000 },
+      style,
+      this.book.theme,
+      this.request.typefaces ? { typefaces: this.request.typefaces } : {}
+    );
+    const last = set.lines[set.lines.length - 1];
+    if (!last) return 0.5;
+    const height = last.y + set.font.size * set.font.lineHeight * MM_PER_POINT;
+    return Math.max(0.5, Math.ceil((height / this.cell.h) * 2) / 2);
+  }
+
+  private style(text: SuggestText): TextStyle {
+    const theme = this.book.theme.text;
+    return (
+      (text.style ? theme[text.style] : undefined) ??
+      theme[text.role ?? 'body'] ??
+      theme.body ??
+      FALLBACK_STYLE
+    );
+  }
+
+  /** The texts one under another from a top, half a row between them; undefined when they do not fit. */
+  private stack(x: number, y: number, w: number, room: number): PlacedText[] | undefined {
+    const placed: PlacedText[] = [];
+    let top = y;
+    for (const text of this.main) {
+      const h = this.rowsFor(text, w);
+      if (top + h > y + room + 1e-9) return undefined;
+      placed.push({ rect: { x, y: top, w, h }, role: text.role ?? 'body', text });
+      top += h + 0.5;
+    }
+    return placed;
+  }
+
+  private textPlans(): TextPlan[] {
+    const { columns: C, rows: R } = this.grid;
+    const spread = this.request.scope === 'spread';
+    const caption = this.captions[0];
+    const base = caption ? { caption } : {};
+    if (this.main.length === 0) {
+      return [{ ...base, texts: [], photos: { x: 0, y: 0, w: C, h: R } }];
+    }
+    const plans: TextPlan[] = [];
+    const height = (texts: PlacedText[]) => {
+      const last = texts[texts.length - 1];
+      return last ? last.rect.y + last.rect.h : 0;
+    };
+
+    if (this.photos.length === 0) {
+      // Texts alone: a column, from the top or in the middle of the height.
+      const columns = spread
+        ? [
+            { x: 1, w: 10 },
+            { x: 13, w: 10 },
+          ]
+        : [
+            { x: 0, w: 12 },
+            { x: 2, w: 8 },
+          ];
+      for (const { x, w } of columns) {
+        const top = this.stack(x, 0, w, R);
+        if (!top) continue;
+        plans.push({ texts: top });
+        const down = Math.floor(((R - height(top)) / 2) * 2) / 2;
+        if (down >= 1) {
+          plans.push({
+            texts: top.map((one) => ({ ...one, rect: { ...one.rect, y: one.rect.y + down } })),
+          });
+        }
+      }
+      return plans;
+    }
+
+    // Beside the photos: a column of text, one column of air, then the photos.
+    // On a spread a text column keeps a column clear of the fold.
+    const widths = spread ? [7, 11] : [4, 6];
+    for (const w of widths) {
+      for (const side of ['left', 'right'] as const) {
+        const taken = spread && w === 11 ? 12 : w + 1;
+        const x = side === 'left' ? 0 : C - w;
+        const texts = this.stack(x, 0, w, R);
+        if (!texts) continue;
+        plans.push({
+          ...base,
+          side,
+          texts,
+          photos: { x: side === 'left' ? taken : 0, y: 0, w: C - taken, h: R },
+        });
+      }
+    }
+    // Above or below: a band as tall as the texts need, half a row of air.
+    const band = this.stack(0, 0, spread ? 11 : C, R);
+    if (band) {
+      const h = height(band);
+      const left = R - h - 0.5;
+      if (left >= 4) {
+        plans.push({
+          ...base,
+          side: 'top',
+          texts: band,
+          photos: { x: 0, y: h + 0.5, w: C, h: left },
+        });
+        plans.push({
+          ...base,
+          side: 'bottom',
+          texts: band.map((one) => ({ ...one, rect: { ...one.rect, y: one.rect.y + left + 0.5 } })),
+          photos: { x: 0, y: 0, w: C, h: left },
+        });
+      }
+    }
+    return plans;
+  }
+
+  /** Takes the caption's rows off the foot of the photos' rectangle. */
+  private withCaption(plan: TextPlan): { photos: Rect; texts: PlacedText[] } | undefined {
+    const photos = plan.photos;
+    if (!photos) return undefined;
+    if (!plan.caption) return { photos, texts: plan.texts };
+    const h = this.rowsFor(plan.caption, photos.w);
+    if (photos.h - h < MIN_CELLS) return undefined;
+    const rect = { x: photos.x, y: photos.y + photos.h - h, w: photos.w, h };
+    return {
+      photos: { ...photos, h: photos.h - h },
+      texts: [...plan.texts, { rect, role: 'caption', text: plan.caption }],
+    };
+  }
+
+  /** Ways to seat the photos, in order, in a rectangle of cells. */
+  private arrangements(region: Rect): { arrangement: Arrangement; rects: Rect[] }[] {
+    const photos = this.photos;
+    const n = photos.length;
+    const out: { arrangement: Arrangement; rects: Rect[] }[] = [];
+    // How wide a photo wants to be beside its neighbours: its shape, and more for one that weighs more.
+    const wide = (photo: Photo, mean: number) => photo.aspect * Math.sqrt(photo.weight / mean);
+    const meanOf = (group: Photo[]) =>
+      group.reduce((sum, one) => sum + one.weight, 0) / group.length;
+
+    for (const parts of compositions(n)) {
+      const groups: Photo[][] = [];
+      let from = 0;
+      for (const size of parts) {
+        groups.push(photos.slice(from, from + size));
+        from += size;
+      }
+
+      // Rows: each row as tall as its photos want at the full width.
+      const heights = apportion(
+        groups.map((group) => {
+          const mean = meanOf(group);
+          return Math.sqrt(mean) / group.reduce((sum, one) => sum + wide(one, mean), 0);
+        }),
+        region.h,
+        MIN_CELLS
+      );
+      if (heights) {
+        const rects: Rect[] = [];
+        let y = region.y;
+        let ok = true;
+        groups.forEach((group, index) => {
+          const mean = meanOf(group);
+          const widths = apportion(
+            group.map((one) => wide(one, mean)),
+            region.w,
+            MIN_CELLS
+          );
+          const h = heights[index] ?? 0;
+          if (!widths) ok = false;
+          else {
+            let x = region.x;
+            for (const w of widths) {
+              rects.push({ x, y, w, h });
+              x += w;
+            }
+          }
+          y += h;
+        });
+        if (ok) out.push({ arrangement: 'rows', rects });
+      }
+
+      // Columns: the same, turned.
+      const tall = (photo: Photo, mean: number) => Math.sqrt(photo.weight / mean) / photo.aspect;
+      const widths = apportion(
+        groups.map((group) => {
+          const mean = meanOf(group);
+          return Math.sqrt(mean) / group.reduce((sum, one) => sum + tall(one, mean), 0);
+        }),
+        region.w,
+        MIN_CELLS
+      );
+      if (widths && n > 1) {
+        const rects: Rect[] = [];
+        let x = region.x;
+        let ok = true;
+        groups.forEach((group, index) => {
+          const mean = meanOf(group);
+          const heightsIn = apportion(
+            group.map((one) => tall(one, mean)),
+            region.h,
+            MIN_CELLS
+          );
+          const w = widths[index] ?? 0;
+          if (!heightsIn) ok = false;
+          else {
+            let y = region.y;
+            for (const h of heightsIn) {
+              rects.push({ x, y, w, h });
+              y += h;
+            }
+          }
+          x += w;
+        });
+        if (ok) out.push({ arrangement: 'columns', rects });
+      }
+    }
+
+    // One large, the rest in a line beside it: the one that weighs most, the first of them.
+    if (n >= 3 && n - 1 <= 5) {
+      const hero = photos.reduce(
+        (best, one, index) => (one.weight > (photos[best]?.weight ?? 0) ? index : best),
+        0
+      );
+      const rest = photos.filter((_, index) => index !== hero);
+      for (const share of [1 / 2, 2 / 3]) {
+        for (const where of ['left', 'right', 'top', 'bottom'] as const) {
+          const across = where === 'left' || where === 'right';
+          const total = across ? region.w : region.h;
+          const big = Math.round(total * share * 2) / 2;
+          const small = total - big;
+          if (big < MIN_CELLS || small < MIN_CELLS) continue;
+          const line = apportion(
+            rest.map((one) => (across ? 1 / one.aspect : one.aspect)),
+            across ? region.h : region.w,
+            MIN_CELLS
+          );
+          if (!line) continue;
+          const first = where === 'left' || where === 'top';
+          const heroRect: Rect = across
+            ? { x: first ? region.x : region.x + small, y: region.y, w: big, h: region.h }
+            : { x: region.x, y: first ? region.y : region.y + small, w: region.w, h: big };
+          const others: Rect[] = [];
+          let at = across ? region.y : region.x;
+          for (const size of line) {
+            others.push(
+              across
+                ? { x: first ? region.x + big : region.x, y: at, w: small, h: size }
+                : { x: at, y: first ? region.y + big : region.y, w: size, h: small }
+            );
+            at += size;
+          }
+          // Back in the photos' own order: slot n is photo n.
+          const rects: Rect[] = [];
+          let next = 0;
+          photos.forEach((_, index) => {
+            if (index === hero) rects.push(heroRect);
+            else {
+              const other = others[next];
+              if (other) rects.push(other);
+              next += 1;
+            }
+          });
+          out.push({ arrangement: 'hero', rects });
+        }
+      }
+    }
+    return out;
+  }
+
+  /** A template and its score from rectangles of cells; undefined for one already made. */
+  private build(
+    arrangement: Arrangement,
+    plan: TextPlan,
+    rects: readonly Rect[],
+    bleed: boolean
+  ): Suggestion | undefined {
+    const { columns: C, rows: R } = this.grid;
+    const box = (rect: Rect): Box => ({
+      x: round(rect.x / C),
+      y: round(rect.y / R),
+      width: round(rect.w / C),
+      height: round(rect.h / R),
+    });
+    const hasCaption = plan.texts.some(
+      (one) => one.role === 'caption' && one.text === plan.caption
+    );
+    const photoSlots: SlotSpec[] = rects.map((rect, index) => {
+      const edges: Edge[] = [];
+      if (bleed) {
+        if (rect.y <= 1e-9) edges.push('top');
+        if (rect.x + rect.w >= C - 1e-9) edges.push('right');
+        // A photo over its caption stays above it.
+        if (rect.y + rect.h >= R - 1e-9 && !hasCaption) edges.push('bottom');
+        if (rect.x <= 1e-9) edges.push('left');
+      }
+      return {
+        name: `photo-${index + 1}`,
+        kind: 'photo',
+        box: box(rect),
+        ...(edges.length > 0 ? { bleeds: edges } : {}),
+      };
+    });
+    if (bleed && !photoSlots.some((slot) => slot.bleeds)) return undefined;
+
+    const slots: Slots = {};
+    this.photos.forEach((photo, index) => {
+      slots[`photo-${index + 1}`] = { kind: 'photo', asset: photo.asset, ...photo.content };
+    });
+    const textSlots: SlotSpec[] = [];
+    let captionSlot: SlotSpec | undefined;
+    let count = 0;
+    for (const placed of plan.texts) {
+      const isCaption = placed.text === plan.caption;
+      const name = isCaption ? 'caption' : `text-${++count}`;
+      const spec: SlotSpec = {
+        name,
+        kind: 'text',
+        role: placed.role,
+        box: box(placed.rect),
+        ...(isCaption ? { captionOf: photoSlots.map((slot) => slot.name) } : {}),
+      };
+      if (isCaption) captionSlot = spec;
+      else textSlots.push(spec);
+      const content: SlotContent = {
+        kind: 'text',
+        markdown: placed.text.markdown,
+        ...(placed.text.style ? { style: placed.text.style } : {}),
+      };
+      slots[name] = content;
+    }
+    // Reading order: a text above or to the left is read before the photos.
+    const figure = captionSlot ? [...photoSlots, captionSlot] : photoSlots;
+    const before = plan.side === 'top' || plan.side === 'left';
+    const all = before ? [...textSlots, ...figure] : [...figure, ...textSlots];
+
+    const signature = JSON.stringify(all);
+    if (this.seen.has(signature)) return undefined;
+    this.seen.add(signature);
+
+    const parts = this.score(photoSlots);
+    const score =
+      this.photos.length === 0
+        ? 0.5
+        : 0.4 * parts.crop +
+          0.2 * parts.balance +
+          0.2 * parts.cover +
+          0.1 * parts.fold +
+          0.1 * parts.ppi;
+    return {
+      template: { id: nameOf(this.request.scope, all), scope: this.request.scope, slots: all },
+      slots,
+      score: round(score),
+      parts,
+      arrangement,
+      ...(plan.side && this.photos.length > 0 ? { text: plan.side } : {}),
+      bleed,
+    };
+  }
+
+  private score(photoSlots: readonly SlotSpec[]): Suggestion['parts'] {
+    const { photos, area, paper } = this;
+    if (photos.length === 0) return { crop: 1, balance: 1, cover: 0, fold: 1, ppi: 1 };
+    const { format, theme } = this.book;
+    const fold = format.width;
+    const near = format.gutter + format.safe;
+    const weights = photos.reduce((sum, one) => sum + one.weight, 0);
+    const boxes = photoSlots.map((spec) => slotBox(spec, area, paper, theme.gap));
+    const areas = boxes.map((box) => box.width * box.height);
+    const total = areas.reduce((a, b) => a + b, 0);
+
+    let crop = 0;
+    let off = 0;
+    let folds = 0;
+    let sharp = 0;
+    photos.forEach((photo, index) => {
+      const box = boxes[index];
+      if (!box || box.width <= 0 || box.height <= 0) return;
+      const shape = box.width / box.height;
+      crop += (photo.weight / weights) * Math.min(shape / photo.aspect, photo.aspect / shape);
+      off += Math.abs((areas[index] ?? 0) / total - photo.weight / weights);
+      const placed = coverImage(box, photo.pixels, photo.content);
+      if (this.request.minPpi === undefined || placed.ppi >= this.request.minPpi) sharp += 1;
+      const crosses =
+        this.request.scope === 'spread' && box.x < fold - 1e-6 && box.x + box.width > fold + 1e-6;
+      if (!crosses) folds += 1;
+      else if (Math.abs(placed.focus.x - fold) < near) folds += 0.3;
+      else {
+        const sliver = Math.min(fold - box.x, box.x + box.width - fold) / box.width;
+        folds += sliver < 0.15 ? 0.6 : 1;
+      }
+    });
+    return {
+      crop: round(crop),
+      balance: round(1 - off / 2),
+      cover: round(Math.min(1, total / (area.width * area.height))),
+      fold: round(folds / photos.length),
+      ppi: round(sharp / photos.length),
+    };
+  }
+}
