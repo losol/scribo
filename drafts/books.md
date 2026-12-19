@@ -12,7 +12,8 @@ short texts on spreads, and the same book is read on the web and sent to a print
 It follows the shape written music already has in Scribo: a model in plain TypeScript with a
 layout that places everything (`@eventuras/scribo-music-core/score`), and renderers that only
 draw (`@eventuras/scribo-notation/react`). A book is not flowing text, so it is not a Lexical
-document, and in this draft no book package uses Lexical at all (see «Text and fonts»).
+document. Its text is: every text in a book is written in a Lexical editor built on
+`scribo-core`, from the first version (see «Text and Lexical»).
 
 ### Goals
 
@@ -36,7 +37,7 @@ document, and in this draft no book package uses Lexical at all (see «Text and 
 | Package | What it is | Depends on |
 | --- | --- | --- |
 | `@eventuras/scribo-book-core` | The book model, the operations on it, validation, templates and the layout in millimetres. Plain TypeScript: no React, no Lexical, no DOM. | `@eventuras/ratio-ui-core`, at an exact version (it is beta and says to pin), for setting text. It has no dependencies of its own and no React, DOM or CSS. |
-| `@eventuras/scribo-book-react` | The reader at `./reader` (`BookView` for pages, `BookFlow` for the book as one column), with no Lexical, and the editing surface for one spread at `./surface`. Plain elements with `scribo-book-` class names, as `scribo-react` does it. | book-core |
+| `@eventuras/scribo-book-react` | The reader at `./reader` (`BookView` for pages, `BookFlow` for the book as one column), with no Lexical, and the editing surface for one spread at `./surface`. Plain elements with `scribo-book-` class names, as `scribo-react` does it. | book-core; for the surface also `scribo-core` and `lexical`, pinned as every Scribo package pins them |
 | `@eventuras/scribo-book-pdf` | A layout in, PDF bytes out: the inside pages as one file and the cover as another. | book-core, a PDF writer (`pdf-lib` is the candidate) |
 
 `scribo-book-core` runs in a browser, on a server and in an agent's tool, which is what makes
@@ -109,7 +110,7 @@ type SlotContent =
       /** 1 fills the slot; more crops closer round the focus. */
       zoom?: number;
     }
-  | { kind: 'text'; text: string; style?: string };
+  | { kind: 'text'; markdown: string; style?: string };
 
 interface Asset {
   id: AssetId;
@@ -134,9 +135,9 @@ Points to note:
 - **An asset has no URL.** The host resolves an id to a URL or to bytes, at the size asked
   for. The same book then works in the browser (a scaled image), in the PDF (the original)
   and in a test (nothing).
-- **Text is plain text**: a line break starts a new line, an empty line a new paragraph.
-  Weight and size come from the slot's role, not from marks in the text. That is what
-  `wrapText` sets; see «Text and fonts» for why, and for what it leaves out.
+- **Text is Markdown**, the form Scribo's editors write, edited in a Lexical editor and read
+  by the core with a small reader of its own. The first version writes paragraphs and line
+  breaks only; see «Text and Lexical» for why, and for what comes after.
 - **The stored form is JSON** of this model, with `version` for later changes. A short text
   format, as the score has, is not needed to store a book; `describeBook` below gives a
   readable outline.
@@ -243,9 +244,9 @@ function flowBook(book: Book, options?: { templates?: Template[] }): FlowNode[];
 type FlowNode =
   /** A spread with a `title` slot opens a chapter; the spreads up to the next belong to it. */
   | { kind: 'chapter'; id: SpreadId; title: string; children: FlowNode[] }
-  | { kind: 'heading'; text: string }
-  | { kind: 'paragraph'; text: string }
-  | { kind: 'quote'; text: string }
+  | { kind: 'heading'; markdown: string }
+  | { kind: 'paragraph'; markdown: string }
+  | { kind: 'quote'; markdown: string }
   /** One or more photos and the caption a template ties to them. */
   | { kind: 'figure'; photos: FlowPhoto[]; caption?: string }
   /** Where a page ends, for a page number or a marker. */
@@ -298,7 +299,7 @@ type BookOp =
   /** On the cover, a template at 'sheet' makes it one sheet; one at a panel makes it panels. */
   | { op: 'setTemplate'; at: Place; template: TemplateId }
   | { op: 'placePhoto'; at: SlotRef; asset: AssetId; focus?: Point; zoom?: number }
-  | { op: 'setText'; at: SlotRef; text: string; style?: string }
+  | { op: 'setText'; at: SlotRef; markdown: string; style?: string }
   | { op: 'clearSlot'; at: SlotRef };
 
 /** `side` is left out for a spread-wide template. On the cover, 'sheet' is a template across all of it. */
@@ -422,7 +423,7 @@ import { fitText, posterTypeface, wrapText } from '@eventuras/ratio-ui-core/post
 
 const face = posterTypeface(book.theme.fonts.body); // family, ascent, descent, measure
 const font = { size: mm(style.size), weight: style.weight, letterSpacing: style.letterSpacing };
-const lines = wrapText(content.text, box.width, font, face.measure);
+const lines = wrapText(plainText(content.markdown), box.width, font, face.measure);
 ```
 
 - **Measuring** is from tables of advance widths read from the font files, not in a browser,
@@ -438,7 +439,7 @@ What follows from using it, to be known before building:
 
 | Limit | What it means here |
 | --- | --- |
-| A line is one run in one weight | No bold or italic words inside a paragraph. A slot is regular or bold as a whole, by its role. Hence plain text, not Markdown, and no Lexical in the surface: a slot's text is edited in a plain text field. |
+| A line is one run in one weight | No bold or italic words inside a paragraph on a page. A slot is regular or bold as a whole, by its role. So the slot editor offers no marks yet. |
 | Regular and bold only | No italic face in the tables. A quote is set apart by its style, not by italics. |
 | Four faces have tables | Source Sans 3, Source Serif 4, Fira Sans, Fira Sans Condensed. Another family is measured as Source Sans 3 and its lines may run short or long, unless the host gives its table (`tableMeasure`) in `typefaces`. `validateBook` warns with `unmeasured-face`. |
 | The tables cover Latin with Nordic and Western European letters | Other characters are measured at the average width. |
@@ -447,24 +448,48 @@ What follows from using it, to be known before building:
 Mixed weights in a line, italics and hyphenation are changes to `wrapText`, so they go to
 Ratio UI as briefs and reach posters and books together.
 
-### Where Lexical comes in later
+### Text and Lexical
 
-Probably twice, and both times as the tool a person edits with, never as what the core reads:
+Decided: text is edited with a Lexical editor from the start, as a note and a song are.
+Lexical is the tool a person writes with; it is never what the core reads.
 
-1. **Marks inside a slot's text.** Once `wrapText` sets runs of different weights, a slot's
-   `text` becomes `markdown`, and the surface edits it in place with an inline editor built on
-   `scribo-core`. The core reads Markdown, which `scribo-core` already writes; it never loads
-   Lexical or its JSON.
-2. **A book with prose.** A note in Los Office is a Lexical document kept as Markdown. A
-   chapter of a book could be such a note, written in the note editor and poured over pages
-   by the book's layout: headings, paragraphs, lists and pictures in the text, across as many
-   pages as it takes. That needs what this draft leaves out (text that flows from one frame
-   to the next, page breaks, widows), and it is where a photo book becomes a book.
+- **Stored as Markdown.** The slot editor is built on `scribo-core` and writes Markdown, as
+  Scribo's editors do. The book holds that string. An agent writes the same string with
+  `setText`, with no editor anywhere.
+- **The core has its own reader**, for the subset a slot may hold, and loads neither Lexical
+  nor its JSON. So validation, layout and the PDF run on a server and in an agent's tool as
+  before.
+- **One editor at a time.** The surface mounts an editor in the slot being edited, in the
+  slot's box, face and size, and the layout's own lines everywhere else. While a text is
+  being edited the browser breaks its lines; on leaving the slot the layout's lines are
+  drawn. The widths come from the same font files, so the two rarely differ, and a text
+  that shrinks to fit is refitted as it is typed.
+- **A slot's editor follows its role.** The role gives the element and the style, so a slot
+  has no heading or quote blocks of its own: a `heading` slot holds one paragraph, a `body`
+  slot several.
 
-What keeps both open now, at no cost: text content is its own kind of slot content with a
-`version` on the book, the roles already name what a text is, and `flowBook`'s tree is the
-same shape a Markdown document has. So the first is a new field and the second a new kind of
-spread (`kind: 'flow'`, with a source and a template for its pages), not a new model.
+What the editor offers grows with what the page can set:
+
+| Step | The slot editor | Waits for |
+| --- | --- | --- |
+| 1, the first version | Paragraphs and line breaks. No marks, no toolbar. | nothing |
+| 2 | Bold, italic and links, with `scribo-react`'s toolbar | `wrapText` setting runs of several weights in a line, and italic faces in the tables: a brief to Ratio UI |
+| 3 | Lists in a `body` slot | The same, with indents |
+| 4 | A chapter of prose | See below |
+
+Marks that are there before step 2 (an agent wrote `**sea**`, or text was pasted in) are
+kept in the book, shown as they are in the flow view, where the browser sets the text, and
+set plain on a page, with the issue `marks-not-set` (info). Nothing is thrown away, and the
+step to 2 changes no stored book.
+
+**A book with prose** is the fourth step. A note in Los Office is a Lexical document. A
+chapter of a book could be such a note, written in the note editor, handed to the book as
+Markdown and poured over pages by the book's layout: headings, paragraphs, lists and pictures
+in the text, across as many pages as it takes. That needs what this draft leaves out (text
+that flows from one frame to the next, page breaks, widows), and it is where a photo book
+becomes a book. In the model it is a new kind of spread (`kind: 'flow'`, with a source and a
+template for its pages), not a new model: `flowBook`'s tree already has the shape of a
+Markdown document.
 
 ## Renderers
 
@@ -518,7 +543,7 @@ that unstyled means building a component library. So the book packages split in 
 
 - **The surface** (`scribo-book-react/surface`) is one spread that can be edited: slots that
   take focus, a selected slot, drop targets, the focus point and zoom of a photo, and text
-  edited in place in a plain text field laid over the slot, in the slot's own face and size.
+  edited in place in a Lexical editor mounted in the slot (see «Text and Lexical»).
   Unstyled, no Ratio UI components. An app with another design system builds its editor on this.
 - **The book editor** is the whole editor, and it is Los Office's own, as its note and song
   pages are: Los Office already has Ratio UI. No Scribo package gets Ratio UI's components as
@@ -639,7 +664,7 @@ Civitas), so every phase below that Los Office uses ends in a release to npm.
 
 1. **Core, no text layout:** model, ops, validation, templates, roles and `flowBook`, layout of photos. Tests only.
 2. **Reader:** `BookFlow` first (it needs no layout of text), then `BookView`, with a sample book on the demo site.
-3. **Text:** text slots set with `wrapText` and `fitText`, `text-overflow`, `unmeasured-face`.
+3. **Text:** the Markdown reader, text slots set with `wrapText` and `fitText`, `text-overflow`, `unmeasured-face`, `marks-not-set`.
 4. **PDF:** inside pages, then the cover with a spine.
 5. **Editor:** the surface in Scribo; the editor round it in Los Office.
 6. **Agent surface:** `describeBook`, the schemas, `draftBook`.
@@ -664,7 +689,7 @@ Beside them, in Civitas: the book as a document kind and a shelf in Los Office (
 4. **Free placement:** one more template kind later («custom», with boxes stored in the
    spread), or never?
 5. **Decided: the packages are `@eventuras/scribo-book-*`, in this repository,** as the part
-   of Los Office that Scribo builds. They use no Lexical; that is fine.
+   of Los Office that Scribo builds. Lexical is in the editing surface only.
 6. **Where photos are kept** when Los Office runs with no host, and how the host keeps them.
    A question for Los Office and Civitas, to be answered before phase 5.
 7. **Chapters:** the draft derives them from `title` slots. If a book needs chapters with no
