@@ -6,8 +6,8 @@
 // The cover is one sheet, back, spine and front, with its own coordinates
 // from the sheet's top left.
 //
-// Text is placed, not yet set: an item has its box, and its lines come with
-// the text layout.
+// Text is set here too: an item has its box and its lines, broken once, so
+// every renderer draws the same lines.
 
 import { coverPlaces, type FilledPlace, insidePlaces } from '../book/places.js';
 import {
@@ -23,9 +23,11 @@ import {
   type SlotRef,
   type SpreadId,
   type TextRole,
+  type TextStyle,
 } from '../book/types.js';
 import { templateIndex } from '../templates/builtin.js';
 import type { CoverPanel, Edge, SlotSpec, Template } from '../templates/types.js';
+import { type SetFont, setText, type TextLine, type Typefaces } from './set-text.js';
 
 /** What a printer asks of a book. Data the host supplies. */
 export interface PrinterProfile {
@@ -49,6 +51,12 @@ export interface LayoutOptions {
   templates?: readonly Template[];
   /** Gives the spine its width, and the cover its wrap. */
   printer?: PrinterProfile;
+  /**
+   * Faces of the host's own, by family name, for a theme that names a family
+   * the core has no widths for. Without one, such a family is measured as
+   * Source Sans 3 and its lines may run short or long.
+   */
+  typefaces?: Typefaces;
 }
 
 export interface PhotoItem {
@@ -74,10 +82,20 @@ export interface TextItem {
   kind: 'text';
   at: SlotRef;
   box: Box;
+  /** The text as stored, marks and all. The lines hold its words alone. */
   markdown: string;
   role: TextRole;
-  /** The name of the theme's text style to set it in. */
+  /** The name of the theme's text style it is set in. */
   style: string;
+  /** The font it was set in: for a text that shrinks to fit, at the size that fitted. */
+  font: SetFont;
+  /**
+   * The lines, placed from the top left of `box`. For a turned text they are
+   * placed in the box turned back upright: as wide as the box is tall.
+   */
+  lines: TextLine[];
+  /** The text did not fit at its smallest size, and was cut with an ellipsis. */
+  overflow?: true;
   figure?: string;
   /** On a spine: a quarter turn, clockwise (text running down) or the other way. */
   turn?: 90 | -90;
@@ -139,6 +157,7 @@ export function layoutBook(book: Book, options: LayoutOptions): BookLayout {
   const H = format.height;
   const bleed = format.bleed;
 
+  const text: TextSetting = options.typefaces ? { typefaces: options.typefaces } : {};
   const pages: PageLayout[] = [];
   const total = pageCount(book);
   for (let number = 1; number <= total; number++) {
@@ -172,7 +191,7 @@ export function layoutBook(book: Book, options: LayoutOptions): BookLayout {
       const visible = print ? paper : page.trim;
       for (const spec of template.slots) {
         const full = resolveBox(spec, area, paper, book.theme.gap);
-        place_(book, filled, template, spec, full, [{ page, visible, dx: 0 }]);
+        place_(book, filled, template, spec, full, [{ page, visible, dx: 0 }], text);
       }
       continue;
     }
@@ -191,10 +210,18 @@ export function layoutBook(book: Book, options: LayoutOptions): BookLayout {
     const rightVisible = print ? right.bleed : right.trim;
     for (const spec of template.slots) {
       const full = resolveBox(spec, area, paper, book.theme.gap);
-      place_(book, filled, template, spec, full, [
-        { page: left, visible: leftVisible, dx: 0 },
-        { page: right, visible: rightVisible, dx: W },
-      ]);
+      place_(
+        book,
+        filled,
+        template,
+        spec,
+        full,
+        [
+          { page: left, visible: leftVisible, dx: 0 },
+          { page: right, visible: rightVisible, dx: W },
+        ],
+        text
+      );
     }
   }
 
@@ -275,6 +302,22 @@ export function coverImage(
   };
 }
 
+/** What setting a text needs beside the book. */
+interface TextSetting {
+  typefaces?: Typefaces;
+  /** No printer gave the spine's width. */
+  guessedSpine?: boolean;
+}
+
+/** For a theme with no `body` style: the default theme's. */
+const FALLBACK_STYLE: TextStyle = {
+  font: 'body',
+  size: 11,
+  weight: 'regular',
+  lineHeight: 1.45,
+  align: 'start',
+};
+
 interface Target {
   page: { items: Item[]; slots: SlotBox[] };
   /** What of the page shows: its trim on screen, with bleed in print. */
@@ -300,6 +343,7 @@ function place_(
   spec: SlotSpec,
   full: Box,
   targets: Target[],
+  text: TextSetting,
   turn?: 90 | -90
 ) {
   const at = { ...filled.place, slot: spec.name } as SlotRef;
@@ -318,13 +362,29 @@ function place_(
     const filledText = content?.kind === 'text' && content.markdown.trim() !== '';
     target.page.slots.push({ at, kind: 'text', box, role: role!, empty: !filledText });
     if (content?.kind === 'text' && filledText) {
+      const styleName =
+        content.style && book.theme.text[content.style] ? content.style : (role ?? 'body');
+      const style = book.theme.text[styleName] ?? book.theme.text.body ?? FALLBACK_STYLE;
+      // A turned text runs along the box's height, and stands in the middle of its width.
+      const set = setText(
+        content.markdown,
+        turn ? { width: box.height, height: box.width } : box,
+        style,
+        book.theme,
+        { ...(text.typefaces ? { typefaces: text.typefaces } : {}), middle: turn !== undefined }
+      );
+      // A spine of a guessed width that is too thin for its text shows none.
+      if (turn && set.overflow && text.guessedSpine) return;
       target.page.items.push({
         kind: 'text',
         at,
         box,
         markdown: content.markdown,
         role: role!,
-        style: content.style ?? role!,
+        style: styleName,
+        font: set.font,
+        lines: set.lines,
+        ...(set.overflow ? { overflow: true as const } : {}),
         ...(figure ? { figure } : {}),
         ...(turn ? { turn } : {}),
       });
@@ -404,6 +464,10 @@ function layoutCover(
     spine: { area: spine, paper: { ...paper, x: spine.x, width: S } },
   };
   const spineTooThin = printer !== undefined && S < printer.minSpineForText;
+  const text: TextSetting = {
+    ...(options.typefaces ? { typefaces: options.typefaces } : {}),
+    guessedSpine: printer === undefined,
+  };
 
   for (const filled of coverPlaces(book)) {
     const template = templates.get(filled.template);
@@ -416,7 +480,7 @@ function layoutCover(
       const onSpine = panel === 'spine' && spec.kind === 'text';
       if (onSpine && spineTooThin) continue;
       const turn = onSpine ? (spec.direction === 'up' ? -90 : 90) : undefined;
-      place_(book, filled, template, spec, full, [target], turn);
+      place_(book, filled, template, spec, full, [target], text, turn);
     }
   }
   return layout;

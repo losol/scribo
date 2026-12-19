@@ -15,8 +15,13 @@ describe('validateBook', () => {
       for: 'print',
     });
     expect(issues.filter((issue) => issue.severity === 'error')).toEqual([]);
-    // The sea is on the cover and on a spread; the title page's second text is empty.
-    expect(issues.map((issue) => issue.code).sort()).toEqual(['empty-slot', 'repeated-photo']);
+    // The sea is on the cover and on a spread; the title page's second text is empty;
+    // and the title has a bold word, which a page sets plain.
+    expect(issues.map((issue) => issue.code).sort()).toEqual([
+      'empty-slot',
+      'marks-not-set',
+      'repeated-photo',
+    ]);
   });
 
   it('puts errors first', () => {
@@ -163,6 +168,42 @@ describe('validateBook', () => {
     expect(found.map((issue) => [issue.severity, issue.code])).toEqual([
       ['warning', 'empty-slot'],
       ['warning', 'caption-without-photo'],
+    ]);
+  });
+
+  it('says when a text does not fit its slot, and where', () => {
+    const long = 'A caption that goes on and on. '.repeat(40);
+    const book = applyOps(sampleBook(), [
+      { op: 'setText', at: { spread: 's1', side: 'left', slot: 'caption' }, markdown: long },
+    ]);
+    const issue = validateBook(book).find((one) => one.code === 'text-overflow');
+    expect(issue).toEqual({
+      severity: 'error',
+      code: 'text-overflow',
+      at: { spread: 's1', side: 'left', slot: 'caption' },
+      data: { size: 9 },
+    });
+    expect(codes(sampleBook())).not.toContain('text-overflow');
+  });
+
+  it('warns of a face it cannot measure, unless the host gives one', () => {
+    const book = applyOps(sampleBook(), [
+      { op: 'setTheme', theme: { fonts: { display: 'Playfair Display', body: 'Source Sans 3' } } },
+    ]);
+    expect(validateBook(book).filter((one) => one.code === 'unmeasured-face')).toEqual([
+      { severity: 'warning', code: 'unmeasured-face', data: { family: 'Playfair Display' } },
+    ]);
+    const typefaces = {
+      'Playfair Display': { ascent: 1.08, descent: 0.25, measure: (text: string) => text.length },
+    };
+    expect(codes(book, { typefaces })).not.toContain('unmeasured-face');
+    expect(codes(sampleBook())).not.toContain('unmeasured-face');
+  });
+
+  it('notes a text with marks, which a page sets plain', () => {
+    const issues = validateBook(sampleBook()).filter((one) => one.code === 'marks-not-set');
+    expect(issues).toEqual([
+      { severity: 'info', code: 'marks-not-set', at: { page: 'opening', slot: 'title' } },
     ]);
   });
 });

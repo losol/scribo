@@ -11,6 +11,7 @@ import * as validate from './validate/index.js';
 const PACKAGE = resolve(import.meta.dirname, '..');
 const SRC = join(PACKAGE, 'src');
 const ENTRIES = ['book', 'templates', 'layout', 'validate'];
+const TEXT_SETTER = '@eventuras/ratio-ui-core/posters';
 
 const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])([^'"\n]+)\1/g;
 
@@ -61,8 +62,13 @@ function shipped(directory = SRC): string[] {
 const named = (files: string[]) => files.map((file) => [file.slice(PACKAGE.length + 1), file]);
 
 describe('a package in plain TypeScript', () => {
-  it.each(named(shipped()))('%s imports only files of the package', (_name, file) => {
+  it.each(named(shipped()))('%s imports only files of the package', (name, file) => {
     for (const specifier of specifiersOf(file)) {
+      // The one module from outside: the code that sets text, and only where text is set.
+      if (specifier === TEXT_SETTER) {
+        expect(name).toBe('src/layout/set-text.ts');
+        continue;
+      }
       expect(specifier, `${specifier} is not a file of the package`).toMatch(
         /^\.\.?\/[\w-]+(\/[\w-]+)?\.js$/
       );
@@ -74,12 +80,20 @@ describe('a package in plain TypeScript', () => {
     expect(codeOf(file)).not.toMatch(/\b(document|window|navigator|process|require)\b\s*[.(]/);
   });
 
-  // The text layout will bring `@eventuras/ratio-ui-core`; until then there is nothing to install.
-  it('has no dependencies for an app to install', () => {
+  // Ratio UI's core is beta and says to pin, so the version is exact.
+  it('depends on the text setter alone, at an exact version', () => {
     const manifest = JSON.parse(readFileSync(join(PACKAGE, 'package.json'), 'utf8'));
-    expect(manifest.dependencies).toBeUndefined();
+    expect(Object.keys(manifest.dependencies)).toEqual(['@eventuras/ratio-ui-core']);
+    expect(manifest.dependencies['@eventuras/ratio-ui-core']).toMatch(/^\d+\.\d+\.\d+$/);
     expect(manifest.peerDependencies).toBeUndefined();
     expect(manifest.optionalDependencies).toBeUndefined();
+  });
+
+  it('keeps the text setter out of the book and the templates', () => {
+    for (const entry of ['book', 'templates']) {
+      expect(reachOf(`src/${entry}/index.ts`).externals).toEqual([]);
+    }
+    expect(reachOf('src/layout/index.ts').externals).toEqual([TEXT_SETTER]);
   });
 });
 

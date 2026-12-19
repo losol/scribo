@@ -144,9 +144,13 @@ describe('BookPage', () => {
     );
     // The title in the theme's face, its points as a share of the page's width.
     expect(html).toMatch(
-      /<h2 class="scribo-book-text scribo-book-text-title" data-slot="title" style="position:absolute;[^"]*font-family:&quot;Source Serif 4&quot;, serif;font-size:7\.3915cqw;font-weight:700/
+      /<h2 class="scribo-book-text scribo-book-text-title" data-slot="title" style="position:absolute;[^"]*font-family:&quot;Source Serif 4&quot;, serif;font-size:7\.3915cqw;font-weight:700;line-height:8\.1307cqw;text-align:center;white-space:nowrap"/
     );
-    expect(html).toContain('<strong>sea</strong>');
+    // Set by the layout, in its words alone: one line, placed from the box's top.
+    expect(html).toContain(
+      '<span class="scribo-book-line" style="position:absolute;display:block;inset-block-start:0cqw;inset-inline-start:0;inline-size:100%">By the sea </span>'
+    );
+    expect(html).not.toContain('<strong>');
   });
 
   it('puts a photo and its caption in one figure, each in its place', () => {
@@ -158,11 +162,11 @@ describe('BookPage', () => {
 
   it('sets a heading one level under a title, and a body as paragraphs', () => {
     const html = renderToStaticMarkup(<BookPage book={book} page={page(6)} imageUrl={imageUrl} />);
-    expect(html).toContain('<h3 class="scribo-book-text scribo-book-text-heading"');
-    expect(html).toMatch(
-      /<div class="scribo-book-text scribo-book-text-body"[^>]*><p style="margin:0">/
-    );
-    expect(html).toContain('<p style="margin:0.5em 0 0">');
+    // A paragraph for each of the text's, its lines broken by the layout.
+    const paragraphs = html.match(/<p style="margin:0">.*?<\/p>/g) ?? [];
+    expect(paragraphs).toHaveLength(2);
+    expect(paragraphs[0]).toContain('>It rained. </span>');
+    expect(paragraphs[1]).toMatch(/inset-block-start:[1-9][\d.]*cqw[^>]*>We did not mind\./);
   });
 
   it('crops a photo across the fold on each page, and names it once', () => {
@@ -200,8 +204,24 @@ describe('BookCover', () => {
     expect(back).toContain('aria-label="Back cover"');
     expect(back).toContain('data-slot="blurb"');
     expect(back).not.toContain('data-slot="title"');
-    const sheet = renderToStaticMarkup(
+    // With no printer the spine is a guess, too thin for its text: it shows none.
+    const guessed = renderToStaticMarkup(
       <BookCover book={book} cover={layout.cover} panel="sheet" imageUrl={imageUrl} />
+    );
+    expect(guessed).not.toContain('data-slot="spine"');
+    const printed = layoutBook(book, {
+      target: 'screen',
+      printer: {
+        bleed: 3,
+        safe: 10,
+        minPpi: 300,
+        pages: { min: 4, max: 200, multipleOf: 2 },
+        spineWidth: () => 12,
+        minSpineForText: 6,
+      },
+    });
+    const sheet = renderToStaticMarkup(
+      <BookCover book={book} cover={printed.cover} panel="sheet" imageUrl={imageUrl} />
     );
     expect(sheet).toMatch(/data-slot="spine" style="[^"]*writing-mode:vertical-rl/);
     expect(sheet).toContain('data-slot="title"');

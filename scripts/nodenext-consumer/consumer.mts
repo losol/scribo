@@ -19,7 +19,13 @@ import {
   validateBook,
 } from '@eventuras/scribo-book-core';
 import { type BookOp, flowBook } from '@eventuras/scribo-book-core/book';
-import { coverImage, type PrinterProfile } from '@eventuras/scribo-book-core/layout';
+import {
+  coverImage,
+  isMeasured,
+  type PrinterProfile,
+  type TextLine,
+  type Typefaces,
+} from '@eventuras/scribo-book-core/layout';
 import { BUILTIN_TEMPLATES, type Template } from '@eventuras/scribo-book-core/templates';
 import {
   type Issue,
@@ -197,6 +203,7 @@ const values = {
   validateBook,
   flowBook,
   coverImage,
+  isMeasured,
   BUILTIN_TEMPLATES,
   validateBookEntry,
   BookFlow,
@@ -215,6 +222,8 @@ interface Types {
   Book: Book;
   BookOp: BookOp;
   PrinterProfile: PrinterProfile;
+  TextLine: TextLine;
+  Typefaces: Typefaces;
   Template: Template;
   Issue: Issue;
   BookViewProps: BookViewProps;
