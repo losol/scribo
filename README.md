@@ -108,6 +108,7 @@ Scribo is a small monorepo. `@eventuras/scribo-markdown` is the Markdown editor 
 - **`@eventuras/scribo-music-core`**: music in plain TypeScript, with no dependencies: a score engine with a short text format and a layout, and a song model with chords, transposing and ChordPro. No Lexical, no React, no DOM.
 - **`@eventuras/scribo-chords`**: songs with chords, as an extension for the core, on the song model of `@eventuras/scribo-music-core`: chord and song nodes, ChordPro in Markdown, a reader and a play mode.
 - **`@eventuras/scribo-notation`**: written music, as an extension for the core, on the score engine of `@eventuras/scribo-music-core`: a notation block drawn as a score and kept in Markdown as a fenced `notation` block, and `ScoreView` at `./react`, which draws a part with no editor.
+- **`@eventuras/scribo-book-core`**: books made of pages, photo books first, in plain TypeScript: a book model, operations on it, templates, the book as a document, a layout in millimetres and validation. No Lexical, no React, no DOM. Early: the first part of a larger design.
 - **`@eventuras/scribo`**: deprecated, the old name of `@eventuras/scribo-markdown`. It re-exports it and nothing else.
 
 Every package pins `lexical` and `@lexical/*` to the same exact version.

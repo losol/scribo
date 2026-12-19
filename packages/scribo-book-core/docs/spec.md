@@ -1,7 +1,22 @@
-# Books in Scribo: a draft
+# Books in Scribo: the specification
 
-A draft for discussion, not a decision. Nothing here is built. It lives in `drafts/`, outside
-the globs of `docs.config.ts`, so it is not on the docs site.
+The design the book packages are built to. It is changed in the same pull request as the
+code it describes; where the two differ, the code and the package READMEs are right about
+what exists, and this is right about where it is going. It is not on the docs site.
+
+## Status
+
+| Phase | State |
+| --- | --- |
+| 1. Core: model, operations, templates, the book as a document, layout of photos, validation | Built, in `packages/scribo-book-core` |
+| 2. Reader | Not started |
+| 3. Text set in lines | Not started. `@eventuras/ratio-ui-core` becomes a dependency of the core here; until then it has none |
+| 4. PDF | Not started. The cover's layout is already in the core |
+| 5. Editor, and Los Office moved to this repository | Not started |
+| 6. Agent surface | Not started. The operations and validation an agent uses are in phase 1 |
+
+The code blocks below are sketches of the design. For what is built, the types in
+`packages/scribo-book-core/src` are the reference.
 
 ## What it is
 
@@ -43,9 +58,9 @@ document. Its text is: every text in a book is written in a Lexical editor built
 `scribo-book-core` runs in a browser, on a server and in an agent's tool, which is what makes
 the agent side cheap: an agent's tool is a thin wrapper round functions that already exist.
 
-Subpaths of the core, for the same reason as `./score` and `./song`: `./book` (model,
-operations, validation), `./templates` and `./layout`. A server that only validates loads no
-layout code.
+Subpaths of the core, for the same reason as `./score` and `./song`: `./book` (the model,
+the operations and the book as a document), `./templates`, `./layout` and `./validate`.
+Validation measures photos as they are printed, so it loads the layout; the other three do not.
 
 ## The model
 
@@ -60,8 +75,13 @@ interface Book {
   format: BookFormat;
   theme: Theme;
   cover: Cover;
-  /** Reading order. The first spread has only a right page, the last only a left. */
+  /** Page 1: a right-hand page, alone. Blank when left out. */
+  opening?: PageFill;
+  /** In reading order. Every spread is whole. */
   spreads: Spread[];
+  /** The last page: a left-hand page, alone. Blank when left out. */
+  closing?: PageFill;
+  assets: Record<AssetId, Asset>;
   assets: Record<AssetId, Asset>;
 }
 
@@ -131,7 +151,10 @@ interface Asset {
 Points to note:
 
 - **Spreads, not pages**, because a photo book is composed by the spread and a picture may
-  cross the fold. Pages fall out of spreads: `2 × spreads − 2`.
+  cross the fold. Pages fall out of spreads: `2 × spreads + 2`, with the two single pages.
+- **The opening and the closing page are their own.** Page 1 and the last page have no
+  facing page. Kept apart from the spreads, every spread is whole, and moving one to the
+  front or the back never loses a side.
 - **An asset has no URL.** The host resolves an id to a URL or to bytes, at the size asked
   for. The same book then works in the browser (a scaled image), in the PDF (the original)
   and in a test (nothing).
@@ -178,7 +201,7 @@ What validation adds for the cover:
 
 | Code | When |
 | --- | --- |
-| `focus-on-spine` | A photo across the sheet has its focus point on the spine or within the safe distance of a fold. |
+| `focus-on-spine` | A photo across the sheet, and the focus point someone gave it is on the spine or within the safe distance of a fold. |
 | `spine-too-thin` | There is spine text and the spine is under `minSpineForText`. Warning: the text is left out. |
 | `spine-unknown` | A cover is laid out for print with no printer profile, so with no spine width. Error for print, nothing on screen. |
 | `text-near-fold` | Text on the front or back within the safe distance of the spine. |
@@ -289,22 +312,29 @@ agent's tool calls make the same objects.
 ```ts
 type BookOp =
   | { op: 'setTitle'; title: string }
+  | { op: 'setLanguage'; language: string | undefined }
   | { op: 'setFormat'; format: BookFormat }
   | { op: 'setTheme'; theme: Partial<Theme> }
   | { op: 'addAsset'; asset: Asset }
+  | { op: 'updateAsset'; asset: AssetId; changes: Partial<Omit<Asset, 'id'>> }
+  /** Refused while a slot shows the asset. */
   | { op: 'removeAsset'; asset: AssetId }
-  | { op: 'addSpread'; spread: Spread; after?: SpreadId }
+  /** Before another spread, or last. */
+  | { op: 'addSpread'; spread: Spread; before?: SpreadId }
   | { op: 'removeSpread'; spread: SpreadId }
-  | { op: 'moveSpread'; spread: SpreadId; after?: SpreadId }
-  /** On the cover, a template at 'sheet' makes it one sheet; one at a panel makes it panels. */
+  | { op: 'moveSpread'; spread: SpreadId; before?: SpreadId }
+  /** A template for a whole spread makes it one; one for a side makes it two pages. The cover's sheet and panels likewise. */
   | { op: 'setTemplate'; at: Place; template: TemplateId }
+  | { op: 'clearPlace'; at: Place }
   | { op: 'placePhoto'; at: SlotRef; asset: AssetId; focus?: Point; zoom?: number }
   | { op: 'setText'; at: SlotRef; markdown: string; style?: string }
   | { op: 'clearSlot'; at: SlotRef };
 
-/** `side` is left out for a spread-wide template. On the cover, 'sheet' is a template across all of it. */
 type Place =
+  /** `side` is left out for a template across the spread. */
   | { spread: SpreadId; side?: 'left' | 'right' }
+  | { page: 'opening' | 'closing' }
+  /** 'sheet' is a template across all of the cover. */
   | { cover: 'sheet' | 'front' | 'back' | 'spine' };
 type SlotRef = Place & { slot: SlotName };
 
@@ -316,8 +346,9 @@ What follows from ops being data:
 
 - Undo is the list of books before each op, or inverse ops later.
 - A host can log who changed what, person or agent.
-- `setTemplate` keeps content where slot names and kinds match and returns the rest to the
-  tray (an asset stays in `assets` when no slot shows it), so changing a template loses nothing.
+- `setTemplate` keeps content where slot names and kinds match, and puts what is left in the
+  slots still empty, kind by kind. A photo that finds no slot is still in `assets`, so in the
+  tray; a text that finds none is dropped, and undo brings it back.
 
 `applyOp` refuses what cannot be (a slot that does not exist, a photo in a text slot).
 What is allowed but unwise is validation's job.
@@ -346,7 +377,7 @@ Codes, not sentences: the host writes the words in its languages.
 | --- | --- |
 | `missing-asset`, `unknown-template`, `unknown-slot` | The book points at something that is not there. Error. |
 | `low-resolution` | A photo's pixels over its printed size fall under the profile's ppi (300 when none is given). Warning, error under half. |
-| `focus-in-gutter` | A photo crosses the fold and its focus point is in the fold. |
+| `focus-in-gutter` | A photo crosses the fold, and the focus point someone gave it is in the fold. A focus nobody set is only the photo's middle, and is no finding. |
 | `empty-slot` | A slot with nothing in it. |
 | `text-overflow` | The text does not fit its slot at its smallest size (`fitText`'s `overflow`). |
 | `unmeasured-face` | The theme names a family with no width table, so its lines are measured as another face's. Warning. |
@@ -760,8 +791,7 @@ and in Historia the host API for documents, the photo library with its limit, an
 5. **Decided: the packages are `@eventuras/scribo-book-*`, in this repository,** beside Los Office,
    which moves here. Lexical is in the editing surface only.
 6. **Decided: Historia is the host,** for accounts (Keycloak), books, photos with a limit per
-   person, sharing and orders. Open beside it: what Los Office does about books with no host,
-   and whether Civitas and losol.no use the same Keycloak realm, which decides whether a
-   person has one library or two.
+   person, sharing and orders. Open beside it: what Los Office does about books with no host.
+   Civitas and losol.no are in the same Keycloak realm, so a person is one person in both.
 7. **Chapters:** the draft derives them from `title` slots. If a book needs chapters with no
    title page, they become a field of their own on the spread.

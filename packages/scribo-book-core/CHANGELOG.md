@@ -1,0 +1,1 @@
+# @eventuras/scribo-book-core

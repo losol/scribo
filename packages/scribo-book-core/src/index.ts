@@ -1,0 +1,13 @@
+/**
+ * Books made of pages, photo books first, in plain TypeScript: no React, no
+ * Lexical, no DOM, so it runs the same in a browser, on a server and in an
+ * agent's tool.
+ *
+ * Each part also has an entry of its own: `./book` (the model, the
+ * operations on it and the book as a document), `./templates`, `./layout`
+ * and `./validate`.
+ */
+export * from './book/index.js';
+export * from './layout/index.js';
+export * from './templates/index.js';
+export * from './validate/index.js';

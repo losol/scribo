@@ -20,6 +20,7 @@ The Markdown editor is itself a preset over the core.
 | [`@eventuras/scribo-notation`](../packages/scribo-notation/README.md) | Written music: a notation block for the core, and a renderer for React. |
 | [`@eventuras/scribo-music-core`](../packages/scribo-music-core/README.md) | The music both build on, in plain TypeScript with no dependencies: a score engine with a short text format and a layout, and a song model with chords and ChordPro. |
 | [`@eventuras/scribo-code-prism`](../packages/scribo-code-prism/README.md) | Prism as the syntax highlighter for the core's code blocks. |
+| [`@eventuras/scribo-book-core`](../packages/scribo-book-core/README.md) | Books made of pages, photo books first, in plain TypeScript: a model, operations, templates, a layout in millimetres and validation. Early. |
 
 `@eventuras/scribo` is the old name of `@eventuras/scribo-markdown`. It is deprecated and only re-exports the new package.
 

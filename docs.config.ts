@@ -26,6 +26,7 @@ export default {
         'scribo-music-core',
         'scribo-chords',
         'scribo-notation',
+        'scribo-book-core',
         'scribo-code-prism',
       ],
     },
