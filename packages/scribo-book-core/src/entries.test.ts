@@ -6,13 +6,14 @@ import * as book from './book/index.js';
 import * as grid from './grid/index.js';
 import * as root from './index.js';
 import * as layout from './layout/index.js';
+import * as plan from './plan/index.js';
 import * as suggest from './suggest/index.js';
 import * as templates from './templates/index.js';
 import * as validate from './validate/index.js';
 
 const PACKAGE = resolve(import.meta.dirname, '..');
 const SRC = join(PACKAGE, 'src');
-const ENTRIES = ['book', 'templates', 'grid', 'layout', 'validate', 'suggest'];
+const ENTRIES = ['book', 'templates', 'grid', 'layout', 'validate', 'suggest', 'plan'];
 const TEXT_SETTER = '@eventuras/ratio-ui-core/posters';
 
 const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])([^'"\n]+)\1/g;
@@ -124,7 +125,7 @@ describe('the entries', () => {
   });
 
   it('has everything of every part in the root entry', () => {
-    const parts = [book, templates, grid, layout, validate, suggest];
+    const parts = [book, templates, grid, layout, validate, suggest, plan];
     expect(Object.keys(root).sort()).toEqual(
       [...new Set(parts.flatMap((part) => Object.keys(part)))].sort()
     );

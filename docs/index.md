@@ -20,7 +20,7 @@ The Markdown editor is itself a preset over the core.
 | [`@eventuras/scribo-notation`](../packages/scribo-notation/README.md) | Written music: a notation block for the core, and a renderer for React. |
 | [`@eventuras/scribo-music-core`](../packages/scribo-music-core/README.md) | The music both build on, in plain TypeScript with no dependencies: a score engine with a short text format and a layout, and a song model with chords and ChordPro. |
 | [`@eventuras/scribo-code-prism`](../packages/scribo-code-prism/README.md) | Prism as the syntax highlighter for the core's code blocks. |
-| [`@eventuras/scribo-book-core`](../packages/scribo-book-core/README.md) | Books made of pages, photo books first, in plain TypeScript: a model, operations, templates, a layout in millimetres, validation and suggested layouts. Early. |
+| [`@eventuras/scribo-book-core`](../packages/scribo-book-core/README.md) | Books made of pages, photo books first, in plain TypeScript: a model, operations, templates, a layout in millimetres, validation, suggested layouts and a plan for a whole book. Early. |
 | [`@eventuras/scribo-book-react`](../packages/scribo-book-react/README.md) | A reader for those books in React: the book as one column, and as pages and spreads. No editor yet. Early. |
 | [`@eventuras/scribo-book-pdf`](../packages/scribo-book-pdf/README.md) | A print file for those books: the inside pages and the cover as PDF, with bleed and embedded fonts. Early. |
 

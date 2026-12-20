@@ -27,6 +27,7 @@ import {
   type TextLine,
   type Typefaces,
 } from '@eventuras/scribo-book-core/layout';
+import { type BookPlan, planBook } from '@eventuras/scribo-book-core/plan';
 import { type Suggestion, suggestLayouts } from '@eventuras/scribo-book-core/suggest';
 import { BUILTIN_TEMPLATES, type Template } from '@eventuras/scribo-book-core/templates';
 import {
@@ -211,6 +212,7 @@ const values = {
   validateBookEntry,
   gridTemplate,
   suggestLayouts,
+  planBook,
   BookFlow,
   bookStops,
   renderPdf,
@@ -234,6 +236,7 @@ interface Types {
   Issue: Issue;
   Block: Block;
   Suggestion: Suggestion;
+  BookPlan: BookPlan;
   BookViewProps: BookViewProps;
   ImageUrl: ImageUrl;
   PdfWarning: PdfWarning;

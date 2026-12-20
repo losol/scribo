@@ -37,6 +37,7 @@ layoutBook(book, { target: "print" }); // every photo and text placed, in millim
 | `@eventuras/scribo-book-core/layout` | `layoutBook` and `PrinterProfile`. |
 | `@eventuras/scribo-book-core/validate` | `validateBook`. It lays the book out to measure it, so it loads the layout. |
 | `@eventuras/scribo-book-core/suggest` | `suggestLayouts`, `suggestFor` and `suggestionOps`: layouts suggested for a page's content. Loads the layout. |
+| `@eventuras/scribo-book-core/plan` | `planBook` and `planOps`: a pile of photos spread over a whole book, in sections and pages. Loads the suggestions. |
 
 The package is built as one ES module per source file and has `"sideEffects": false`.
 
@@ -122,13 +123,48 @@ book = applyOps(book, suggestionOps({ spread: "s1", side: "right" }, suggestions
 - **Captions:** a photo's own `caption` goes right under that photo, and the two are one figure. Any of the photos may have one: one, some or all. Every photo that ends on the same line as a captioned one stops as much higher, with a caption or without: the line stays straight across the page, and the captions start level. Photos with captions stay inside the margins. A text with the role `caption` is one caption for all the photos, and goes under them.
 - **A title and a description:** texts that are not captions go in a column beside the photos, or a band above or below, sized to what they need at their style's size, so none is cut. A title or a heading stands close over the text it heads: nothing is put between them. With a title and more, one arrangement puts the title above the photos and the rest below (`text: 'around'`).
 - **Text starts at the left.** Nothing is centred: a title and a description stand at the left margin or at the photos' edge, and texts alone make a column from the left margin, at the head of the page or at its foot.
+- **`whole`** on a photo shows all of it: its slot is cut to the photo's own shape, in its place in the arrangement, with the caption right under it, and it is never run to the paper's edge. The room it leaves stays paper.
 - **Bleed:** each arrangement is tried inside the margins and, when no photo has a caption, with the photos run to the paper's edge.
 - **The score** (0 to 1) weighs how little the photos are cropped, how well each one's area matches its weight, how much of the page they fill, how few lines the photos' edges make, whether a focus point, a sliver of a photo or a small photo lands at the fold of a spread, and, with `minPpi`, whether each has the pixels for its size. `parts` has each number. A layout that keeps less than 55 % of a photo, or leaves a sliver over the fold, is marked down hard.
 - **The same content gives the same suggestions**, in the same order: nothing is random. **Few and good:** four at most unless `count` asks for more, one of each kind while other kinds are left, none that looks like one already in the list, and none that scores far under the best. A page may get fewer than four.
 
 `suggestFor(book, place)` suggests other layouts for what a page or a spread already holds: the button that shuffles a page. A caption stays with its photo. `suggestionOps(place, suggestion)` gives the operations that set one: the template goes into the book's own, is set, and filled.
 
-The generator lays out one page or one spread. It does not yet spread a pile of photos over a whole book.
+The generator lays out one page or one spread. A whole book is the plan's.
+
+## A plan for a whole book
+
+`planBook` takes a pile of photos and shares them between sections and pages. `planOps` turns the plan into operations: it adds the spreads and asks `suggestLayouts` for each page.
+
+```ts
+import { planBook, planOps } from "@eventuras/scribo-book-core/plan";
+
+const plan = planBook(
+  book,
+  [
+    { asset: "boat", stars: 5 },
+    { asset: "ida", caption: "Ida on the pier." },
+    { asset: "bench", tags: ["Woodwork"] },
+    { asset: "blurred", stars: 0 },
+  ],
+  { order: "mixed", gather: ["Woodwork"], pages: 60 }
+);
+
+const { ops, problems } = planOps(book, plan);
+book = applyOps(book, ops);
+```
+
+- **A photo** names an asset that is in the book. Its time is `takenAt`, here or on the asset, read as the clock on the wall where it was taken: an offset is left out of it, so an evening abroad stays on its own day.
+- **`stars`**, 0 to 5, 3 when left out. 0 leaves the photo out (the plan lists it in `leftOut`). A photo with more stars takes more of its page and shares it with fewer; one with 5 has a page to itself. In the layout the stars are the photo's `weight`.
+- **Sections** come in the order the photos were taken. A day with many photos (`busyDay`, 6 unless given), with the busy days next to it, is a section of its own; so are the days of a named event (`events`, a title and its dates); the rest go by month. Photos with no date come last, in the order given.
+- **Themes:** a photo may have several `tags`. With `order: "mixed"`, the tags named in `gather` each collect their photos from the whole book into one section, placed where its first photo falls. With `order: "themes"`, every tag is a section, before the dated ones. A photo is placed once, under its first gathered tag.
+- **Titles** are made from the dates in the book's language, or are the event's or the tag's name. `guessed` says which a person never wrote: an editor should show those as suggestions. A section's title is the `heading` of its first page.
+- **How many on a page:** `density` (`airy`, `normal`, `dense`) is how many stars a page holds, about two, four or eight photos of three stars. `pages` aims for a number of pages instead: the plan tries each fill and keeps the nearest.
+- **Shapes together:** within a day, wide photos go before tall ones, so that a page mostly holds one kind and is cropped less. A photo left alone at the end of a section joins the page before it.
+- **`planOps`** names the spreads `plan-001` and on (`prefix` gives another name), left page then right, and sets each page from its best suggestion, with a section's heading at the top where a good layout has it there. `problems` lists the pages where the captions had to go (`captions-dropped`) or nothing fitted (`not-placed`).
+- **The same photos give the same plan.** Nothing is random, and nothing is stored: the plan is a value to show, change and set.
+
+The plan fills inside pages only. It chooses no cover photo, writes no text beyond the titles, and does not keep one look (bleed or margins) through the book.
 
 ## Operations
 

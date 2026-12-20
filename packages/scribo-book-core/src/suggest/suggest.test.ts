@@ -431,6 +431,30 @@ describe('suggestLayouts', () => {
   });
 });
 
+describe('a whole photo', () => {
+  it('gets a slot of its own shape, inside the margins, with its caption right under it', () => {
+    const request = {
+      scope: 'page' as const,
+      photos: ['w1', { asset: 't1', whole: true, caption: 'All of it.' }, 'w2'],
+    };
+    const list = suggestLayouts(album(), request);
+    expect(list.length).toBeGreaterThan(0);
+    for (const suggestion of list) {
+      expect(suggestion.bleed).toBe(false);
+      const book = applyOps(album(), suggestionOps({ spread: 's1', side: 'right' }, suggestion));
+      const items = layoutBook(book, { target: 'screen' }).pages.flatMap((page) => page.items);
+      const photo = items.find((item) => item.kind === 'photo' && item.asset === 't1');
+      const caption = items.find((item) => item.kind === 'text' && item.role === 'caption');
+      if (photo?.kind !== 'photo' || caption?.kind !== 'text') throw new Error('Not placed.');
+      expect(photo.clip.width / photo.clip.height).toBeCloseTo(4000 / 6000, 1);
+      expect(photo.image.width).toBeCloseTo(photo.clip.width, 0);
+      expect(Math.abs(caption.box.x - photo.clip.x)).toBeLessThanOrEqual(book.theme.gap / 2 + 1e-6);
+      expect(caption.box.y).toBeGreaterThanOrEqual(photo.clip.y + photo.clip.height - 1e-6);
+      expect(caption.box.y - (photo.clip.y + photo.clip.height)).toBeLessThan(4);
+    }
+  });
+});
+
 describe('suggestionOps', () => {
   it('sets a suggestion at a place: the template goes into the book, filled', () => {
     const book = album();
