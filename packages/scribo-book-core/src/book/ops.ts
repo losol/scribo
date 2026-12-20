@@ -5,7 +5,7 @@
 
 import { slotOf, templateIndex } from '../templates/builtin.js';
 import type { Template } from '../templates/types.js';
-import { assetUse, fillAt, scopeOf } from './places.js';
+import { allPlaces, assetUse, fillAt, scopeOf } from './places.js';
 import type {
   Asset,
   AssetId,
@@ -50,7 +50,14 @@ export type BookOp =
   | { op: 'clearPlace'; at: Place }
   | { op: 'placePhoto'; at: SlotRef; asset: AssetId; focus?: Point; zoom?: number }
   | { op: 'setText'; at: SlotRef; markdown: string; style?: string }
-  | { op: 'clearSlot'; at: SlotRef };
+  | { op: 'clearSlot'; at: SlotRef }
+  /**
+   * Adds a template to the book's own. Adding one the book already has,
+   * slot for slot, changes nothing; another under a taken id is refused.
+   */
+  | { op: 'addTemplate'; template: Template }
+  /** Takes one of the book's own templates away. Refused while a place uses it. */
+  | { op: 'removeTemplate'; template: TemplateId };
 
 export type BookOpErrorCode =
   | 'unknown-asset'
@@ -59,6 +66,8 @@ export type BookOpErrorCode =
   | 'unknown-spread'
   | 'spread-exists'
   | 'unknown-template'
+  | 'template-exists'
+  | 'template-in-use'
   | 'wrong-scope'
   | 'blank-place'
   | 'unknown-slot'
@@ -89,7 +98,7 @@ export function applyOp(book: Book, op: BookOp, options: ApplyOptions = {}): Boo
   const fail = (code: BookOpErrorCode, message: string): never => {
     throw new BookOpError(code, op, message);
   };
-  const templates = templateIndex(options.templates);
+  const templates = templateIndex(options.templates, book.templates);
 
   switch (op.op) {
     case 'setTitle':
@@ -236,6 +245,31 @@ export function applyOp(book: Book, op: BookOp, options: ApplyOptions = {}): Boo
 
     case 'clearSlot':
       return setSlot(book, op.at, undefined, undefined, templates, fail);
+
+    case 'addTemplate': {
+      const template = op.template;
+      const problem = templateProblem(template);
+      if (problem) fail('invalid-value', problem);
+      const existing = templates.get(template.id);
+      if (existing) {
+        if (JSON.stringify(existing) === JSON.stringify(template)) return book;
+        fail('template-exists', `There is already another template «${template.id}».`);
+      }
+      return { ...book, templates: [...(book.templates ?? []), template] };
+    }
+
+    case 'removeTemplate': {
+      const own = book.templates ?? [];
+      if (!own.some((template) => template.id === op.template)) {
+        fail('unknown-template', `The book has no template of its own «${op.template}».`);
+      }
+      if (allPlaces(book).some((filled) => filled.template === op.template)) {
+        fail('template-in-use', `The template «${op.template}» is set in the book.`);
+      }
+      const left = own.filter((template) => template.id !== op.template);
+      const { templates: _, ...rest } = book;
+      return left.length > 0 ? { ...rest, templates: left } : rest;
+    }
   }
 }
 
@@ -297,6 +331,27 @@ export interface CarriedContent {
 }
 
 type Fail = (code: BookOpErrorCode, message: string) => never;
+
+/** What is wrong with a template as data; undefined for one that can be drawn. */
+function templateProblem(template: Template): string | undefined {
+  if (!template.id) return 'A template needs an id.';
+  if (!['page', 'spread', 'cover', 'spine'].includes(template.scope)) {
+    return 'A template is for a page, a spread, a cover or a spine.';
+  }
+  const names = new Set<string>();
+  for (const slot of template.slots) {
+    if (!slot.name || names.has(slot.name))
+      return 'Every slot of a template needs a name of its own.';
+    names.add(slot.name);
+    if (slot.kind !== 'photo' && slot.kind !== 'text') return 'A slot takes a photo or a text.';
+    const { x, y, width, height } = slot.box;
+    const inside = [x, y, width, height].every((n) => n >= 0 && n <= 1);
+    if (!inside || !(width > 0 && height > 0) || x + width > 1 + 1e-9 || y + height > 1 + 1e-9) {
+      return `The slot «${slot.name}» has a box outside its area: a box is fractions from 0 to 1.`;
+    }
+  }
+  return undefined;
+}
 
 const inUnit = (n: number) => n >= 0 && n <= 1;
 

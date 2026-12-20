@@ -144,7 +144,7 @@ describe('BookPage', () => {
     );
     // The title in the theme's face, its points as a share of the page's width.
     expect(html).toMatch(
-      /<h2 class="scribo-book-text scribo-book-text-title" data-slot="title" style="position:absolute;[^"]*font-family:&quot;Source Serif 4&quot;, serif;font-size:7\.3915cqw;font-weight:700;line-height:8\.1307cqw;text-align:center;white-space:nowrap"/
+      /<h2 class="scribo-book-text scribo-book-text-title" data-slot="title" style="position:absolute;[^"]*font-family:&quot;Source Serif 4&quot;, serif;font-size:7\.3915cqw;font-weight:700;line-height:8\.1307cqw;text-align:start;white-space:nowrap"/
     );
     // Set by the layout, in its words alone: one line, placed from the box's top.
     expect(html).toContain(

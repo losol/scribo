@@ -8,7 +8,10 @@ export const FORMATS = {
   'a4-portrait': { width: 210, height: 297, bleed: 3, safe: 10, gutter: 5 },
 } as const satisfies Record<string, BookFormat>;
 
-/** A plain theme: white paper, dark ink, the faces of Ratio UI's standard theme. */
+/**
+ * A plain theme: white paper, dark ink, the faces of Ratio UI's standard
+ * theme. Every text starts at the left: a title and a quote too.
+ */
 export const DEFAULT_THEME: Theme = {
   fonts: { display: 'Source Serif 4', body: 'Source Sans 3' },
   text: {
@@ -17,7 +20,7 @@ export const DEFAULT_THEME: Theme = {
       size: { max: 44, min: 20 },
       weight: 'bold',
       lineHeight: 1.1,
-      align: 'center',
+      align: 'start',
     },
     heading: {
       font: 'display',
@@ -33,7 +36,7 @@ export const DEFAULT_THEME: Theme = {
       size: { max: 20, min: 12 },
       weight: 'regular',
       lineHeight: 1.3,
-      align: 'center',
+      align: 'start',
     },
   },
   background: '#ffffff',

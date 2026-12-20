@@ -182,10 +182,18 @@ export const BUILTIN_TEMPLATES: readonly Template[] = [
  * The built-in templates and an app's own, by id. One of the app's with a
  * built-in's id replaces it.
  */
-export function templateIndex(extra: readonly Template[] = []): Map<string, Template> {
+/**
+ * Every template by id: the built-in ones, then the app's, then the book's
+ * own. A later one with the same id wins.
+ */
+export function templateIndex(
+  extra: readonly Template[] = [],
+  own: readonly Template[] = []
+): Map<string, Template> {
   const index = new Map<string, Template>();
   for (const template of BUILTIN_TEMPLATES) index.set(template.id, template);
   for (const template of extra) index.set(template.id, template);
+  for (const template of own) index.set(template.id, template);
   return index;
 }
 

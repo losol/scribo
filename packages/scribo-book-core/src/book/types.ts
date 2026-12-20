@@ -7,6 +7,8 @@
 // last, a left-hand page, alone. Every spread between them is whole, so a
 // spread can be moved anywhere without losing a side.
 
+import type { Template } from '../templates/types.js';
+
 export type AssetId = string;
 export type SpreadId = string;
 export type TemplateId = string;
@@ -134,6 +136,12 @@ export interface Book {
   /** The last page: a left-hand page, alone. Blank when left out. */
   closing?: PageFill;
   assets: Record<AssetId, Asset>;
+  /**
+   * Templates of the book's own, beside the built-in ones and the app's: a
+   * layout made for one page of this book, by a person or by `suggestLayouts`.
+   * They travel with the book, so it is drawn the same wherever it is opened.
+   */
+  templates?: Template[];
 }
 
 /** Somewhere a template can be set. */

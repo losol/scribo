@@ -50,7 +50,9 @@ describe('setText', () => {
   });
 
   it('aligns each line in the box', () => {
-    const centred = setText('Summer', box, title, DEFAULT_THEME).lines[0];
+    // The theme starts every text at the left, a title too.
+    expect(setText('Summer', box, title, DEFAULT_THEME).lines[0]?.x).toBe(0);
+    const centred = setText('Summer', box, { ...title, align: 'center' }, DEFAULT_THEME).lines[0];
     expect(centred && centred.x + centred.width / 2).toBeCloseTo(box.width / 2);
     const end = setText('Summer', box, { ...body, align: 'end' }, DEFAULT_THEME).lines[0];
     expect(end && end.x + end.width).toBeCloseTo(box.width);
