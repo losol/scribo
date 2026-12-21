@@ -91,6 +91,7 @@ jobs:
             dist/templates/index.js dist/templates/index.d.ts \
             dist/grid/index.js dist/grid/index.d.ts \
             dist/suggest/index.js dist/suggest/index.d.ts \
+            dist/plan/index.js dist/plan/index.d.ts \
             dist/layout/index.js dist/layout/index.d.ts \
             dist/validate/index.js dist/validate/index.d.ts
           check packages/scribo-book-react dist/reader/index.js dist/reader/index.d.ts

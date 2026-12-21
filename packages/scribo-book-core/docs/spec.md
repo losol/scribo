@@ -12,7 +12,8 @@ what exists, and this is right about where it is going. It is not on the docs si
 | 2. Reader | Built, in `packages/scribo-book-react` at `./reader`: `BookFlow`, `BookOutline`, `BookView`, `BookPage`, `BookCover`. The core's small text reader (`readText`) came with it |
 | 3. Text set in lines | Built: `layoutBook` sets every text with `@eventuras/ratio-ui-core/posters` (pinned), a text item has its `lines` and `font`, the reader draws those lines, and `validateBook` has `text-overflow`, `unmeasured-face` and `marks-not-set`. Marks inside a line wait for Ratio UI (see «Text and fonts») |
 | 4. PDF | Built, in `packages/scribo-book-pdf`: `renderPdf` gives the inside and the cover as two files, with page boxes, embedded fonts and the photos as the files they are; sRGB, or text in CMYK, an output intent where the host gives a profile, and PDF/X-4 on request. Not yet through a printer's preflight |
-| 4b. Grid, blocks and suggested layouts | Built, in the core: `book.templates` (a book's own templates, with `addTemplate` and `removeTemplate`), `gridTemplate` at `./grid`, and `suggestLayouts`, `suggestFor` and `suggestionOps` at `./suggest`, for one page or one spread. Not built: spreading photos over a whole book |
+| 4b. Grid, blocks and suggested layouts | Built, in the core: `book.templates` (a book's own templates, with `addTemplate` and `removeTemplate`), `gridTemplate` at `./grid`, and `suggestLayouts`, `suggestFor` and `suggestionOps` at `./suggest`, for one page or one spread |
+| 4c. A plan for a whole book | Built, in the core: `planBook` and `planOps` at `./plan` share a pile of photos between sections and pages by date, stars, tags and density, and set each page from its best suggestion. A photo can be shown `whole`. Not built: the cover, a look kept through the book, and what an editor keeps when a book is planned again (see «A plan for a whole book») |
 | 5. Editor, and Los Office moved to this repository | Not started |
 | 6. Agent surface | Not started. The operations and validation an agent uses are in phase 1 |
 
@@ -60,8 +61,8 @@ document. Its text is: every text in a book is written in a Lexical editor built
 the agent side cheap: an agent's tool is a thin wrapper round functions that already exist.
 
 Subpaths of the core, for the same reason as `./score` and `./song`: `./book` (the model,
-the operations and the book as a document), `./templates`, `./grid`, `./layout`, `./validate`
-and `./suggest`.
+the operations and the book as a document), `./templates`, `./grid`, `./layout`, `./validate`,
+`./suggest` and `./plan`.
 Validation measures photos as they are printed, so it loads the layout; the other three do not.
 
 ## The model
@@ -285,8 +286,44 @@ A photo's `weight` in a request is how a person's preference reaches the layout:
 photo, one to five, become weights, and a photo with more gets more of the page. Where the
 stars are stored (on the asset, or on the photo where it is placed) is not decided.
 
-Not built yet: spreading a pile of photos over a whole book, which chooses how many go on
-each page and then asks this generator for each.
+A photo marked `whole` is shown uncropped: its slot is cut to the photo's own shape, where
+the arrangement put it, and it is never run to the paper's edge.
+
+### A plan for a whole book
+
+`planBook`, at `./plan`, takes a pile of photos and shares them between sections and pages;
+`planOps` sets the plan in a book, asking the generator above for each page. It came from
+making a real book of a year, some 370 photos, with scripts outside Scribo: this is what
+those scripts had to do, moved into the core.
+
+- **What is said about a photo:** `stars` (0 to 5; 0 leaves it out, 5 gives it a page),
+  an optional `caption`, any number of `tags`, `whole`, and a `focus`. The time is the
+  asset's `takenAt`, as wall-clock time.
+- **Sections:** by month; a busy day and the busy days beside it as one; named events;
+  and themes, where a tag gathers its photos from the whole year. Dates alone lost a thread
+  that ran through the year (work on a house, a hobby): `order: 'mixed'` keeps the book
+  chronological and lets the named tags collect theirs.
+- **Density:** how many stars a page holds, as `airy`, `normal` or `dense`, or a number of
+  pages to aim for. The first book went from 40 pages to 152 to 108 before it was right;
+  this is the one dial for that.
+- **Shapes:** wide photos before tall ones within a day, since a page of both crops hard;
+  no photo alone at the end of a section.
+- **Guesses are marked.** A title made from dates has `guessed: true`. The core writes no
+  other text: a generic line is worse than none, and an empty text has no slot.
+
+What the plan does not do yet, and where each belongs:
+
+| Wanted | Where |
+| --- | --- |
+| Texts and locks that survive a new plan: a spread a person has written on is kept as it is, and the rest is planned round it | Core: stable ids for planned spreads, a `locked` mark, and `planOps` that leaves those alone |
+| Move a photo to «the page after this one», or by dragging; remove one; choose the cover's photos and the last page's | Core operations (`movePhoto` relative to a place) and the editor |
+| One look through a book: the same margins, headings at the same place | Core: the plan choosing among suggestions with the pages before in mind |
+| The focus point set by a click | Editor; `focus` is in the model |
+| A warning under 300 ppi | Built: `validateBook` with a printer profile, and `minPpi` in a suggestion |
+| Raw files (DNG), HEIC and video stills developed at full size, with the colour of the preview, turned as EXIF says | The host (Historia): the core takes pixel sizes and the host hands in files |
+| The photos as numbered JPEGs in the book's order, for a printer with a designer of its own | A small export beside the PDF, from `layoutBook` |
+| The spine's width from the printer and the number of pages | Built: `PrinterProfile.spineWidth` |
+| Suggested texts from dates, places and captions; a page of the year's events | An agent's, through the host; marked as guesses, checked by a person |
 
 Templates are why an agent can make a good book: it chooses «two portraits side by side»,
 not coordinates. They also keep the door open for a reader on a narrow screen to lay a spread
@@ -700,6 +737,7 @@ The agent's surface is the core, as functions a host wraps as tools (MCP, HTTP o
 | Change it | `applyOps` |
 | Check it | `validateBook` |
 | Lay a page out | `suggestLayouts` for content, `suggestFor` for a place as it is, then `suggestionOps` and `applyOps` |
+| Lay a whole book out | `planBook` for photos with stars, captions and tags, then `planOps` and `applyOps` |
 | See it | A PNG of a spread: the host's, by drawing `BookView` in a headless browser or rasterising the PDF |
 
 An agent that cannot look at the photos still has `alt`, `takenAt`, the pixel sizes and

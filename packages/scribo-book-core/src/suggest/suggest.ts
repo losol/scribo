@@ -38,6 +38,11 @@ export interface SuggestPhoto {
   zoom?: number;
   /** A caption of this photo's own, as Markdown: it goes under the photo, and the two are one figure. */
   caption?: string;
+  /**
+   * Show all of the photo: its slot takes the photo's own shape, from the top
+   * left of the room it was given, and is never run to the paper's edge.
+   */
+  whole?: boolean;
 }
 
 /**
@@ -118,6 +123,7 @@ interface Photo {
   pixels: { width: number; height: number };
   content: Pick<SuggestPhoto, 'focus' | 'zoom'>;
   caption?: SuggestText;
+  whole: boolean;
 }
 
 const MAX_PHOTOS = 16;
@@ -158,6 +164,7 @@ export function suggestLayouts(book: Book, request: SuggestRequest): Suggestion[
         ...(one.focus ? { focus: one.focus } : {}),
         ...(one.zoom !== undefined ? { zoom: one.zoom } : {}),
       },
+      whole: one.whole === true,
       ...(one.caption && one.caption.trim() !== ''
         ? { caption: { markdown: one.caption, role: 'caption' as const } }
         : {}),
@@ -789,6 +796,35 @@ class Maker {
   }
 
   /** A template and its score from rectangles of cells; undefined for one already made. */
+  /**
+   * The room of a photo shown whole, cut to the photo's own shape from its
+   * top left, with its caption moved up under it.
+   */
+  private wholeOf(
+    photo: Photo,
+    { shown, caption }: { shown: Rect; caption?: Rect }
+  ): { shown: Rect; caption?: Rect } {
+    const { w: cellW, h: cellH } = this.cell;
+    const { columns, rows } = this.grid;
+    // A photo's slot is drawn half a gap in from every edge that is inside the area.
+    const half = this.book.theme.gap / 2;
+    const edge = (inside: boolean) => (inside ? half : 0);
+    const left = edge(shown.x > 0);
+    const top = edge(shown.y > 0);
+    const width = shown.w * cellW - left - edge(shown.x + shown.w < columns);
+    const height = shown.h * cellH - top - edge(shown.y + shown.h < rows);
+    if (width <= 0 || height <= 0) return { shown, ...(caption ? { caption } : {}) };
+    if (width / height > photo.aspect) {
+      const w = Math.min(shown.w, (height * photo.aspect + left + half) / cellW);
+      return { shown: { ...shown, w }, ...(caption ? { caption: { ...caption, w } } : {}) };
+    }
+    const h = Math.min(shown.h, (width / photo.aspect + top + half) / cellH);
+    return {
+      shown: { ...shown, h },
+      ...(caption ? { caption: { ...caption, y: shown.y + h } } : {}),
+    };
+  }
+
   private build(
     arrangement: Arrangement,
     plan: TextPlan,
@@ -814,9 +850,10 @@ class Maker {
     rects.forEach((rect, index) => {
       const photo = this.photos[index];
       if (!photo) return;
-      const { shown, caption } = own[index] ?? { shown: rect };
+      const fitted = own[index] ?? { shown: rect };
+      const { shown, caption } = photo.whole ? this.wholeOf(photo, fitted) : fitted;
       const edges: Edge[] = [];
-      if (bleed) {
+      if (bleed && !photo.whole) {
         if (shown.y <= 1e-9) edges.push('top');
         if (shown.x + shown.w >= C - 1e-9) edges.push('right');
         // A photo over a caption stays above it.

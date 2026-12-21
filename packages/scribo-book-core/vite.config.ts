@@ -14,6 +14,7 @@ export default defineVanillaLibConfig({
     'layout/index': 'src/layout/index.ts',
     'validate/index': 'src/validate/index.ts',
     'suggest/index': 'src/suggest/index.ts',
+    'plan/index': 'src/plan/index.ts',
   },
   viteConfig: {
     build: {

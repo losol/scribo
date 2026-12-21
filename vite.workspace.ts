@@ -41,7 +41,7 @@ export const workspaceSourceAliases: Alias[] = process.env.SCRIBO_TEST_BUILT_PAC
       { find: /^@eventuras\/scribo-book-pdf$/, replacement: `${bookPdf}/index.ts` },
       { find: /^@eventuras\/scribo-book-core$/, replacement: `${bookCore}/index.ts` },
       {
-        find: /^@eventuras\/scribo-book-core\/(book|templates|grid|layout|validate|suggest)$/,
+        find: /^@eventuras\/scribo-book-core\/(book|templates|grid|layout|validate|suggest|plan)$/,
         replacement: `${bookCore}/$1/index.ts`,
       },
       {
