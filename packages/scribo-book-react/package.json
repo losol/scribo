@@ -1,6 +1,6 @@
 {
   "name": "@eventuras/scribo-book-react",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "A reader for Scribo's books in React: the book as one column of plain elements, and as pages and spreads laid out as printed",
   "license": "MIT",
   "homepage": "https://scribo.losol.no/",

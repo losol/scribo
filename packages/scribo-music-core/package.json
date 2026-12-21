@@ -1,6 +1,6 @@
 {
   "name": "@eventuras/scribo-music-core",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Music for Scribo in plain TypeScript, with no dependencies: a score engine with a short text format and a layout, and a song model with chords, transposing and ChordPro",
   "license": "MIT",
   "homepage": "https://scribo.losol.no/",
