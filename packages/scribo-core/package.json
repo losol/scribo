@@ -80,7 +80,7 @@
     "@lexical/markdown": "0.50.0",
     "@typescript/typescript6": "^6.0.2",
     "jsdom": "^31.3.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
   },
