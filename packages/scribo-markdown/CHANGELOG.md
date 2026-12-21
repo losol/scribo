@@ -2,6 +2,16 @@
 
 Until 0.11.0 this package was published as `@eventuras/scribo`. The entries below 0.11.0 are from that name.
 
+## 0.11.3
+
+### Patch Changes
+
+- [#73](https://github.com/losol/scribo/pull/73) [`0284f37`](https://github.com/losol/scribo/commit/0284f374522e4301697d826782d2c13b3bdcdfdc) Thanks [@losolio](https://github.com/losolio)! - **Node 26 and later are supported.** `engines.node` is now `>=24.0.0`, without the upper bound `<25.0.0`, so a project on Node 26 (the current LTS) no longer gets an engine warning from pnpm or npm. Nothing else changes; CI now also tests and builds on Node 26.
+- Updated dependencies [[`0284f37`](https://github.com/losol/scribo/commit/0284f374522e4301697d826782d2c13b3bdcdfdc)]:
+  - @eventuras/scribo-code-prism@0.1.2
+  - @eventuras/scribo-core@0.2.2
+  - @eventuras/scribo-react@0.2.2
+
 ## 0.11.2
 
 ### Patch Changes

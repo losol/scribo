@@ -1,6 +1,6 @@
 {
   "name": "@eventuras/scribo-notation",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Written music for Scribo: a notation block for the editor and an SVG renderer for React, on the score engine of @eventuras/scribo-music-core",
   "license": "MIT",
   "homepage": "https://scribo.losol.no/",

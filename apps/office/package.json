@@ -1,6 +1,6 @@
 {
   "name": "@eventuras/los-office",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Los Office: notes and songs in the browser. The built single-page app, on the Scribo packages, for a host to serve",
   "license": "MIT",
   "homepage": "https://github.com/losol/scribo/tree/main/apps/office#readme",

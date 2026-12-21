@@ -1,6 +1,6 @@
 {
   "name": "@eventuras/scribo-book-pdf",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "A print file for Scribo's books: the inside pages and the cover as PDF, with bleed, embedded fonts and the photos as they are",
   "license": "MIT",
   "homepage": "https://scribo.losol.no/",

@@ -1,6 +1,6 @@
 {
   "name": "@eventuras/scribo-book-core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Books made of pages for Scribo, photo books first, in plain TypeScript: a book model, operations on it, templates and a grid to make them on, the book as a document, a layout in millimetres, validation, suggested layouts and a plan for a whole book",
   "license": "MIT",
   "homepage": "https://scribo.losol.no/",
