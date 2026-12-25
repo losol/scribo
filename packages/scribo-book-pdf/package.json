@@ -39,14 +39,14 @@
     "pdf-lib": "1.17.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
+    "@biomejs/biome": "^2.6.12",
     "@eventuras/typescript-config": "^1.1.1",
     "@eventuras/vite-config": "^0.5.1",
     "@fontsource/source-sans-3": "^5.3.2",
     "@fontsource/source-serif-4": "^5.3.2",
     "@typescript/typescript6": "^6.0.2",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.4",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
     "vitest": "^5.1.2"
   },
   "publishConfig": {
