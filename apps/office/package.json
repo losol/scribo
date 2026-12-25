@@ -31,7 +31,7 @@
     "format": "biome format --write ."
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
+    "@biomejs/biome": "^2.6.12",
     "@eventuras/ratio-ui": "^2.45.0",
     "@eventuras/scribo-chords": "workspace:^",
     "@eventuras/scribo-core": "workspace:^",
@@ -43,13 +43,13 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "lexical": "0.50.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.3",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.4",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
     "vitest": "^5.1.2"
   },
   "publishConfig": {
